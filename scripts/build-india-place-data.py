@@ -12,6 +12,8 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
+import utils.transport
+import utils.session
 root = Path(__file__).resolve().parents[1]
 workbook = Path(sys.argv[1])
 source_url = 'https://censusindia.gov.in/nada/index.php/catalog/42559/download/46185/2011-IndiaStateDistSbDistTwn-0000.xlsx'
