@@ -13,6 +13,7 @@ export const declaredFrontendRoutes = () => {
 export const discoverFrontendRoutes = () => [...new Set(declaredFrontendRoutes())];
 
 const SAMPLES = {
+  '/admin/ledger/:id': '/admin/ledger/507f1f77bcf86cd799439011',
   '/admin/super-admins/:id': '/admin/super-admins/507f1f77bcf86cd799439011',
   '/admin/access/employees/:id': '/admin/access/employees/507f1f77bcf86cd799439011',
   '/invoices/:token': `/invoices/${'a'.repeat(64)}`,

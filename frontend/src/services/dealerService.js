@@ -36,7 +36,7 @@ export const dealerService = {
 
   /**
    * Upload a KYC document (GST, PAN, or Aadhaar).
-   * @param {string} type - 'gst' | 'pan' | 'aadhaar'
+   * @param {string} type - 'gst' | 'pan' | 'aadhaar-front' | 'aadhaar-back' | 'aadhaar'
    * @param {File} file - File object
    */
   async uploadKycDocument(type, file) {
@@ -54,7 +54,7 @@ export const dealerService = {
 
   /**
    * Delete a uploaded KYC document by type.
-   * @param {string} type - 'gst' | 'pan' | 'aadhaar'
+   * @param {string} type - 'gst' | 'pan' | 'aadhaar-front' | 'aadhaar-back' | 'aadhaar'
    */
   async deleteKycDocument(type) {
     const response = await apiClient.delete(`/dealers/kyc/documents/${type}`);

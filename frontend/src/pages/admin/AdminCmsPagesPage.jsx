@@ -152,9 +152,6 @@ const AdminCmsPagesPage = () => {
     });
     setFormError('');
     setIsModalOpen(true);
-    setTimeout(() => {
-      titleInputRef.current?.focus();
-    }, 120);
   };
 
   const handleOpenEdit = (page) => {
@@ -168,9 +165,6 @@ const AdminCmsPagesPage = () => {
     });
     setFormError('');
     setIsModalOpen(true);
-    setTimeout(() => {
-      titleInputRef.current?.focus();
-    }, 120);
   };
 
   const handleFormSubmit = async (e) => {
@@ -397,6 +391,7 @@ const AdminCmsPagesPage = () => {
             <FormField label="Page Title" required helperText="The primary heading shown at the top of the page.">
               <input
                 ref={titleInputRef}
+                autoFocus
                 type="text"
                 value={formData.title}
                 onChange={(e) => {

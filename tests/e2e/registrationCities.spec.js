@@ -66,7 +66,7 @@ test('registration submits Chittorgarh with Rajasthan after city selection', asy
     await page.getByPlaceholder(placeholder, { exact: true }).fill(value);
   }
   await page.locator('select').selectOption('Proprietorship');
-  for (const label of ['GST Certificate (Photo or PDF)', 'Aadhaar Card (Photo or PDF)']) await page.getByLabel(label, { exact: false }).setInputFiles({ name: 'document.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 fixture') });
+  for (const label of ['GST Certificate (Photo or PDF)', 'Aadhaar front photo', 'Aadhaar back photo']) await page.getByLabel(label, { exact: false }).setInputFiles({ name: 'document.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 fixture') });
   await selectState(page, 'Rajasthan');
   await page.getByRole('combobox', { name: 'City', exact: true }).click();
   await page.getByRole('searchbox', { name: 'Search cities...' }).fill('chittorgarh');

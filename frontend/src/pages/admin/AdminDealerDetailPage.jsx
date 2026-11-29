@@ -1,3 +1,4 @@
+import { DEALER_DOCUMENT_LABELS } from '../../../../shared/dealerDocuments.js';
 import AccountBalancePanel from '../../components/admin/AccountBalancePanel';
 import useAuth from '../../hooks/useAuth';
 import { isSuperAdmin, canAdmin } from '../../../../shared/adminAccess.js';
@@ -358,7 +359,7 @@ const AdminDealerDetailPage = ({ mode = 'verification' }) => {
       <DocumentViewerModal
         isOpen={!!selectedDoc}
         onClose={() => setSelectedDoc(null)}
-        title={`KYC Document: ${selectedDoc?.type?.toUpperCase() || ''}`}
+        title={`KYC Document: ${DEALER_DOCUMENT_LABELS[selectedDoc?.type] || selectedDoc?.type || ''}`}
         documentUrl={selectedDoc?.url}
         documentType={selectedDoc?.type}
       />

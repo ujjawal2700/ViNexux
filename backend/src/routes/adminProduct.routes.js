@@ -6,6 +6,7 @@ import {
   listProductPositioning,
   saveProductPositioning,
   createProduct,
+  duplicateProduct,
   getProducts,
   getProductById,
   updateProduct,
@@ -41,6 +42,7 @@ const router = Router();
 router.post('/', authenticate, authorize('admin'), validate(createProductSchema), createProduct);
 router.get('/', authenticate, authorize('admin'), validate(getProductsQuerySchema), getProducts);
 router.get('/stock-search', authenticate, authorize('admin'), validate(stockSearchSchema), searchStockProducts);
+router.post('/:id/duplicate', authenticate, authorize('admin'), validate(getProductByIdSchema), duplicateProduct);
 router.post('/:id/stock', authenticate, authorize('admin'), validate(addProductStockSchema), addProductStock);
 router.delete('/:id/permanent', authenticate, authorize('admin'), validate(deleteProductSchema), permanentlyDeleteProduct);
 router.get('/import/template', authenticate, authorize('admin'), downloadProductImportTemplate);

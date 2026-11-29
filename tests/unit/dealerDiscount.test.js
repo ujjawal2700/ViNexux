@@ -32,7 +32,7 @@ test('employees cannot inject a discount through KYC approval', async () => {
   expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 403 }));
 });
 test('discount and KYC approval commit together in the same transaction', async () => {
-  const profile = { _id: id, userId: id, status: 'pending', save: jest.fn(), $session: jest.fn(), set: jest.fn(), populate: jest.fn() };
+  const profile = { _id: id, userId: id, kycDocuments: ['gst', 'aadhaar-front', 'aadhaar-back'].map(type => ({ type, url: 'https://example.test/document.png' })), status: 'pending', save: jest.fn(), $session: jest.fn(), set: jest.fn(), populate: jest.fn() };
   profile.populate.mockResolvedValue(profile);
   const user = { _id: id, role: 'dealer', save: jest.fn() };
   const session = {};

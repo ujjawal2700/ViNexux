@@ -18,6 +18,7 @@ export const ADMIN_NAV_GROUPS = [
     { label: 'Brand Management', path: '/admin/brands', icon: 'Tags' },
   ] },
   { label: 'Sales & Enquiries', items: [
+    { label: 'Account Ledger', path: '/admin/ledger', icon: 'BookOpen', keywords: 'outstanding dues credit balance payments opening balance statement' },
     { label: 'Offline POS Billing', path: '/admin/pos', icon: 'Receipt', keywords: 'invoice sale payment' },
     { label: 'CCTV Quotations', path: '/admin/quotations', icon: 'FileText', keywords: 'quick quote cctv estimate pdf' },
     { label: 'B2C Enquiries', path: '/admin/enquiries/customers', icon: 'Inbox', keywords: 'customer support' },

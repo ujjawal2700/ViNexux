@@ -1,7 +1,8 @@
+import PosBillAdjustments from './PosBillAdjustments';
 import { posDocumentLabel } from '../../../../shared/posDocumentLabels.js';
 import { useState } from 'react';
 import PosInvoiceItemsEditor from './PosInvoiceItemsEditor';
-import { calculatePosBill } from '../../../../shared/posBilling.js';
+import { validatePosAdjustments, calculatePosBill } from '../../../../shared/posBilling.js';
 import { validatePosItems } from '../../../../shared/posValidation.js';
 import { refundMethodLabel } from '../../../../shared/posReturns.js';
 import Modal from '../ui/Modal';
@@ -29,7 +30,8 @@ export default function PosInvoiceEditDialog({ invoice, onClose, onSaved }) {
   const [taxMode, setTaxMode] = useState(invoice.taxMode || 'inclusive'), [roundOff, setRoundOff] = useState(invoice.roundOff !== false);
   const [billType, setBillType] = useState(invoice.billType || 'b2c'), [delivery, setDelivery] = useState({ ...(invoice.delivery || {}) });
   const [settled, setSettled] = useState(false), [method, setMethod] = useState('cash'), [reference, setReference] = useState('');
-  const preview = calculatePosBill(items, { taxMode, roundOff, interstate: customer.stateCode !== invoice.seller.stateCode });
+  const [adjustments, setAdjustments] = useState({ additionalCharges: (invoice.additionalCharges || []).map(charge => ({ label: charge.label, amount: charge.amount })), billDiscount: { type: invoice.billDiscount?.type || 'amount', value: invoice.billDiscount?.value || 0 }, showBillDiscountOnInvoice: invoice.showBillDiscountOnInvoice === true });
+  const preview = calculatePosBill(items, { ...adjustments, taxMode, roundOff, interstate: customer.stateCode !== invoice.seller.stateCode });
   const difference = Math.round((preview.total - invoice.paidAmount) * 100) / 100;
   const money = value => Number(value || 0).toLocaleString('en-IN', { style: 'currency', currency: 'INR' });
   const [dueDate, setDueDate] = useState(invoice.dueDate || ''), [deliveryNoteDate, setDeliveryNoteDate] = useState(invoice.deliveryNoteDate || '');
@@ -37,11 +39,11 @@ export default function PosInvoiceEditDialog({ invoice, onClose, onSaved }) {
   const [error, setError] = useState(''), [busy, setBusy] = useState(false);
   const save = async event => {
     event.preventDefault();
-    const issues = [...validatePosCustomer(customer), ...(separateShipping ? validatePosCustomer(shipping, 'shipping') : []), ...(!financialLocked ? validatePosItems(items) : [])];
+    const issues = [...validatePosCustomer(customer), ...(separateShipping ? validatePosCustomer(shipping, 'shipping') : []), ...(!financialLocked ? [...validatePosItems(items), ...validatePosAdjustments({ items, taxMode, ...adjustments })] : [])];
     if (issues.length) { setError(issues.map(issue => `${issue.path}: ${issue.message}`).join(' · ')); return; }
     setBusy(true); setError('');
     try {
-      const updated = await posService.editSale(invoice._id, { expectedUpdatedAt: invoice.updatedAt || invoice.createdAt, editRequestId, ...(invoice.documentType === 'delivery-note' && !invoice.invoiceId ? { dueDate: dueDate || null, ...(deliveryNoteDate ? { deliveryNoteDate } : {}) } : {}), customer, ...(separateShipping ? { shipping } : {}), notes, delivery, ...(!financialLocked ? { items: items.map(item => Object.fromEntries(['productId', 'variantId', 'quantity', 'unitPrice', 'discountPercent', 'gstRate', 'hsn', 'unit', 'serialNumbers'].map(key => [key, item[key]]))), taxMode, roundOff, billType, ...(settled && difference ? { settlement: { method, reference } } : {}) } : {}) });
+      const updated = await posService.editSale(invoice._id, { expectedUpdatedAt: invoice.updatedAt || invoice.createdAt, editRequestId, ...(invoice.documentType === 'delivery-note' && !invoice.invoiceId ? { dueDate: dueDate || null, ...(deliveryNoteDate ? { deliveryNoteDate } : {}) } : {}), customer, ...(separateShipping ? { shipping } : {}), notes, delivery, ...(!financialLocked ? { items: items.map(item => Object.fromEntries(['productId', 'variantId', 'quantity', 'unitPrice', 'discountPercent', 'showDiscountOnInvoice', 'gstRate', 'hsn', 'unit', 'serialNumbers'].map(key => [key, item[key]]))), taxMode, roundOff, billType, ...adjustments, ...(settled && difference ? { settlement: { method, reference } } : {}) } : {}) });
       onSaved(updated);
     } catch (err) { setError(err.response?.data?.message || 'Could not save this invoice. Please try again.'); }
     finally { setBusy(false); }
@@ -66,7 +68,7 @@ export default function PosInvoiceEditDialog({ invoice, onClose, onSaved }) {
         </>}
         {invoice.documentType === 'delivery-note' && !invoice.invoiceId && <div className="grid gap-3 sm:grid-cols-2"><label className="text-xs font-semibold">Delivery note date<input aria-label="Delivery note date" type="date" required className={input} value={deliveryNoteDate} onChange={event => setDeliveryNoteDate(event.target.value)} /></label><label className="text-xs font-semibold">Payment due date (optional)<input type="date" className={input} value={dueDate} onChange={event => setDueDate(event.target.value)} /></label></div>}
         <details className="rounded-lg border p-3"><summary className="cursor-pointer text-xs font-semibold">Delivery & reference details</summary><div className="mt-3 grid gap-3 sm:grid-cols-2">{(invoice.documentType === 'delivery-note' ? [['paymentTerms', 'Payment terms']] : [['deliveryNote', 'Delivery note'], ['paymentTerms', 'Payment terms'], ['reference', 'Reference'], ['dispatchDoc', 'Dispatch document'], ['dispatchedThrough', 'Dispatched through'], ['destination', 'Destination'], ['terms', 'Delivery terms']]).map(([key, label]) => <label className="text-xs font-semibold" key={key}>{label}<input className={input} maxLength={key === 'terms' ? 500 : 100} value={delivery[key] || ''} onChange={event => setDelivery(current => ({ ...current, [key]: event.target.value }))} /></label>)}</div></details>
-        <label className="block text-xs font-semibold">Invoice notes<textarea className={input} rows={3} maxLength={1000} value={notes} onChange={event => setNotes(event.target.value)} /></label>
+        <label className="block text-xs font-semibold">Invoice notes<textarea className={input} rows={3} maxLength={1000} value={notes} onChange={event => setNotes(event.target.value)} /></label>{!financialLocked && <PosBillAdjustments value={adjustments} onChange={changes => setAdjustments(current => ({ ...current, ...changes }))} disabled={busy} />}
       </fieldset>
     </form>
   </Modal>;

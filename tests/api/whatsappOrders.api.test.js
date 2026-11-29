@@ -1,3 +1,4 @@
+import { EnquiryCounter } from '../../backend/src/models/EnquiryCounter.js';
 import { DealerProfile } from '../../backend/src/models/DealerProfile.js';
 import { DealerPricing } from '../../backend/src/models/DealerPricing.js';
 import { DealerPricingSettings } from '../../backend/src/models/DealerPricingSettings.js';
@@ -22,6 +23,7 @@ const address = { line1: '123 Main Road', line2: '', city: 'Kota', state: 'Rajas
 const payload = { requestId, addressId: id, deliveryAddress: address, selectedProductIds: [productId], contactName: 'Customer', contactEmail: 'customer@example.test', contactPhone: '9876543210', whatsappNumber: '9876543210', message: 'Deliver next week' };
 let request, stored, cart, product;
 beforeEach(() => {
+  jest.spyOn(EnquiryCounter, 'findOneAndUpdate').mockResolvedValue({ sequence: 1 });
   jest.spyOn(adminArrivalService, 'publish').mockResolvedValue();
   stored = null;
   cart = { items: [{ productId, quantity: 2 }], save: jest.fn() };

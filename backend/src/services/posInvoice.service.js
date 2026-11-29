@@ -48,12 +48,14 @@ export async function generatePosInvoice(sale) {
   const metadataHeights = metaRows.map(([l1, v1, l2, v2]) => Math.max(21, 4 + height(l1, 103) + height(v1, 103, 8, true), 4 + height(l2, 103) + height(v2, 103, 8, true)));
   const termsHeight = 15 + height(sale.delivery?.terms, 209);
   const topHeight = Math.max(212, sellerHeight + shipHeight + buyerHeight, metadataHeights.reduce((a, b) => a + b, 0) + termsHeight);
-  const columns = [30, 43, 319, 364, 409, 453, 473, 502, 565];
+  const showItemDiscounts = sale.items.some(item => item.showDiscountOnInvoice === true);
+  const columns = showItemDiscounts ? [30, 43, 319, 364, 409, 453, 473, 502, 565] : [30, 43, 319, 364, 409, 453, 473, 565];
+  const amountColumn = showItemDiscounts ? 7 : 6;
   let tableStart, cursor, pageNumber = 1;
   const tableHeader = y => {
     box(left, y, width, 19);
     for (const x of columns.slice(1, -1)) line(x, y, x, y + 19);
-    ['Sl\nNo.', 'Description of Goods', 'HSN/SAC', 'Quantity', 'Rate', 'per', 'Disc. %', 'Amount'].forEach((label, i) => text(label, columns[i] + 1, y + 2, columns[i + 1] - columns[i] - 2, i === 0 ? 5.5 : 7.1, false, 'center'));
+    ['Sl\nNo.', 'Description of Goods', 'HSN/SAC', 'Quantity', 'Rate', 'per', ...(showItemDiscounts ? ['Disc. %'] : []), 'Amount'].forEach((label, i) => text(label, columns[i] + 1, y + 2, columns[i + 1] - columns[i] - 2, i === 0 ? 5.5 : 7.1, false, 'center'));
     tableStart = y + 19; cursor = tableStart + 5;
   };
   const closeTable = bottom => {
@@ -98,10 +100,13 @@ export async function generatePosInvoice(sale) {
     text(item.productName, columns[1] + 3, cursor, 270, 8.3, true);
     text(item.hsn, columns[2] + 2, cursor, 41, 7.5, false, 'center');
     text(`${item.quantity} ${item.unit}`, columns[3] + 2, cursor, 41, 8, true, 'right');
-    text(format(item.taxableUnitRate), columns[4] + 2, cursor, 40, 7.5, false, 'right');
+    // Hidden discounts are represented by net rates; printed rows reconcile.
+    const netRate = item.quantity ? item.taxable / item.quantity : 0;
+    const rate = item.showDiscountOnInvoice ? (item.billDiscountAmount > 0 && item.discountPercent < 100 ? netRate / (1 - (item.discountPercent || 0) / 100) : item.taxableUnitRate ?? netRate) : netRate;
+    text(format(rate), columns[4] + 2, cursor, 40, 7.5, false, 'right');
     text(item.unit, columns[5] + 1, cursor, 18, 7, false, 'center');
-    text(item.discountPercent ? item.discountPercent : '', columns[6] + 1, cursor, 27, 7.5, false, 'right');
-    text(format(item.taxable), columns[7] + 2, cursor, 59, 8, true, 'right');
+    if (showItemDiscounts) text(item.showDiscountOnInvoice && item.discountPercent ? item.discountPercent : '', columns[6] + 1, cursor, 27, 7.5, false, 'right');
+    text(format(item.taxable), columns[amountColumn] + 2, cursor, right - columns[amountColumn] - 5, 8, true, 'right');
     cursor += rowHeight;
     for (const serial of item.serialNumbers) {
       const serialHeight = height(serial, 260, 8) + 1;
@@ -116,6 +121,8 @@ export async function generatePosInvoice(sale) {
     cursor += 6;
   });
   const taxRows = sale.interstate ? [['IGST', sale.igst]] : [['CGST', sale.cgst], ['SGST', sale.sgst]];
+  taxRows.push(...(sale.additionalCharges || []).map(charge => [charge.label, charge.netAmount ?? charge.amount]));
+  if (sale.showBillDiscountOnInvoice && sale.billDiscountAmount > 0) taxRows.push(['Total discount (included above)', sale.billDiscountAmount]);
   taxRows.push(['Round Off', sale.roundOffAmount]);
   const needsAnnexure = sale.taxGroups.length > 30;
   const summaryGroups = needsAnnexure ? [{ hsn: 'See HSN annexure', gstRate: null, taxable: sale.subtotal, cgst: sale.cgst, sgst: sale.sgst, igst: sale.igst }] : sale.taxGroups;
@@ -126,8 +133,13 @@ export async function generatePosInvoice(sale) {
   const wordsHeight = Math.max(24, height(amountInWords(sale.total), width - 6, 8.5, true) + 14);
   const taxWordsHeight = Math.max(12, height(`Tax Amount (in words) : ${amountInWords(sale.taxTotal)}`, width - 6, 8) + 4);
   const bottomHeight = wordsHeight + 19 + (groupCount + 1) * 10 + taxWordsHeight + detailsHeight + 35;
-  if (cursor + taxRows.length * 12 + 14 + bottomHeight > 795) continuation();
-  taxRows.forEach(([label, value]) => { text(label, 200, cursor + 2, 116, 8.5, true, 'right'); text(format(value), 505, cursor + 2, 57, 8.5, true, 'right'); cursor += 12; });
+  const rowHeight = label => Math.max(12, height(label, 270, 8.5, true) + 4);
+  if (cursor + taxRows.reduce((sum, [label]) => sum + rowHeight(label), 0) + 14 + bottomHeight > 795) continuation();
+  taxRows.forEach(([label, value]) => {
+    const h = rowHeight(label); if (cursor + h > 752) continuation();
+    text(label, 46, cursor + 2, 270, 8.5, true, 'right'); text(format(value), 505, cursor + 2, 57, 8.5, true, 'right'); cursor += h;
+  });
+  if (cursor + 14 + bottomHeight > 795) continuation();
   const totalY = Math.max(cursor + 8, 795 - bottomHeight - 14);
   closeTable(totalY);
   for (const x of columns) line(x, totalY, x, totalY + 14);

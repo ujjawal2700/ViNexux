@@ -14,7 +14,7 @@ export default function BannerSizeGuide() {
         <div className="rounded-md bg-primary/10 flex items-center justify-center">1</div>
         <div className="rounded-md bg-primary/10 flex items-center justify-center aspect-[3/4]">2</div>
       </div>
-      <div className="overflow-x-auto">
+      <div className="admin-table-scroll overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead className="text-gray-600"><tr>
             <th className="pb-2 pr-3">Section</th><th className="pb-2 pr-3">Recommended desktop image</th><th className="pb-2">Shape</th>

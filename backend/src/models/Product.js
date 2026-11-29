@@ -124,6 +124,7 @@ const productSchema = new mongoose.Schema(
     isNewArrival: { type: Boolean, default: false },
     isTrending: { type: Boolean, default: false },
     isLowStock: { type: Boolean, default: false },
+    isOnDemand: { type: Boolean, default: false },
     variants: { type: [variantSchema], default: [], validate: { validator: rows => rows.length <= 100, message: 'Use up to 100 variants per product' } },
     variant: {
       type: String,

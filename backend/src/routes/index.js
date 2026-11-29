@@ -1,3 +1,4 @@
+import ledgerRoutes from './ledger.routes.js';
 import { cctvQuoteRoutes, adminCctvQuoteRoutes } from './cctvQuote.routes.js';
 import seoRoutes from './seo.routes.js';
 import dealerApplicationRoutes from './dealerApplication.routes.js';
@@ -62,6 +63,7 @@ router.use('/admin/access', adminAccessRoutes);
 router.use('/admin/super-admins', superAdminRoutes);
 router.use('/admin', adminRoutes);
 router.use('/admin/pos', posRoutes);
+router.use('/admin/ledger', ledgerRoutes);
 router.use('/pos', publicPosRoutes);
 router.use('/admin/categories', adminCategoryRoutes);
 router.use('/admin/products', adminProductRoutes);

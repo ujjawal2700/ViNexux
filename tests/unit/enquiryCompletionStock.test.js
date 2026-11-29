@@ -1,3 +1,4 @@
+import { EnquiryCounter } from '../../backend/src/models/EnquiryCounter.js';
 import { adminArrivalService } from '../../backend/src/services/adminArrival.service.js';
 import { afterEach, describe, expect, jest, test } from '@jest/globals';
 import mongoose from '../../backend/node_modules/mongoose/index.js';
@@ -172,6 +173,7 @@ describe('Enquiry completion and inventory', () => {
 });
 
 test('submitting a cart enquiry leaves stock unchanged', async () => {
+  jest.spyOn(EnquiryCounter, 'findOneAndUpdate').mockResolvedValue({ sequence: 1 });
   jest.spyOn(adminArrivalService, 'publish').mockResolvedValue();
   const user = { fullName: 'Customer', role: 'customer', email: 'customer@example.com', phone: '9876543210', savedAddresses: { id: () => ({ line1: 'Address', city: 'City', state: 'State', pincode: '110001' }) } };
   const product = { _id: productId, name: 'Camera', sku: 'CAM-1', categoryId, isActive: true, stockQuantity: 10, standardPrice: 100, images: [] };

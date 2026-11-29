@@ -26,7 +26,7 @@ for (const level of ['header', 'main', 'sub']) test(`category-only employee crea
   await page.getByRole('button', { name: level === 'header' ? 'Add Header Department' : level === 'main' ? 'Add Main Category' : 'Add Sub Category', exact: true }).first().click();
   const dialog = page.getByRole('dialog');
   if (level !== 'header') {
-    await dialog.getByRole('button', { name: level === 'main' ? 'Select a Header Department...' : 'Select a Main Category...', exact: true }).click();
+    await dialog.getByRole('button', { name: level === 'main' ? 'Select a Header Department...' : 'Select a Header or Main Category...', exact: true }).click();
     await page.getByRole('menuitem', { name: level === 'main' ? 'CCTV (Department)' : 'IP Cameras (under CCTV)', exact: true }).click();
   }
   const placeholder = level === 'header' ? 'e.g. Desktop Computers, Laptops, Security Systems' : level === 'main' ? 'e.g. Gaming Desktops, CCTV Cameras, Network Switches' : 'e.g. Dome Cameras, Bullet Cameras, PTZ Cameras';

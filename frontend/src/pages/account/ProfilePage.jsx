@@ -1,3 +1,4 @@
+import { DEALER_DOCUMENT_LABELS } from '../../../../shared/dealerDocuments.js';
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
@@ -30,7 +31,9 @@ import {
 
 const KYC_DOC_TYPES = [
   { type: 'gst', required: true },
-  { type: 'aadhaar', required: true },
+  { type: 'aadhaar-front', required: true },
+  { type: 'aadhaar-back', required: true },
+  { type: 'aadhaar', required: false },
   { type: 'msme', required: false },
 ];
 
@@ -388,7 +391,7 @@ export const ProfilePage = () => {
                             return (
                               <div key={docType} className="flex items-center justify-between p-2.5 rounded-lg bg-gray-50 border border-gray-200">
                                 <span className="font-bold uppercase text-gray-800">
-                                  {docType}
+                                  {DEALER_DOCUMENT_LABELS[docType] || docType}
                                   {!required && <span className="text-gray-400 normal-case font-normal"> (Optional)</span>}
                                 </span>
                                 {doc ? (

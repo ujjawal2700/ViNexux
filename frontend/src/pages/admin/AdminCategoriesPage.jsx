@@ -1,3 +1,8 @@
+import { categoryTypeOf } from '../../../../shared/categoryHierarchy.js';
+import useAuth from '../../hooks/useAuth';
+import { canAdmin } from '../../../../shared/adminAccess.js';
+import Modal from '../../components/ui/Modal';
+import Button from '../../components/ui/Button';
 import React, { useState, useEffect, useMemo } from 'react';
 import adminService from '../../services/adminService';
 import AdminPageHeader from '../../components/admin/AdminPageHeader';
@@ -9,15 +14,38 @@ import {
   Layers,
   FolderTree,
   GitBranch,
-  Info
+  Info,
+  Plus
 } from 'lucide-react';
 import CategoryIcon from '../../components/ui/CategoryIcon';
 
 /**
- * Category Hierarchy Viewer (Read-Only)
+ * Category hierarchy with contextual category creation.
  * Allows browsing: Header Category -> Main Category -> Sub Category
  */
 const AdminCategoriesPage = () => {
+  const { adminUser, user } = useAuth();
+  const canWrite = canAdmin(adminUser || user, 'categories', 'write');
+  const [createTarget, setCreateTarget] = useState(null);
+  const [categoryName, setCategoryName] = useState('');
+  const [saving, setSaving] = useState(false), [createError, setCreateError] = useState('');
+  const openCreate = (type, parent) => {
+    setCreateTarget({ type, parent }); setCategoryName(''); setCreateError('');
+  };
+  const createCategory = async event => {
+    event.preventDefault(); if (saving) return;
+    setSaving(true); setCreateError('');
+    try {
+      const response = await adminService.createCategory({ name: categoryName.trim(), categoryType: createTarget.type, parentId: createTarget.parent?._id || null });
+      const created = response.data;
+      if (createTarget.type === 'header') { setSelectedHeaderId(created._id); setSelectedMainId(null); setSelectedSubId(null); }
+      if (createTarget.type === 'main') { setSelectedMainId(created._id); setSelectedSubId(null); }
+      if (createTarget.type === 'sub') setSelectedSubId(created._id);
+      setCreateTarget(null);
+      await fetchCategories();
+    } catch (err) { setCreateError(err.response?.data?.message || 'Unable to create category.'); }
+    finally { setSaving(false); }
+  };
   const [allCategories, setAllCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -76,32 +104,15 @@ const AdminCategoriesPage = () => {
   // 2. Main Categories under selected Header
   const currentMainCategories = useMemo(() => {
     if (!selectedHeaderId) return [];
-    return childrenMap.get(String(selectedHeaderId)) || [];
-  }, [selectedHeaderId, childrenMap]);
+    return (childrenMap.get(String(selectedHeaderId)) || []).filter(cat => categoryTypeOf(cat, allCategories) === 'main');
+  }, [selectedHeaderId, childrenMap, allCategories]);
 
-  // 3. Sub Categories under selected Main
+  // Direct header subcategories and children of the selected main category.
   const currentSubCategories = useMemo(() => {
-    if (!selectedMainId) return [];
-    return childrenMap.get(String(selectedMainId)) || [];
-  }, [selectedMainId, childrenMap]);
-
-  // Auto-select first items on initial load
-  useEffect(() => {
-    if (headerCategories.length > 0 && !selectedHeaderId) {
-      const firstHeader = headerCategories[0];
-      setSelectedHeaderId(firstHeader._id);
-
-      const firstMains = childrenMap.get(String(firstHeader._id)) || [];
-      if (firstMains.length > 0) {
-        setSelectedMainId(firstMains[0]._id);
-        const firstSubs = childrenMap.get(String(firstMains[0]._id)) || [];
-        setSelectedSubId(firstSubs[0]?._id || null);
-      } else {
-        setSelectedMainId(null);
-        setSelectedSubId(null);
-      }
-    }
-  }, [headerCategories, childrenMap, selectedHeaderId]);
+    if (!selectedHeaderId) return [];
+    const direct = (childrenMap.get(String(selectedHeaderId)) || []).filter(cat => categoryTypeOf(cat, allCategories) === 'sub');
+    return [...direct, ...(selectedMainId ? childrenMap.get(String(selectedMainId)) || [] : [])];
+  }, [selectedHeaderId, selectedMainId, childrenMap, allCategories]);
 
   // Active items objects
   const activeHeader = useMemo(
@@ -138,7 +149,7 @@ const AdminCategoriesPage = () => {
 
   return (
     <div className="space-y-6">
-      {/* Read-Only Header */}
+      {/* Hierarchy header */}
       <AdminPageHeader
         title="Category Hierarchy Viewer"
         subtitle="Header Category → Main Category → Sub Category"
@@ -155,7 +166,7 @@ const AdminCategoriesPage = () => {
         <ErrorState title="Failed to load category hierarchy" message={error} onRetry={fetchCategories} />
       ) : (
         <div className="space-y-4">
-          {/* Breadcrumb Flow Ribbon (Read-Only) */}
+          {/* Selection breadcrumb */}
           <div className="bg-white border border-gray-200 rounded-xl p-3 sm:px-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
             <div className="flex items-center flex-wrap gap-2 text-xs font-medium text-gray-600">
               <span className="font-bold text-gray-400 uppercase tracking-wider text-[10px]">Hierarchy Flow:</span>
@@ -197,11 +208,11 @@ const AdminCategoriesPage = () => {
 
             <div className="flex items-center gap-1.5 text-xs text-gray-500 font-medium">
               <Info className="w-3.5 h-3.5 text-gray-400" />
-              <span>To add or edit categories, use the sidebar options: Header, Main, or Sub Category</span>
+              <span>Select a header or main category to add categories inside it.</span>
             </div>
           </div>
 
-          {/* 3 READ-ONLY CASCADING CARDS SIDE BY SIDE */}
+          {/* Category hierarchy cards */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
             {/* ──────────────────────────────────────────────────────── */}
             {/* CARD 1: HEADER CATEGORY (Tier 1)                        */}
@@ -223,6 +234,7 @@ const AdminCategoriesPage = () => {
                 </span>
               </div>
 
+              {canWrite && <div className="px-3 pt-3"><Button size="sm" variant="outline" onClick={() => openCreate('header', null)}><Plus className="mr-1.5 h-4 w-4" />Add Header Category</Button></div>}
               {/* Column Search */}
               <div className="p-3 border-b border-gray-100 bg-gray-50/50">
                 <div className="relative">
@@ -251,17 +263,12 @@ const AdminCategoriesPage = () => {
                     return (
                       <div
                         key={cat._id}
+                        role="button" tabIndex={0} aria-label={cat.name} aria-pressed={isSelected}
+                        onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.currentTarget.click(); } }}
                         onClick={() => {
                           setSelectedHeaderId(cat._id);
-                          const mains = childrenMap.get(String(cat._id)) || [];
-                          if (mains.length > 0) {
-                            setSelectedMainId(mains[0]._id);
-                            const subs = childrenMap.get(String(mains[0]._id)) || [];
-                            setSelectedSubId(subs[0]?._id || null);
-                          } else {
-                            setSelectedMainId(null);
-                            setSelectedSubId(null);
-                          }
+                          setSelectedMainId(null);
+                          setSelectedSubId(null);
                         }}
                         className={`group relative flex items-center justify-between p-2.5 rounded-xl border transition-all cursor-pointer select-none ${
                           isSelected
@@ -322,6 +329,7 @@ const AdminCategoriesPage = () => {
                 </span>
               </div>
 
+              {canWrite && activeHeader && <div className="px-3 pt-3"><Button size="sm" variant="outline" onClick={() => openCreate('main', activeHeader)}><Plus className="mr-1.5 h-4 w-4" />Add Main Category</Button></div>}
               {/* Column Search */}
               <div className="p-3 border-b border-gray-100 bg-gray-50/50">
                 <div className="relative">
@@ -348,7 +356,7 @@ const AdminCategoriesPage = () => {
                   <div className="p-8 text-center text-xs text-gray-400">
                     <FolderTree className="w-8 h-8 text-gray-300 mx-auto mb-2" />
                     <p className="font-semibold text-gray-600">No Main Categories yet</p>
-                    <p className="mt-1">Use the "Main Category" sidebar page to add categories under "{activeHeader.name}".</p>
+                    <p className="mt-1">Use Add Main Category to create a category under "{activeHeader.name}".</p>
                   </div>
                 ) : (
                   filteredMainCats.map((cat) => {
@@ -358,10 +366,11 @@ const AdminCategoriesPage = () => {
                     return (
                       <div
                         key={cat._id}
+                        role="button" tabIndex={0} aria-label={cat.name} aria-pressed={isSelected}
+                        onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.currentTarget.click(); } }}
                         onClick={() => {
-                          setSelectedMainId(cat._id);
-                          const subs = childrenMap.get(String(cat._id)) || [];
-                          setSelectedSubId(subs[0]?._id || null);
+                          setSelectedMainId(selectedMainId === cat._id ? null : cat._id);
+                          setSelectedSubId(null);
                         }}
                         className={`group relative flex items-center justify-between p-2.5 rounded-xl border transition-all cursor-pointer select-none ${
                           isSelected
@@ -416,7 +425,7 @@ const AdminCategoriesPage = () => {
                     <h3 className="font-extrabold text-sm text-gray-900 tracking-tight">Sub Category</h3>
                   </div>
                   <p className="text-[11px] text-gray-500 mt-0.5 truncate max-w-[200px]">
-                    {activeMain ? `Under "${activeMain.name}"` : 'Select Main Category first'}
+                    {activeMain || activeHeader ? `Under "${(activeMain || activeHeader).name}"` : 'Select Header Category first'}
                   </p>
                 </div>
                 <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
@@ -424,14 +433,15 @@ const AdminCategoriesPage = () => {
                 </span>
               </div>
 
+              {canWrite && activeHeader && <div className="px-3 pt-3"><Button size="sm" variant="outline" onClick={() => openCreate('sub', activeMain || activeHeader)}><Plus className="mr-1.5 h-4 w-4" />Add Sub-Category</Button></div>}
               {/* Column Search */}
               <div className="p-3 border-b border-gray-100 bg-gray-50/50">
                 <div className="relative">
                   <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                   <input
                     type="text"
-                    placeholder={activeMain ? `Filter Subcats of ${activeMain.name}...` : 'Filter Sub...'}
-                    disabled={!activeMain}
+                    placeholder={activeHeader ? `Filter Subcats of ${(activeMain || activeHeader).name}...` : 'Filter Sub...'}
+                    disabled={!activeHeader}
                     value={subSearch}
                     onChange={(e) => setSubSearch(e.target.value)}
                     className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-gray-200 bg-white focus:outline-none focus:border-emerald-500 disabled:bg-gray-100"
@@ -441,17 +451,17 @@ const AdminCategoriesPage = () => {
 
               {/* Scrollable Items List */}
               <div className="flex-1 overflow-y-auto p-2 space-y-1.5 scrollbar-thin">
-                {!activeMain ? (
+                {!activeHeader ? (
                   <div className="p-8 text-center text-xs text-gray-400">
                     <FolderTree className="w-8 h-8 text-gray-300 mx-auto mb-2" />
-                    Select a Main Category from the center card to explore its Sub Categories.
+                    Select a Header or Main Category to explore its Sub Categories.
                   </div>
                 ) : filteredSubCats.length === 0 ? (
                   <div className="p-8 text-center text-xs text-gray-400">
                     <GitBranch className="w-8 h-8 text-gray-300 mx-auto mb-2" />
                     <p className="font-semibold text-gray-600">No Sub Categories</p>
                     <p className="mt-1 text-[11px]">
-                      Sub category is optional. Products can be directly placed inside "{activeMain.name}".
+                      Sub category is optional. Products can be directly placed inside "{(activeMain || activeHeader)?.name}".
                     </p>
                   </div>
                 ) : (
@@ -461,6 +471,8 @@ const AdminCategoriesPage = () => {
                     return (
                       <div
                         key={cat._id}
+                        role="button" tabIndex={0} aria-label={cat.name} aria-pressed={isSelected}
+                        onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.currentTarget.click(); } }}
                         onClick={() => setSelectedSubId(cat._id)}
                         className={`group relative flex items-center justify-between p-2.5 rounded-xl border transition-all cursor-pointer select-none ${
                           isSelected
@@ -501,6 +513,15 @@ const AdminCategoriesPage = () => {
           </div>
         </div>
       )}
+      <Modal isOpen={Boolean(createTarget)} onClose={() => !saving && setCreateTarget(null)}
+        title={createTarget?.type === 'header' ? 'Add Header Category' : createTarget?.type === 'main' ? 'Add Main Category' : 'Add Sub-Category'}
+        description={createTarget?.parent ? `Inside ${createTarget.parent.name}` : 'Create a top-level header category.'}>
+        <form onSubmit={createCategory} className="space-y-4">
+          <label className="block text-sm font-semibold">Category name<input aria-label="Category name" autoFocus required minLength={2} maxLength={100} value={categoryName} onChange={event => setCategoryName(event.target.value)} className="mt-2 block w-full rounded-lg border border-border px-3 py-2" /></label>
+          {createError && <p role="alert" className="text-sm text-rose-700">{createError}</p>}
+          <Button type="submit" disabled={saving}>{saving ? 'Creating…' : 'Create category'}</Button>
+        </form>
+      </Modal>
     </div>
   );
 };

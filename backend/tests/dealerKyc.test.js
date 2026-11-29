@@ -152,6 +152,8 @@ const runDealerKycTests = async () => {
       pincode: '411018',
       kycDocuments: [
         { type: 'gst', url: 'https://example.com/gst_doc.pdf' },
+        { type: 'aadhaar-front', url: 'https://example.com/aadhaar-front.png' },
+        { type: 'aadhaar-back', url: 'https://example.com/aadhaar-back.png' },
         { type: 'pan', url: 'https://example.com/pan_doc.pdf' },
       ],
     });
@@ -285,6 +287,8 @@ const runDealerKycTests = async () => {
     const updateRes = await request('/api/dealers/profile', { method: 'PUT', headers: dealer1Headers }, {
       kycDocuments: [
         { type: 'gst', url: 'https://example.com/gst_doc_hd.pdf' },
+        { type: 'aadhaar-front', url: 'https://example.com/aadhaar-front.png' },
+        { type: 'aadhaar-back', url: 'https://example.com/aadhaar-back.png' },
         { type: 'pan', url: 'https://example.com/pan_doc_hd.pdf' },
       ],
     });

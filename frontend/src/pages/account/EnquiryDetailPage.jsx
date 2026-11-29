@@ -1,3 +1,4 @@
+import { isAvailabilityEnquiry as isRequestEnquiry } from '../../../../shared/enquiryConversation.js';
 import EnquiryConversation from '../../components/ui/EnquiryConversation';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
@@ -139,7 +140,7 @@ export const EnquiryDetailPage = () => {
                 #{enquiry.enquiryNumber}
               </h1>
               <StatusBadge status={enquiry.status} />
-              {enquiry.enquiryType === 'out-of-stock' && <span className="rounded bg-orange-100 px-2 py-1 text-xs font-bold text-orange-800">Out-of-stock enquiry</span>}
+              {isRequestEnquiry(enquiry) && <span className="rounded bg-orange-100 px-2 py-1 text-xs font-bold text-orange-800">{enquiry.enquiryType === 'on-demand' ? 'On-demand enquiry' : 'Out-of-stock enquiry'}</span>}
             </div>
             <div className="flex items-center gap-2 text-sm text-slate-700">
               <Calendar className="w-3.5 h-3.5 text-primary" />
@@ -178,18 +179,18 @@ export const EnquiryDetailPage = () => {
                       <div className="min-w-0 space-y-0.5">
                         <span className="font-bold text-foreground block break-words">{item.productName || 'Equipment'}</span>
                         {(item.sku || prod.sku) && <span className="font-mono text-xs text-slate-700 block">SKU: {item.sku || prod.sku}</span>}
-                        {enquiry.enquiryType !== 'out-of-stock' && <span className="text-xs text-slate-700">Qty: {item.quantity} × {formatCurrency(price)}</span>}
+                        {!isRequestEnquiry(enquiry) && <span className="text-xs text-slate-700">Qty: {item.quantity} × {formatCurrency(price)}</span>}
                       </div>
                     </div>
 
                     <div className="sm:text-right font-mono font-bold text-foreground shrink-0">
-                      {enquiry.enquiryType === 'out-of-stock' ? 'Availability request' : formatCurrency(lineTotal)}
+                      {isRequestEnquiry(enquiry) ? 'Availability request' : formatCurrency(lineTotal)}
                     </div>
                   </div>
                 );
               })}
 
-              {enquiry.enquiryType !== 'out-of-stock' && <div className="pt-3 flex justify-between text-sm font-bold border-t border-slate-300">
+              {!isRequestEnquiry(enquiry) && <div className="pt-3 flex justify-between text-sm font-bold border-t border-slate-300">
                 <span className="text-slate-800">Estimated Total</span>
                 <span className="text-foreground text-base font-mono">{formatCurrency(grandTotal)}</span>
               </div>}
@@ -242,7 +243,7 @@ export const EnquiryDetailPage = () => {
                 </div>
               </div>
 
-              {enquiry.enquiryType !== 'out-of-stock' && enquiry.deliveryAddress && (
+              {!isRequestEnquiry(enquiry) && enquiry.deliveryAddress && (
                 <div className="space-y-2 pt-3 border-t border-slate-300">
                   <span className="text-xs font-bold uppercase text-slate-700 tracking-wider flex items-center gap-1">
                     <MapPin className="w-3 h-3 text-primary" /> Delivery Address

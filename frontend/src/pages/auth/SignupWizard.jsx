@@ -104,7 +104,8 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
   const [msmeNumber, setMsmeNumber] = useState('');
   const [msmeFile, setMsmeFile] = useState(null);
   const [aadhaarNumber, setAadhaarNumber] = useState('');
-  const [aadhaarFile, setAadhaarFile] = useState(null);
+  const [aadhaarFrontFile, setAadhaarFrontFile] = useState(null);
+  const [aadhaarBackFile, setAadhaarBackFile] = useState(null);
   const [dealerAddress, setDealerAddress] = useState('');
   const [selectedState, setSelectedState] = useState('');
   const [selectedCity, setSelectedCity] = useState('');
@@ -211,9 +212,10 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
     if (!aadhaarNumber.trim() || !AADHAAR_REGEX.test(aadhaarNumber.trim())) {
       return 'A valid 12-digit Aadhaar number is required.';
     }
-    if (!aadhaarFile) {
-      return 'Please upload a photo or PDF of your Aadhaar Card.';
+    if (!aadhaarFrontFile) {
+      return 'Please upload your Aadhaar front photo.';
     }
+    if (!aadhaarBackFile) return 'Please upload your Aadhaar back photo.';
     if (!dealerAddress.trim()) {
       return 'Please enter your business address.';
     }
@@ -229,7 +231,7 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
     if (!Number.isFinite(Number(officeLocation.latitude)) || !Number.isFinite(Number(officeLocation.longitude)) || officeLocation.latitude === '' || officeLocation.longitude === '') {
       return 'Please select your office location on the map.';
     }
-    for (const [file, label] of [[gstFile, 'GST Certificate'], [aadhaarFile, 'Aadhaar Card'], [msmeFile, 'MSME Certificate']]) {
+    for (const [file, label] of [[gstFile, 'GST Certificate'], [aadhaarFrontFile, 'Aadhaar front photo'], [aadhaarBackFile, 'Aadhaar back photo'], [msmeFile, 'MSME Certificate']]) {
       if (!file) continue;
       if (!ALLOWED_FILE_TYPES.includes(file.type)) {
         return `${label}: invalid file format. Please upload JPG, PNG, WebP, SVG, or PDF.`;
@@ -338,10 +340,12 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
         uploadFailures.push('GST Certificate');
       }
       try {
-        await dealerService.uploadKycDocument('aadhaar', aadhaarFile);
+        await dealerService.uploadKycDocument('aadhaar-front', aadhaarFrontFile);
       } catch {
-        uploadFailures.push('Aadhaar Card');
+        uploadFailures.push('Aadhaar front photo');
       }
+      try { await dealerService.uploadKycDocument('aadhaar-back', aadhaarBackFile); }
+      catch { uploadFailures.push('Aadhaar back photo'); }
       if (msmeFile) {
         try {
           await dealerService.uploadKycDocument('msme', msmeFile);
@@ -763,12 +767,13 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
                 disabled={loading}
               />
               <FileDropField
-                label="Aadhaar Card (Photo or PDF)"
+                label="Aadhaar front photo"
                 required
-                file={aadhaarFile}
-                onChange={setAadhaarFile}
+                file={aadhaarFrontFile}
+                onChange={setAadhaarFrontFile}
                 disabled={loading}
               />
+              <FileDropField label="Aadhaar back photo" required file={aadhaarBackFile} onChange={setAadhaarBackFile} disabled={loading} />
             </div>
 
             {/* Business Address */}

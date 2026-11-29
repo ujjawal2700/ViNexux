@@ -56,3 +56,15 @@ test('delete persists the profile before removing storage, and rejects unsupport
   expect((await upload('invalid')).status).toBe(400);
   expect((await upload('gst', 'script.js', 'application/javascript')).status).toBe(400);
 });
+
+
+test('front and back are saved as separate documents and replacing one preserves the other', async () => {
+  expect((await upload('aadhaar-front', 'front.png')).status).toBe(200);
+  storageService.uploadFile.mockResolvedValueOnce({ url: 'https://storage.example/back.png', publicId: 'back' });
+  expect((await upload('aadhaar-back', 'back.png')).status).toBe(200);
+  storageService.uploadFile.mockResolvedValueOnce({ url: 'https://storage.example/front-replaced.png', publicId: 'front-replaced' });
+  expect((await upload('aadhaar-front', 'front-new.png')).status).toBe(200);
+  expect(profile.kycDocuments.find(doc => doc.type === 'aadhaar-back').publicId).toBe('back');
+  expect(profile.kycDocuments.find(doc => doc.type === 'aadhaar-front').publicId).toBe('front-replaced');
+  expect(storageService.deleteFile).not.toHaveBeenCalledWith('back');
+});

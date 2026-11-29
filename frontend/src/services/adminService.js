@@ -1,6 +1,13 @@
 import apiClient from '../api/axios';
 
 export const adminService = {
+  async getReportOptions(search = '') { return (await apiClient.get('/admin/reports/options', { params: { search } })).data; },
+  async getDetailedReport(params, options = {}) {
+    return (await apiClient.get('/admin/reports/detailed', { ...options, params })).data;
+  },
+  async exportDetailedReport(params) {
+    return apiClient.get('/admin/reports/detailed/export', { params, responseType: 'blob' });
+  },
   // --- DASHBOARD ---
   /**
    * Fetch aggregate admin dashboard counters.
@@ -115,9 +122,12 @@ export const adminService = {
     return response.data;
   },
 
-  /**
-   * Create a new product entry.
-   */
+  /** Create an inactive catalog copy with new unique identifiers. */
+  async duplicateProduct(id) {
+    return (await apiClient.post(`/admin/products/${id}/duplicate`)).data;
+  },
+
+  /** Create a new product entry. */
   async createProduct(productData) {
     const response = await apiClient.post('/admin/products', productData);
     return response.data;

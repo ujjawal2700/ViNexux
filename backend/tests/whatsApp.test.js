@@ -117,6 +117,7 @@ describe('Phase 8.5 — WhatsApp Integration Test Suite', () => {
     });
 
     dealerProfile = await DealerProfile.create({
+      kycDocuments: ['gst', 'aadhaar-front', 'aadhaar-back'].map(type => ({ type, url: `https://files.example/${type}.png` })),
       userId: dealerUser._id,
       companyName: 'WhatsApp Dealer Pvt Ltd',
       gstin: `27AAACW${ts.toString().slice(-4)}F1Z1`,
@@ -367,12 +368,12 @@ describe('Phase 8.5 — WhatsApp Integration Test Suite', () => {
         },
       });
 
-      // Approve Dealer KYC directly via service
-      const approvedProfile = await approveDealerKyc(dealerProfile._id, adminUser._id);
-      assert.strictEqual(approvedProfile.status, 'approved');
-
-      // Reset to devProvider
-      setWhatsAppProvider(devProvider);
+      try {
+        const approvedProfile = await approveDealerKyc(dealerProfile._id, adminUser._id);
+        assert.strictEqual(approvedProfile.status, 'approved');
+      } finally {
+        setWhatsAppProvider(devProvider);
+      }
     });
   });
 

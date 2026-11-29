@@ -95,32 +95,16 @@ test('admin quotation settings and follow-up controls manage configurations and 
   await page.screenshot({ path: testInfo.outputPath('admin-quotation.png'), fullPage: true });
 });
 
-test('bottom quotation pill opens the wizard and camera counts accept typing without leading zero', async ({ page }, testInfo) => {
+test('storefront omits quick quotation promotions while the existing wizard still accepts typed camera counts', async ({ page }) => {
   await setup(page);
   await page.goto('/');
-  const tab = page.getByRole('link', { name: 'Get quick CCTV quotation', exact: true });
-  await expect(tab).toBeVisible();
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
-    const bounds = await tab.boundingBox();
-    expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
-    expect(Math.abs(bounds.x + bounds.width - (width - 16))).toBeLessThan(2);
-    expect(bounds.y + bounds.height).toBeGreaterThan(850);
-    expect(bounds.y + bounds.height).toBeLessThanOrEqual(884);
-    expect(bounds.width).toBeGreaterThan(bounds.height * 3);
-    expect(await tab.evaluate(element => getComputedStyle(element.closest('[data-quotation-float]')).position)).toBe('fixed');
-    await page.screenshot({ path: testInfo.outputPath(`quote-tab-${width}.png`) });
+    await expect(page.getByRole('link', { name: 'Get quick CCTV quotation', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Quick CCTV Quote', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('complementary', { name: 'Quick CCTV quotation suggestion' })).toHaveCount(0);
   }
-  const prompt = page.getByRole('complementary', { name: 'Quick CCTV quotation suggestion' });
-  await expect(prompt).toBeVisible();
-  await page.getByRole('button', { name: 'Dismiss quotation suggestion' }).click();
-  await expect(prompt).toHaveCount(0);
-  await page.reload();
-  await expect(tab).toBeVisible();
-  await expect(prompt).toBeVisible();
-  await tab.click();
-  await expect(page).toHaveURL('/cctv-quote');
-  await expect(tab).toHaveCount(0);
+  await page.goto('/cctv-quote');
   await page.getByRole('button', { name: /^HD Camera/ }).click();
   await page.getByRole('button', { name: 'Next Step' }).click();
   const count = page.getByLabel('Dome Cameras (indoor)', { exact: true });

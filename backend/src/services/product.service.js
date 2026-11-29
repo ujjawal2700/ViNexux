@@ -97,6 +97,24 @@ const escapeRegex = (text) => {
 };
 
 export const productService = {
+  async duplicateProduct(id) {
+    const source = await Product.findById(id).lean();
+    if (!source) throw new AppError('Product not found.', HTTP_STATUS.NOT_FOUND, ERROR_CODES.NOT_FOUND);
+    const copyId = new mongoose.Types.ObjectId();
+    const suffix = `-COPY-${String(copyId).toUpperCase()}`;
+    // Copy catalog content, not the source's identity, history or pending cleanup.
+    const content = { ...source };
+    for (const field of ['_id', '__v', 'createdAt', 'updatedAt', 'priceHistory', 'stockUpdatedAt', 'variantImageAssets', 'pendingImageDeletions']) delete content[field];
+    return Product.create({
+      ...content,
+      _id: copyId,
+      sku: `${(source.sku || 'PRODUCT').slice(0, 50 - suffix.length)}${suffix}`,
+      modelNumber: `${(source.modelNumber || 'MODEL').slice(0, 100 - suffix.length)}${suffix}`,
+      variants: (source.variants || []).map(variant => { const copy = { ...variant }; delete copy._id; return copy; }),
+      isActive: false,
+    });
+  },
+
   async searchStockProducts({ search = '', page = 1, limit = 10 } = {}) {
     const selection = 'name model modelNumber sku stockQuantity isActive variants';
     const skip = (page - 1) * limit;
@@ -194,6 +212,7 @@ export const productService = {
     isNewArrival = false,
     isTrending = false,
     isLowStock = false,
+    isOnDemand = false,
     isActive = true,
   }) {
     if (warrantyType === 'link' && (isActive || warranty?.trim()) && !isWarrantyLink(warranty?.trim())) {
@@ -284,6 +303,7 @@ export const productService = {
       isNewArrival,
       isTrending,
       isLowStock,
+      isOnDemand,
       isActive,
     });
 
@@ -643,6 +663,7 @@ isActive,
     if (updateData.dealerPrice !== undefined) product.dealerPrice = updateData.dealerPrice;
     if (updateData.isNewArrival !== undefined) product.isNewArrival = updateData.isNewArrival;
     if (updateData.isTrending !== undefined) product.isTrending = updateData.isTrending;
+    if (updateData.isOnDemand !== undefined) product.isOnDemand = updateData.isOnDemand;
     if (updateData.isLowStock !== undefined) product.isLowStock = updateData.isLowStock;
     const publishingDraft = product.isActive === false && updateData.isActive === true;
     if (updateData.isActive !== undefined) product.isActive = updateData.isActive;

@@ -37,6 +37,7 @@ const categorySchema = new mongoose.Schema(
       lowercase: true,
       unique: true,
     },
+    categoryType: { type: String, enum: ['header', 'main', 'sub'] },
     parentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Category',

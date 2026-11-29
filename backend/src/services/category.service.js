@@ -107,7 +107,10 @@ export const categoryService = {
   /**
    * Create a new category.
    */
-  async createCategory({ name, slug, parentId, image, description, isActive = true, sortOrder = 0, filterDefinitions = [] }) {
+  async createCategory({ name, slug, parentId, categoryType, image, description, isActive = true, sortOrder = 0, filterDefinitions = [] }) {
+    if ((categoryType === 'header' && parentId) || (categoryType && categoryType !== 'header' && !parentId)) {
+      throw new AppError('Choose a valid parent for this category type.', 400, ERROR_CODES.VALIDATION_ERROR);
+    }
     // Verify parent category if parentId is supplied
     if (parentId) {
       if (!mongoose.Types.ObjectId.isValid(parentId)) {
@@ -116,6 +119,9 @@ export const categoryService = {
       const parent = await Category.findById(parentId);
       if (!parent) {
         throw new AppError('Parent category not found.', HTTP_STATUS.NOT_FOUND, ERROR_CODES.NOT_FOUND);
+      }
+      if (categoryType && (parent.categoryType === 'sub' || (categoryType === 'main' && parent.parentId))) {
+        throw new AppError('Main categories belong to a header; subcategories belong to a header or main category.', 400, ERROR_CODES.VALIDATION_ERROR);
       }
       if (!parent.isActive) {
         throw new AppError(
@@ -132,6 +138,7 @@ export const categoryService = {
       name: name.trim(),
       slug: finalSlug,
       parentId: parentId || null,
+      categoryType,
       image: image || undefined,
       description: description ? description.trim() : undefined,
       isActive,
@@ -298,6 +305,7 @@ export const categoryService = {
       }
     }
 
+    if (updateData.categoryType !== undefined) category.categoryType = updateData.categoryType;
     // Update remaining scalar fields if provided
     if (updateData.name) category.name = updateData.name.trim();
     if (updateData.image !== undefined) category.image = updateData.image;

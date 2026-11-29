@@ -42,6 +42,7 @@ export const createCategorySchema = {
         message: 'Slug must contain only lowercase alphanumeric characters and hyphens',
       })
       .optional(),
+    categoryType: z.enum(['header', 'main', 'sub']).optional(),
     parentId: z
       .string()
       .nullable()
@@ -84,6 +85,7 @@ export const updateCategorySchema = {
         message: 'Slug must contain only lowercase alphanumeric characters and hyphens',
       })
       .optional(),
+    categoryType: z.enum(['header', 'main', 'sub']).optional(),
     parentId: z
       .string()
       .nullable()

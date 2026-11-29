@@ -16,7 +16,7 @@ const fillDealer = async dialog => {
   await dialog.getByLabel('Longitude', { exact: false }).fill('75.85');
 };
 const attachDocuments = async dialog => {
-  for (const type of ['GST certificate', 'Aadhaar card']) await dialog.getByLabel(`${type} (optional)`, { exact: true }).setInputFiles({ name: `${type}.pdf`, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 fixture') });
+  for (const label of ['GST certificate (optional)', 'Aadhaar front photo (required)', 'Aadhaar back photo (required)']) await dialog.getByLabel(label, { exact: true }).setInputFiles({ name: `${label}.pdf`, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 fixture') });
 };
 const id = '507f1f77bcf86cd799439099';
 for (const dealer of [false, true]) {
@@ -91,7 +91,7 @@ test('employees with account write permissions cannot see super-admin CRUD contr
 });
 
 
-test('customer profile converts the existing account with optional uploads and retains inputs after errors', async ({ page }) => {
+test('customer profile converts the existing account with required Aadhaar uploads and retains inputs after errors', async ({ page }) => {
   await mockApi(page); await seedBrowserSession(page, 'admin');
   const customer = { _id: id, fullName: 'Existing Customer', email: 'customer@example.com', phone: '9888888888', role: 'customer', accountStatus: 'active', createdAt: new Date().toISOString() };
   const profileId = '507f1f77bcf86cd799439013';
@@ -115,6 +115,7 @@ test('customer profile converts the existing account with optional uploads and r
   await expect(dialog).toContainText('Existing Customer');
   await expect(dialog.getByLabel('Full name *', { exact: true })).toHaveCount(0);
   await fillDealer(dialog);
+  for (const label of ['Aadhaar front photo (required)', 'Aadhaar back photo (required)']) await dialog.getByLabel(label, { exact: true }).setInputFiles({ name: 'aadhaar.png', mimeType: 'image/png', buffer: Buffer.from('fixture') });
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('[role="dialog"]')).toBeVisible();
@@ -129,7 +130,7 @@ test('customer profile converts the existing account with optional uploads and r
   expect(submitted.role).toBeUndefined();
 });
 
-test('admin creates a dealer with basic details and no supplementary fields or documents', async ({ page }) => {
+test('admin creates a dealer only after both Aadhaar sides are uploaded', async ({ page }) => {
   await mockApi(page); await seedBrowserSession(page, 'admin');
   await page.route('https://tile.openstreetmap.org/**', route => route.abort());
   let submitted;
@@ -142,7 +143,12 @@ test('admin creates a dealer with basic details and no supplementary fields or d
   const dialog = page.getByRole('dialog');
   for (const [label, value] of [['Full name *', 'Basic Dealer'], ['Email address *', 'basic@example.test'], ['Mobile number *', '9876543210'], ['Company name *', 'Basic Company'], ['GSTIN *', '08ABCDE1234F1Z5']]) await dialog.getByLabel(label, { exact: true }).fill(value);
   await expect(dialog.getByLabel('GST certificate (optional)', { exact: true })).toBeAttached();
-  await expect(dialog.getByLabel('Aadhaar card (optional)', { exact: true })).toBeAttached();
+  await expect(dialog.getByLabel('Aadhaar front photo (required)', { exact: true })).toBeAttached();
+  const submit = dialog.getByRole('button', { name: 'Create & Approve Dealer', exact: true });
+  await submit.click(); expect(submitted).toBeUndefined();
+  await dialog.getByLabel('Aadhaar front photo (required)', { exact: true }).setInputFiles({ name: 'front.png', mimeType: 'image/png', buffer: Buffer.from('front fixture') });
+  await submit.click(); expect(submitted).toBeUndefined();
+  await dialog.getByLabel('Aadhaar back photo (required)', { exact: true }).setInputFiles({ name: 'back.png', mimeType: 'image/png', buffer: Buffer.from('back fixture') });
   await dialog.getByRole('button', { name: 'Create & Approve Dealer', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   expect(submitted.companyName).toBe('Basic Company');

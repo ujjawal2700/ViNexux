@@ -30,6 +30,7 @@ test('dealer orders use B2B and retain individual variants and their exact price
 test('missing orders, availability enquiries and unavailable products cannot become incomplete bills', async () => {
   const saved = order; order = null; await expect(prepareEnquiryBill(id, 'admin')).rejects.toMatchObject({ statusCode: 404 });
   order = saved; order.enquiryType = 'out-of-stock'; await expect(prepareEnquiryBill(id, 'admin')).rejects.toMatchObject({ statusCode: 400 });
+  order.enquiryType = 'on-demand'; await expect(prepareEnquiryBill(id, 'admin')).rejects.toMatchObject({ statusCode: 400 });
   order.enquiryType = 'order'; products = []; await expect(prepareEnquiryBill(id, 'admin')).rejects.toMatchObject({ statusCode: 409 });
 });
 

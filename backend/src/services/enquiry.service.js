@@ -1,3 +1,4 @@
+import { EnquiryCounter } from '../models/EnquiryCounter.js';
 import { adminArrivalService } from './adminArrival.service.js';
 import { resolveVariant, variantStockChange, productLineKey } from '../utils/productVariants.js';
 import { stockUpdate } from '../utils/productStockUpdate.js';
@@ -22,32 +23,18 @@ const escapeRegex = (string) => {
   return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 };
 
-/**
- * Generate a unique human-readable enquiry number (e.g. VNX-000001)
- */
-export const generateUniqueEnquiryNumber = async () => {
-  const latestEnquiry = await Enquiry.findOne({ enquiryNumber: /^VNX-\d+$/ })
-    .sort({ createdAt: -1 })
-    .lean();
-
-  let nextSequence = 1;
-  if (latestEnquiry && latestEnquiry.enquiryNumber) {
-    const match = latestEnquiry.enquiryNumber.match(/^VNX-(\d+)$/);
-    if (match && match[1]) {
-      nextSequence = parseInt(match[1], 10) + 1;
+// Atomic, independent business/customer counters. Legacy lead references stay intact.
+export const generateUniqueEnquiryNumber = async (userType = 'customer') => {
+  const prefix = userType === 'dealer' ? 'B2B' : 'B2C';
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const counter = await EnquiryCounter.findOneAndUpdate({ _id: prefix }, { $inc: { sequence: 1 } }, { upsert: true, new: true });
+      return `${prefix}-${String(counter.sequence).padStart(6, '0')}`;
+    } catch (error) {
+      // Concurrent first inserts can race on the counter's unique _id.
+      if (error.code !== 11000 || attempt >= 4) throw error;
     }
   }
-
-  // Ensure uniqueness by checking existing database entries
-  for (let attempt = 0; attempt < 10; attempt++) {
-    const candidate = `VNX-${String(nextSequence + attempt).padStart(6, '0')}`;
-    const exists = await Enquiry.findOne({ enquiryNumber: candidate }).lean();
-    if (!exists) {
-      return candidate;
-    }
-  }
-
-  return `VNX-${Date.now().toString().slice(-6)}`;
 };
 
 /**
@@ -152,7 +139,7 @@ export const createEnquiryFromCart = async (userId, payload = {}, options = {}) 
   }
 
   // 8. Generate unique enquiryNumber
-  const enquiryNumber = await generateUniqueEnquiryNumber();
+  const enquiryNumber = await generateUniqueEnquiryNumber(userType);
 
   // 9. Create Enquiry record with initial status 'new'
   let enquiry;
@@ -465,7 +452,7 @@ export const updateEnquiryStatus = async (enquiryId, updateData = {}, adminUserI
 
       // Only a new transition into Completed fulfils the order. Historical
       // completed enquiries are never deducted retrospectively.
-      if (status === 'completed' && oldStatus !== 'completed' && !enquiry.stockDeductedAt && enquiry.enquiryType !== 'out-of-stock') {
+      if (status === 'completed' && oldStatus !== 'completed' && !enquiry.stockDeductedAt && !['out-of-stock', 'on-demand'].includes(enquiry.enquiryType)) {
         const quantities = new Map();
         for (const item of enquiry.items) {
           const productId = String(item.productId);
@@ -536,10 +523,12 @@ export const createAvailabilityEnquiry = async (userId, { productId, variantId, 
   const user = await User.findById(userId);
   if (!user) throw new AppError('User account not found', 404, ERROR_CODES.NOT_FOUND);
   const products = await validateProductsAndCategoriesActive([productId]);
-  const product = resolveVariant(products.get(String(productId)), variantId);
-  if (product.stockStatus !== 'out-of-stock' && getAvailableStock(product) !== 0) throw new AppError('This product is available. Add it to your cart for an order enquiry.', 409, ERROR_CODES.CONFLICT);
+  const baseProduct = products.get(String(productId));
+  const onDemand = baseProduct.isOnDemand === true;
+  const product = onDemand && !variantId ? baseProduct : resolveVariant(baseProduct, variantId);
+  if (!onDemand && product.stockStatus !== 'out-of-stock' && getAvailableStock(product) !== 0) throw new AppError('This product is available. Add it to your cart for an order enquiry.', 409, ERROR_CODES.CONFLICT);
   const enquiry = await Enquiry.create({
-    enquiryType: 'out-of-stock', enquiryNumber: await generateUniqueEnquiryNumber(), userId,
+    enquiryType: onDemand ? 'on-demand' : 'out-of-stock', enquiryNumber: await generateUniqueEnquiryNumber(user.role === 'dealer' ? 'dealer' : 'customer'), userId,
     contactName: user.fullName || user.name || 'Customer', contactEmail: user.email || '', contactPhone: user.phone || '', whatsappNumber: '',
     userType: user.role === 'dealer' ? 'dealer' : 'customer', message: message.trim(), status: 'new',
     items: [{ productId, variantId: variantId || null, variantName: product.variant || '', productName: product.name, sku: product.sku || '',

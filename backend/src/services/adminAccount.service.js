@@ -1,3 +1,7 @@
+import { LedgerEntry } from '../models/LedgerEntry.js';
+import { PosSale } from '../models/PosSale.js';
+import { invoiceOwnerFilter } from './customerInvoice.service.js';
+import { DEALER_DOCUMENT_TYPES } from '../../../shared/dealerDocuments.js';
 import { ORGANISATION_TYPES } from '../../../shared/dealerOrganisation.js';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
@@ -56,6 +60,9 @@ async function resolveUser(id, role, session) {
   return user;
 }
 export async function saveAccount({ id, role, data, actorId, converting = false, documents }) {
+  if (role === 'dealer' && (!id || converting) && !['aadhaar-front', 'aadhaar-back'].every(type => documents?.some(document => document.type === type && document.url))) {
+    throw new AppError('Aadhaar front and back photos are required to create or convert a dealer.', 400, 'VALIDATION_ERROR');
+  }
   const session = await mongoose.startSession();
   let result;
   let replacedDocumentIds = [];
@@ -120,6 +127,10 @@ export async function deleteAccount({ id, role }) {
   try {
     await session.withTransaction(async () => {
       const user = await resolveUser(id, role, session);
+      const ledgerHistory = await LedgerEntry.exists({ userId: user._id }).session(session);
+      const openBills = await PosSale.exists({ $and: [invoiceOwnerFilter(user), { $or: [{ documentType: { $ne: 'delivery-note' } }, { invoiceId: null }] }, { $or: [{ balanceDue: { $gt: 0 } }, { refundDue: { $gt: 0 } }] }] }).session(session);
+      if (ledgerHistory || openBills) throw new AppError('This account has ledger history or open bill balances. Block the account instead of deleting its financial record.', 409, 'ACCOUNT_HAS_LEDGER');
+
       const profile = await DealerProfile.findOne({ userId: user._id }).session(session);
       if (profile) {
         documentIds = (profile.kycDocuments || []).map(doc => doc.publicId).filter(Boolean);
@@ -136,13 +147,14 @@ export async function deleteAccount({ id, role }) {
     await Promise.all(documentIds.map(publicId => storageService.deleteFile(publicId)));
   } finally { await session.endSession(); }
 }
-const documentTypes = ['gst', 'aadhaar', 'msme', 'pan'];
+const documentTypes = DEALER_DOCUMENT_TYPES;
 const enrollmentUpload = uploadFields(documentTypes.map(name => ({ name, maxCount: 1 })), 'kyc');
 const parseEnrollment = converting => (req, res, next) => {
   try {
     if (Object.keys(req.body || {}).some(key => key !== 'details')) throw new AppError('Submit dealer details and document files.', 400, 'VALIDATION_ERROR');
     let details;
     try { details = JSON.parse(req.body?.details || '{}'); } catch { throw new AppError('Invalid dealer details.', 400, 'VALIDATION_ERROR'); }
+    if (!['aadhaar-front', 'aadhaar-back'].every(type => req.files?.[type]?.[0])) throw new AppError('Upload both Aadhaar front and back photos.', 400, 'VALIDATION_ERROR');
     req.body = (converting ? dealerBusinessBody : dealerEnrollmentBody).parse(details);
     next();
   } catch (error) { next(error); }

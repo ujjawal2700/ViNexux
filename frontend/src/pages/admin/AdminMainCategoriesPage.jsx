@@ -1,3 +1,4 @@
+import { categoryTypeOf } from '../../../../shared/categoryHierarchy.js';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import adminService from '../../services/adminService';
 import AdminPageHeader from '../../components/admin/AdminPageHeader';
@@ -96,7 +97,7 @@ const AdminMainCategoriesPage = () => {
   const mainCategories = useMemo(() => {
     return allCategories.filter((cat) => {
       const pId = cat.parentId?._id || cat.parentId;
-      return pId && headerIdsSet.has(String(pId));
+      return pId && headerIdsSet.has(String(pId)) && categoryTypeOf(cat, allCategories) === 'main';
     });
   }, [allCategories, headerIdsSet]);
 

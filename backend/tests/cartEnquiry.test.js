@@ -286,7 +286,7 @@ const runCartEnquiryPRDTests = async () => {
     console.log(`   Product Name  : ${enq.items[0]?.productName}`);
     console.log(`   Price Shown   : ${enq.items[0]?.priceShown}`);
 
-    if (!enq.enquiryNumber.startsWith('VNX-') || enq.items[0]?.productName !== 'PVC Pipe 110mm Heavy Duty' || enq.items[0]?.priceShown !== 999) {
+    if (!/^B2C-\d{6,}$/.test(enq.enquiryNumber) || enq.items[0]?.productName !== 'PVC Pipe 110mm Heavy Duty' || enq.items[0]?.priceShown !== 999) {
       throw new Error(`Enquiry snapshot failed: ${JSON.stringify(enq)}`);
     }
     console.log('   ✅ Enquiry -> productName + priceShown snapshot PASSED\n');

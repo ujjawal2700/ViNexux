@@ -158,5 +158,5 @@ test('sales register PDF export uses the active search, date and status filters'
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export PDF', exact: true }).click();
   expect((await download).suggestedFilename()).toBe('vinexus-sales-register.pdf');
-  expect(exported).toEqual({ search: 'Camera', from: '2026-10-01', to: '2026-10-31', status: 'completed', paymentStatus: 'all' });
+  expect(exported).toEqual({ search: 'Camera', from: '2026-10-01', to: '2026-10-31', billType: 'all', status: 'completed', paymentStatus: 'all' });
 });

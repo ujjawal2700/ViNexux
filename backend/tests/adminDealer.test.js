@@ -135,6 +135,8 @@ const runAdminDealerTests = async () => {
       },
       kycDocuments: [
         { type: 'gst', url: 'https://cdn.vinexus.com/docs/gst_apex.pdf' },
+        { type: 'aadhaar-front', url: 'https://example.com/aadhaar-front.png' },
+        { type: 'aadhaar-back', url: 'https://example.com/aadhaar-back.png' },
         { type: 'pan', url: 'https://cdn.vinexus.com/docs/pan_apex.pdf' },
       ],
     });

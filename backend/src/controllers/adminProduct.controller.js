@@ -44,6 +44,11 @@ export const commitProductImportUpload = asyncHandler(async (req, res) => {
 /**
  * Admin Create Product
  */
+export const duplicateProduct = asyncHandler(async (req, res) => {
+  const product = await productService.duplicateProduct(req.params.id);
+  return ApiResponse.success(res, 'Product duplicated as an inactive draft.', product, HTTP_STATUS.CREATED);
+});
+
 export const createProduct = asyncHandler(async (req, res) => {
   const product = await productService.createProduct(req.body);
 

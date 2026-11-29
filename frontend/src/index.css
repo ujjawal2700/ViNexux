@@ -615,3 +615,34 @@ body:has(.admin-panel) :is(
     transition: none;
   }
 }
+
+/* Each admin table scrolls in both directions while its headings stay visible. */
+body:has(.admin-panel) .admin-table-scroll,
+.admin-panel :where(div):has(> table) {
+  max-height: min(65vh, 48rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+body:has(.admin-panel) .admin-table-scroll > table,
+.admin-panel table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+body:has(.admin-panel) .admin-table-scroll > table > thead,
+.admin-panel table > thead {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--color-muted, #f1f5f9);
+  box-shadow: 0 1px 0 var(--color-border, #e2e8f0);
+}
+@keyframes admin-pin-shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-7px); }
+  40%, 80% { transform: translateX(7px); }
+}
+.admin-pin-shake { animation: admin-pin-shake 360ms ease-in-out; }
+@media (prefers-reduced-motion: reduce) {
+  .admin-pin-shake { animation-duration: 1ms; }
+}

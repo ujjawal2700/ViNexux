@@ -1,3 +1,4 @@
+import { validatePosAdjustments } from './posBilling.js';
 import { INDIA_GST_STATE_CODES } from './indiaGstStates.js';
 import { productLineKey } from './productVariants.js';
 const labels = { name: 'Name', phone: 'Phone', whatsappNumber: 'WhatsApp number', email: 'Email', address: 'Street address', city: 'City',
@@ -7,6 +8,8 @@ const labels = { name: 'Name', phone: 'Phone', whatsappNumber: 'WhatsApp number'
 
 export function posFieldLabel(path, items = []) {
   const parts = String(path || '').split('.');
+  if (parts[0] === 'billDiscount') return 'Bill → Total discount';
+  if (parts[0] === 'additionalCharges') return `Other charge ${Number(parts[1]) + 1} → ${parts.at(-1) === 'label' ? 'Name' : 'Amount'}`;
   const prefix = parts[0] === 'customer' ? 'Customer' : parts[0] === 'shipping' ? 'Shipping address'
     : parts[0] === 'items' ? items[Number(parts[1])]?.productName || `Product ${Number(parts[1]) + 1}`
     : parts[0] === 'payments' ? 'Payment' : parts[0] === 'seller' ? 'Invoice setup'
@@ -67,5 +70,5 @@ export function validatePosItems(items = []) {
 }
 
 export function validatePosDraft(draft) {
-  return [...validatePosCustomer(draft.customer), ...(draft.shipping ? validatePosCustomer(draft.shipping, 'shipping') : []), ...validatePosItems(draft.items)];
+  return [...validatePosCustomer(draft.customer), ...(draft.shipping ? validatePosCustomer(draft.shipping, 'shipping') : []), ...validatePosItems(draft.items), ...validatePosAdjustments(draft)];
 }

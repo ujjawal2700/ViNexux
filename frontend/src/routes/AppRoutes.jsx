@@ -79,6 +79,7 @@ const AdminCustomerDetailPage = lazyWithRetry(() => import('../pages/admin/Admin
 const AdminEnquiriesPage = lazyWithRetry(() => import('../pages/admin/AdminEnquiriesPage'));
 const AdminEnquiryDetailPage = lazyWithRetry(() => import('../pages/admin/AdminEnquiryDetailPage'));
 const AdminSessionsPage = lazyWithRetry(() => import('../pages/admin/AdminSessionsPage'));
+const AdminLedgerPage = lazyWithRetry(() => import('../pages/admin/AdminLedgerPage'));
 const AdminReportsPage = lazyWithRetry(() => import('../pages/admin/AdminReportsPage'));
 const AdminCmsBannersPage = lazyWithRetry(() => import('../pages/admin/AdminCmsBannersPage'));
 const AdminCmsPromoPage = lazyWithRetry(() => import('../pages/admin/AdminCmsPromoPage'));
@@ -254,6 +255,8 @@ const AppRoutes = () => {
             <Route path="/admin/enquiries" element={<Navigate to="/admin/enquiries/customers" replace />} />
             <Route path="/admin/enquiries/:id" element={<AdminEnquiryDetailPage />} />
             <Route path="/admin/sessions" element={<AdminSessionsPage />} />
+            <Route path="/admin/ledger" element={<AdminLedgerPage />} />
+            <Route path="/admin/ledger/:id" element={<AdminLedgerPage />} />
             <Route path="/admin/reports" element={<AdminReportsPage />} />
             <Route path="/admin/cms/banners" element={<AdminCmsBannersPage />} />
             <Route path="/admin/cms/promotional-banners" element={<AdminCmsPromoPage />} />

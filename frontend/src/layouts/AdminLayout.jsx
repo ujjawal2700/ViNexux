@@ -185,7 +185,7 @@ const AdminLayoutContent = () => {
             </div>
           </div>
           <div className="flex items-center gap-3 text-xs text-muted-foreground">
-            {privacy && <button type="button" onClick={privacy.lock} title="Lock admin panel (F8)" aria-label="Lock admin panel (F8)" className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 font-semibold text-foreground"><LockKeyhole size={15} /><span className="hidden sm:inline">Lock panel</span></button>}
+            {privacy && <button type="button" onClick={privacy.lock} title="Lock admin panel (F8)" aria-label="Lock admin panel (F8)" className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 font-semibold text-foreground"><LockKeyhole size={15} /><span className="hidden sm:inline">Lock panel</span><kbd className="rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] leading-none">F8</kbd></button>}
             <AdminArrivalAlerts account={access} />
             <button
               type="button"

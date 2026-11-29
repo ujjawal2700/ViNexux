@@ -1,3 +1,4 @@
+import { DEALER_DOCUMENT_TYPES, hasRequiredDealerDocuments } from '../../../shared/dealerDocuments.js';
 import mongoose from 'mongoose';
 import { dealerApplicationSchema } from '../validators/dealer.validator.js';
 import { DealerProfile } from '../models/DealerProfile.js';
@@ -324,8 +325,9 @@ export const approveDealerKyc = async (dealerId, adminId = null, dealerDiscountP
       const data = profile.toObject(); delete data.kycDocuments;
       const fields = Object.keys(dealerApplicationSchema.body.shape);
       dealerApplicationSchema.body.parse(Object.fromEntries(fields.map(key => [key, data[key]])));
-      if (!['gst', 'aadhaar'].every(type => profile.kycDocuments.some(doc => doc.type === type && doc.url))) throw new AppError('GST and Aadhaar documents are required before approval.', 400, ERROR_CODES.VALIDATION_ERROR);
+
     }
+    if (!hasRequiredDealerDocuments(profile.kycDocuments)) throw new AppError('GST certificate, Aadhaar front photo and Aadhaar back photo are required before approval.', 400, ERROR_CODES.VALIDATION_ERROR);
     profile.status = 'approved'; profile.rejectionReason = undefined;
     if (dealerDiscountPercent !== undefined) profile.dealerDiscountPercent = dealerDiscountPercent;
     if (adminId) {
@@ -462,7 +464,7 @@ export const revokeDealerStatus = async (dealerId, reason, adminId = null) => {
  * Upload or replace a KYC document for authenticated dealer
  */
 export const uploadKycDocument = async (userId, { type, file }) => {
-  const allowedTypes = ['gst', 'pan', 'aadhaar', 'msme'];
+  const allowedTypes = DEALER_DOCUMENT_TYPES;
   if (!allowedTypes.includes(type)) {
     throw new AppError(
       `Invalid KYC document type '${type}'. Allowed types: ${allowedTypes.join(', ')}`,

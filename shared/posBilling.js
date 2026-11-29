@@ -16,8 +16,8 @@ export const toPaise = value => Math.round((Number(value) + Number.EPSILON) * 10
 
 // All amounts cross the rounding boundary in integer paise. The server
 // recalculates this from validated inputs; browser totals are previews only.
-export function calculatePosBill(items, { taxMode = 'inclusive', interstate = false, roundOff = true } = {}) {
-  const lines = items.map(item => {
+export function calculatePosBill(items, { taxMode = 'inclusive', interstate = false, roundOff = true, additionalCharges = [], billDiscount = { type: 'amount', value: 0 }, showBillDiscountOnInvoice = false } = {}) {
+  let lines = items.map(item => {
     const originalAmount = toPaise(item.unitPrice) * item.quantity;
     const gross = Math.round(originalAmount * (1 - item.discountPercent / 100));
     const taxable = taxMode === 'inclusive' ? Math.round(gross / (1 + item.gstRate / 100)) : gross;
@@ -30,9 +30,33 @@ export function calculatePosBill(items, { taxMode = 'inclusive', interstate = fa
       igst: interstate ? tax / 100 : 0, lineTotal: (taxable + finalTax) / 100,
       taxableUnitRate: taxMode === 'inclusive' ? item.unitPrice / (1 + item.gstRate / 100) : item.unitPrice };
   });
+  const base = field => lines.reduce((total, line) => total + toPaise(line[field]), 0);
+  const beforeBillDiscount = { subtotal: base('taxable') / 100, cgst: base('cgst') / 100, sgst: base('sgst') / 100, igst: base('igst') / 100 };
+  const charges = additionalCharges.map(charge => ({ label: String(charge.label || '').trim(), amount: money(Number(charge.amount) || 0) }));
+  const weights = [...lines.map(line => toPaise(line.lineTotal)), ...charges.map(charge => toPaise(charge.amount))];
+  const grossTotal = weights.reduce((sum, value) => sum + value, 0);
+  const requestedDiscount = billDiscount.type === 'percent' ? Math.round(grossTotal * (Number(billDiscount.value) || 0) / 100) : toPaise(Number(billDiscount.value) || 0);
+  const discount = Math.max(0, Math.min(grossTotal, requestedDiscount));
+  // Largest-remainder allocation preserves every paise across tax rates and
+  // untaxed charges. Returns use the final discounted value of each item.
+  const shares = weights.map(weight => grossTotal ? Number(BigInt(discount) * BigInt(weight) / BigInt(grossTotal)) : 0);
+  const remainder = discount - shares.reduce((sum, value) => sum + value, 0);
+  weights.map((weight, index) => ({ index, fraction: grossTotal ? Number(BigInt(discount) * BigInt(weight) % BigInt(grossTotal)) : 0 }))
+    .sort((a, b) => b.fraction - a.fraction || a.index - b.index).slice(0, remainder).forEach(({ index }) => shares[index]++);
+  lines = lines.map((line, index) => {
+    const allocated = shares[index];
+    if (!allocated) return { ...line, billDiscountAmount: 0 };
+    const net = toPaise(line.lineTotal) - allocated;
+    const taxable = Math.round(net / (1 + line.gstRate / 100)), tax = net - taxable;
+    const cgst = interstate ? 0 : Math.round(tax / 2), sgst = interstate ? 0 : tax - cgst;
+    return { ...line, billDiscountAmount: allocated / 100, taxable: taxable / 100, cgst: cgst / 100,
+      sgst: sgst / 100, igst: interstate ? tax / 100 : 0, lineTotal: net / 100 };
+  });
+  const finalCharges = charges.map((charge, index) => ({ ...charge, billDiscountAmount: shares[lines.length + index] / 100, netAmount: (toPaise(charge.amount) - shares[lines.length + index]) / 100 }));
   const sum = key => lines.reduce((total, line) => total + toPaise(line[key]), 0);
   const subtotal = sum('taxable'), cgst = sum('cgst'), sgst = sum('sgst'), igst = sum('igst');
-  const beforeRounding = subtotal + cgst + sgst + igst;
+  const chargesTotal = finalCharges.reduce((sum, charge) => sum + toPaise(charge.netAmount), 0);
+  const beforeRounding = subtotal + cgst + sgst + igst + chargesTotal;
   const total = roundOff ? Math.round(beforeRounding / 100) * 100 : beforeRounding;
   const groups = new Map();
   for (const line of lines) {
@@ -41,7 +65,9 @@ export function calculatePosBill(items, { taxMode = 'inclusive', interstate = fa
     for (const field of ['taxable', 'cgst', 'sgst', 'igst']) group[field] = money(group[field] + line[field]);
     groups.set(key, group);
   }
-  return { items: lines, taxGroups: [...groups.values()], itemsTotal: sum('originalAmount') / 100,
+  return { additionalCharges: finalCharges, additionalChargesTotal: chargesTotal / 100, billDiscount, billDiscountAmount: discount / 100,
+    showBillDiscountOnInvoice, beforeBillDiscount, totalBeforeBillDiscount: grossTotal / 100,
+    items: lines, taxGroups: [...groups.values()], itemsTotal: sum('originalAmount') / 100,
     discountTotal: sum('discountAmount') / 100, subtotal: subtotal / 100, cgst: cgst / 100,
     sgst: sgst / 100, igst: igst / 100, taxTotal: (cgst + sgst + igst) / 100,
     roundOffAmount: (total - beforeRounding) / 100, total: total / 100,
@@ -74,4 +100,22 @@ export function buildPosWhatsAppLink(sale, invoiceUrl) {
   const number = digits.length === 10 ? `91${digits}` : digits;
   const text = `Hello ${sale.customer.name},\n\nThank you for shopping with ${sale.seller.name}.\nInvoice: ${sale.invoiceNumber}\nTotal: INR ${sale.total.toFixed(2)}\n${sale.items.map(item => `${item.productName} x ${item.quantity}`).join('\n')}\n\nView / download your invoice (verify your mobile number):\n${invoiceUrl}`;
   return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
+}
+
+
+export function validatePosAdjustments(input) {
+  const issues = [];
+  const charges = input.additionalCharges || [];
+  if (!Array.isArray(charges) || charges.length > 20) return [{ path: 'additionalCharges', message: 'Use up to 20 additional charges.' }];
+  charges.forEach((charge, index) => {
+    if (!String(charge.label || '').trim() || String(charge.label).length > 100) issues.push({ path: `additionalCharges.${index}.label`, message: 'Enter a charge name of up to 100 characters.' });
+    if (!Number.isFinite(charge.amount) || charge.amount < 0 || charge.amount > 100000000 || Math.abs(charge.amount * 100 - Math.round(charge.amount * 100)) > 0.00001) issues.push({ path: `additionalCharges.${index}.amount`, message: 'Enter a non-negative amount with up to two decimal places.' });
+  });
+  const discount = input.billDiscount || { type: 'amount', value: 0 };
+  if (!['amount', 'percent'].includes(discount.type) || !Number.isFinite(discount.value) || discount.value < 0 || (discount.type === 'percent' && discount.value > 100)) issues.push({ path: 'billDiscount.value', message: 'Enter a valid discount amount or percentage from 0 to 100.' });
+  if (!issues.length && discount.type === 'amount') {
+    const before = calculatePosBill(input.items || [], { ...input, billDiscount: { type: 'amount', value: 0 }, roundOff: false }).total;
+    if (toPaise(discount.value) > toPaise(before)) issues.push({ path: 'billDiscount.value', message: 'The discount cannot exceed the bill total.' });
+  }
+  return issues;
 }

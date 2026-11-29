@@ -1,3 +1,4 @@
+import { categoryTypeOf } from '../../../../shared/categoryHierarchy.js';
 import { editableProductIdentifier } from '../../../../shared/productDrafts.js';
 import useAuth from '../../hooks/useAuth';
 import { canAdmin } from '../../../../shared/adminAccess.js';
@@ -24,6 +25,7 @@ import ErrorState from '../../components/ui/ErrorState';
 import Toast from '../../components/ui/Toast';
 import {
   Plus,
+  Copy,
   Edit2,
   Trash2,
   Package,
@@ -42,6 +44,9 @@ const AdminProductsPage = () => {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [products, setProducts] = useState([]);
+  const [onDemandBusy, setOnDemandBusy] = useState({});
+  const [duplicating, setDuplicating] = useState(null);
+  const duplicationPending = useRef(false);
   const [categoriesList, setCategoriesList] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 20, totalPages: 1, total: 0 });
   const [loading, setLoading] = useState(true);
@@ -245,9 +250,31 @@ const AdminProductsPage = () => {
     }
   };
 
+  const toggleOnDemand = async (product, isOnDemand) => {
+    setOnDemandBusy(current => ({ ...current, [product._id]: true }));
+    try {
+      await adminService.updateProduct(product._id, { isOnDemand });
+      setProducts(current => current.map(item => item._id === product._id ? { ...item, isOnDemand } : item));
+      toastApi.success(isOnDemand ? 'On demand delivery enabled.' : 'On demand delivery disabled.');
+    } catch (err) { toastApi.error(err.response?.data?.message || 'Unable to update on demand delivery.'); }
+    finally { setOnDemandBusy(current => ({ ...current, [product._id]: false })); }
+  };
+
   const handleSearchSubmit = () => {
     handlePageChange(1);
     fetchProducts();
+  };
+
+  const duplicateProduct = async product => {
+    if (duplicationPending.current) return;
+    duplicationPending.current = true; setDuplicating(product._id);
+    try {
+      const response = await adminService.duplicateProduct(product._id);
+      toastApi.success(response.message || 'Product duplicated as an inactive draft.');
+      await fetchProducts();
+    } catch (err) {
+      toastApi.error(err.response?.data?.message || 'Unable to duplicate product.');
+    } finally { duplicationPending.current = false; setDuplicating(null); }
   };
 
   const handleDeleteConfirm = async () => {
@@ -358,8 +385,8 @@ const AdminProductsPage = () => {
       {canReadCategories && categoriesList.length > 0 && <div className="grid gap-3 sm:grid-cols-3">
         {[
           ['headerCategoryIds', 'Header categories', category => !category.parentId],
-          ['mainCategoryIds', 'Main categories', category => { const parent = categoryById.get(String(category.parentId?._id || category.parentId)); return parent && !parent.parentId; }],
-          ['subCategoryIds', 'Subcategories', category => { const parent = categoryById.get(String(category.parentId?._id || category.parentId)); return Boolean(parent?.parentId); }],
+          ['mainCategoryIds', 'Main categories', category => categoryTypeOf(category, categoriesList) === 'main'],
+          ['subCategoryIds', 'Subcategories', category => categoryTypeOf(category, categoriesList) === 'sub'],
         ].map(([key, label, matches]) => <CategoryMultiSelect key={key} label={label} options={categoriesList.filter(matches)} value={categoryFilters[key]} onChange={ids => { setCategoryFilters(current => ({ ...current, [key]: ids })); handlePageChange(1); }} />)}
         <p className="text-xs text-muted-foreground sm:col-span-3">Select multiple categories at each level. Filters across levels are combined.</p>
       </div>}
@@ -397,6 +424,7 @@ const AdminProductsPage = () => {
                 <Table.Head>Trending</Table.Head>
                 <Table.Head>New Arrival</Table.Head>
                 <Table.Head>Low Stock</Table.Head>
+                <Table.Head>On Demand</Table.Head>
                 <Table.Head>Stock</Table.Head>
                 <Table.Head>Status</Table.Head>
                 <Table.Head className="text-right">Actions</Table.Head>
@@ -465,6 +493,9 @@ const AdminProductsPage = () => {
                     <Table.Cell onClick={event => event.stopPropagation()}>
                       <input type="checkbox" aria-label={`Low stock: ${prod.name}`} checked={Boolean(prod.isLowStock)} disabled={Boolean(lowStockBusy[prod._id])} onChange={event => toggleLowStock(prod, event.target.checked)} className="h-4 w-4 cursor-pointer accent-primary disabled:opacity-50" />
                     </Table.Cell>
+                    <Table.Cell onClick={event => event.stopPropagation()}>
+                      <input type="checkbox" aria-label={`On demand delivery: ${prod.name}`} checked={Boolean(prod.isOnDemand)} disabled={Boolean(onDemandBusy[prod._id])} onChange={event => toggleOnDemand(prod, event.target.checked)} className="h-4 w-4 cursor-pointer accent-primary disabled:opacity-50" />
+                    </Table.Cell>
                     <Table.Cell className="font-semibold">{prod.stockQuantity || 0}</Table.Cell>
                     <Table.Cell>
                       <StatusBadge status={prod.isActive ? 'active' : 'draft'} />
@@ -481,6 +512,9 @@ const AdminProductsPage = () => {
                         >
                           <Edit2 className="w-4 h-4 shrink-0" />
                         </Button>
+                        <Button variant="outline" size="sm" iconOnly title="Duplicate as inactive product"
+                          aria-label={`Duplicate ${prod.name || 'Untitled product'}`} disabled={Boolean(duplicating)}
+                          onClick={() => duplicateProduct(prod)}><Copy className="w-3.5 h-3.5" /></Button>
                         <Button variant="outline" size="sm" iconOnly className="h-7 w-7" onClick={() => setStockTarget(prod)} title="Update Stock" aria-label={`Update stock for ${prod.name}`}>
                           <PackagePlus className="w-3.5 h-3.5" />
                         </Button>

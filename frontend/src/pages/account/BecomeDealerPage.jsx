@@ -1,3 +1,4 @@
+import { hasRequiredDealerDocuments, DEALER_DOCUMENT_LABELS } from '../../../../shared/dealerDocuments.js';
 import StateCityFields from '../../components/address/StateCityFields';
 import { ORGANISATION_TYPES } from '../../../../shared/dealerOrganisation.js';
 import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
@@ -72,7 +73,7 @@ export default function BecomeDealerPage() {
     catch (error) { setError(error.response?.data?.message || 'Unable to submit your application.'); }
     finally { setBusy(false); }
   };
-  const hasRequiredDocs = ['gst', 'aadhaar'].every(type => profile?.kycDocuments?.some(doc => doc.type === type && doc.url));
+  const hasRequiredDocs = hasRequiredDealerDocuments(profile?.kycDocuments);
   if (loading) return <main className="mx-auto max-w-3xl p-6" role="status">Loading your dealer application…</main>;
   return <main className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8 sm:px-6">
     <Link to="/account/profile" className="text-sm font-semibold text-[var(--store-primary)]">Back to my account</Link>
@@ -103,11 +104,11 @@ export default function BecomeDealerPage() {
         <h2 className="text-lg font-bold">2. Upload documents</h2>
         <p className="text-sm leading-6 text-[var(--store-muted)]">Upload a clear photo or PDF. JPG, PNG, WebP, SVG and PDF files are accepted, up to 5 MB each.</p>
         {!profile || profile.applicationState !== 'draft' ? <p className="rounded-lg border border-[var(--store-border)] bg-[var(--store-background)] p-3 text-sm font-medium">Save your business details above to enable the Choose file buttons.</p> : null}
-        {['gst', 'aadhaar', 'msme'].map(type => {
+        {['gst', 'aadhaar-front', 'aadhaar-back', 'msme'].map(type => {
           const doc = profile?.kycDocuments?.find(doc => doc.type === type);
           return <label key={type} className="block rounded-xl border-2 border-[var(--store-border)] bg-[var(--store-surface)] p-4 text-sm font-semibold sm:p-5">
             <span className="flex flex-wrap items-center justify-between gap-3">
-              <span className="flex items-center gap-2"><FileUp aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--store-primary)]" />{{ gst: 'GST certificate (required)', aadhaar: 'Aadhaar card (required)', msme: 'Udyam certificate (optional)' }[type]}</span>
+              <span className="flex items-center gap-2"><FileUp aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--store-primary)]" />{DEALER_DOCUMENT_LABELS[type]} {type === 'msme' ? '(optional)' : '(required)'}</span>
               <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs ${doc ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-700'}`}>
                 {doc && <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5" />}{uploading === type ? 'Uploading…' : doc ? 'Uploaded' : 'Not uploaded'}
               </span>

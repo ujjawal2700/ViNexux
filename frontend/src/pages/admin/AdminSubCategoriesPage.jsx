@@ -1,3 +1,4 @@
+import { categoryTypeOf } from '../../../../shared/categoryHierarchy.js';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import adminService from '../../services/adminService';
 import AdminPageHeader from '../../components/admin/AdminPageHeader';
@@ -95,21 +96,17 @@ const AdminSubCategoriesPage = () => {
   const mainCategories = useMemo(() => {
     return allCategories.filter((cat) => {
       const pId = cat.parentId?._id || cat.parentId;
-      return pId && headerIdsSet.has(String(pId));
+      return pId && headerIdsSet.has(String(pId)) && categoryTypeOf(cat, allCategories) === 'main';
     });
   }, [allCategories, headerIdsSet]);
-
-  const mainIdsSet = useMemo(() => {
-    return new Set(mainCategories.map((c) => String(c._id)));
-  }, [mainCategories]);
 
   // 3. Sub Categories: categories whose parent is in mainIdsSet
   const subCategories = useMemo(() => {
     return allCategories.filter((cat) => {
       const pId = cat.parentId?._id || cat.parentId;
-      return pId && mainIdsSet.has(String(pId));
+      return pId && categoryTypeOf(cat, allCategories) === 'sub';
     });
-  }, [allCategories, mainIdsSet]);
+  }, [allCategories]);
 
   // Main Categories available for the selected Header Filter (for filter dropdown)
   const filteredMainOptions = useMemo(() => {
@@ -130,7 +127,7 @@ const AdminSubCategoriesPage = () => {
 
       const parentMainId = String(cat.parentId?._id || cat.parentId || '');
       const parentMain = mainCategories.find((m) => String(m._id) === parentMainId);
-      const rootHeaderId = parentMain ? String(parentMain.parentId?._id || parentMain.parentId || '') : '';
+      const rootHeaderId = parentMain ? String(parentMain.parentId?._id || parentMain.parentId || '') : parentMainId;
 
       const matchesHeader = !headerFilter || rootHeaderId === headerFilter;
       const matchesMain = !mainFilter || parentMainId === mainFilter;
@@ -198,8 +195,8 @@ const AdminSubCategoriesPage = () => {
   const handleFormSubmit = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
     if (!formData.parentId) {
-      setFormError('Please select a parent Main Category for this Subcategory');
-      setToast({ message: 'Please select a parent Main Category.', type: 'error' });
+      setFormError('Please select a parent Header or Main Category for this Subcategory');
+      setToast({ message: 'Please select a parent Header or Main Category.', type: 'error' });
       return;
     }
     if (!formData.name.trim()) {
@@ -225,6 +222,7 @@ const AdminSubCategoriesPage = () => {
         name: formData.name.trim(),
         slug: computedSlug,
         parentId: formData.parentId,
+        categoryType: 'sub',
         image: uploadedImage?.data?.url || formData.image.trim() || undefined,
         description: formData.description.trim() || undefined,
         isActive: formData.isActive,
@@ -424,7 +422,7 @@ const AdminSubCategoriesPage = () => {
               );
               const rootHeader = parentMain
                 ? headerCategories.find((h) => h._id === (parentMain.parentId?._id || parentMain.parentId))
-                : null;
+                : headerCategories.find(h => h._id === (cat.parentId?._id || cat.parentId));
 
               return (
                 <Table.Row key={cat._id}>
@@ -518,7 +516,7 @@ const AdminSubCategoriesPage = () => {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title={editingCategory ? 'Edit Subcategory' : 'Create New Subcategory'}
-        description="Detailed sub-divisions placed inside a Main Category (e.g. CCTV Cameras > Dome Cameras, Bullet Cameras)."
+        description="Subcategories placed directly inside a Header or Main Category (e.g. CCTV Cameras > Dome Cameras, Bullet Cameras)."
         size="xl"
         className="max-w-3xl sm:max-w-4xl"
         footer={
@@ -541,10 +539,10 @@ const AdminSubCategoriesPage = () => {
           <FormError message={formError} />
 
           <FormField
-            label="Main Category (Parent)"
+            label="Header or Main Category (Parent)"
             required
-            error={formError && !formData.parentId ? 'Please select a parent Main Category' : undefined}
-            helperText="Choose the Main Category this subcategory belongs inside."
+            error={formError && !formData.parentId ? 'Please select a parent Header or Main Category' : undefined}
+            helperText="Choose a header directly or a main category for this subcategory."
           >
             <Select
               value={formData.parentId}
@@ -563,14 +561,14 @@ const AdminSubCategoriesPage = () => {
                 }));
                 if (formError) setFormError('');
               }}
-              placeholder="Select a Main Category..."
-              options={mainCategories.map((m) => {
+              placeholder="Select a Header or Main Category..."
+              options={[...headerCategories.map(h => ({ value: h._id, label: `${h.name} (directly under header)` })), ...mainCategories.map((m) => {
                 const root = headerCategories.find((h) => h._id === (m.parentId?._id || m.parentId));
                 return {
                   value: m._id,
                   label: `${m.name} (under ${root?.name || 'Department'})`,
                 };
-              })}
+              })]}
             />
           </FormField>
 

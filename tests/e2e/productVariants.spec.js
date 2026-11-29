@@ -200,6 +200,7 @@ test('dealer cart totals each variant price without exposing a discount breakdow
 
 test('variant switching updates model, photos and partial specifications below the product details', async ({ page }, testInfo) => {
   await mockApi(page); await seedBrowserSession(page, 'account');
+  await page.route('https://example.com/cable.webp', route => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="gray"/></svg>' }));
   const item = { ...product, model: 'Base model', specifications: [{ key: 'Resolution', value: '2MP' }, { key: 'Connectivity', value: '4G' }], variants: variants.map((option, i) => i === 1 ? { ...option, modelNumber: 'CAM-4MP', model: 'Pro camera', images: [{ url: '/variant-front.png' }, { url: '/variant-back.png' }], specifications: [{ key: 'Resolution', value: '4MP' }] } : option) };
   await page.route('**/*variant-*.png', route => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="maroon"/></svg>' }));
   await page.route(`**/api/products/${id}`, route => route.fulfill({ json: { success: true, data: item } }));

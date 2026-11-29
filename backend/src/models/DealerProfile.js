@@ -1,3 +1,4 @@
+import { DEALER_DOCUMENT_TYPES } from '../../../shared/dealerDocuments.js';
 import { ORGANISATION_TYPES } from '../../../shared/dealerOrganisation.js';
 import '../audit/audit.js';
 import mongoose from 'mongoose';
@@ -6,7 +7,7 @@ const kycDocumentSchema = new mongoose.Schema(
   {
     type: {
       type: String,
-      enum: ['gst', 'pan', 'aadhaar', 'msme'],
+      enum: DEALER_DOCUMENT_TYPES,
       required: [true, 'KYC document type is required'],
     },
     url: {

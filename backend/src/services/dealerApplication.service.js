@@ -1,3 +1,4 @@
+import { hasRequiredDealerDocuments } from '../../../shared/dealerDocuments.js';
 import mongoose from 'mongoose';
 import { DealerProfile } from '../models/DealerProfile.js';
 import { User } from '../models/User.js';
@@ -27,7 +28,7 @@ export const saveApplication = async (userId, details) => {
 };
 
 export const uploadApplicationDocument = async (userId, type, file) => {
-  if (!['gst', 'aadhaar', 'msme'].includes(type)) throw new AppError('Choose GST, Aadhaar or MSME document.', 400, 'VALIDATION_ERROR');
+  if (!['gst', 'aadhaar-front', 'aadhaar-back', 'msme'].includes(type)) throw new AppError('Choose GST, Aadhaar front, Aadhaar back or MSME document.', 400, 'VALIDATION_ERROR');
   const profile = await DealerProfile.findOne({ userId, applicationSource: 'customer', applicationState: 'draft', status: 'pending' }).lean();
   if (!profile) throw conflict();
   const uploaded = await storageService.uploadFile({ buffer: file.buffer, originalname: file.originalname, mimetype: file.mimetype,
@@ -58,7 +59,7 @@ export const submitApplication = async userId => {
     if (!profile) throw conflict();
     const data = profile.toObject();
     dealerApplicationSchema.body.parse(Object.fromEntries(Object.keys(dealerApplicationSchema.body.shape).map(key => [key, data[key]])));
-    if (!['gst', 'aadhaar'].every(type => profile.kycDocuments.some(doc => doc.type === type && doc.url))) throw new AppError('Upload your GST certificate and Aadhaar card before submitting.', 400, 'VALIDATION_ERROR');
+    if (!hasRequiredDealerDocuments(profile.kycDocuments)) throw new AppError('Upload your GST certificate, Aadhaar front photo and Aadhaar back photo before submitting.', 400, 'VALIDATION_ERROR');
     profile.applicationState = 'submitted';
     profile.applicationSubmittedAt = new Date();
     await profile.save({ session });

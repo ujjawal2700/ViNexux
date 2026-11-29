@@ -13,7 +13,7 @@ import { AppError } from '../utils/AppError.js';
 export async function prepareEnquiryBill(id, adminId) {
   const order = await Enquiry.findById(id).lean();
   if (!order || !['whatsapp', 'storefront', undefined].includes(order.source)) throw new AppError('Order not found.', 404, 'NOT_FOUND');
-  if (order.enquiryType === 'out-of-stock') throw new AppError('Availability enquiries cannot be sent to billing.', 400, 'VALIDATION_ERROR');
+  if (['out-of-stock', 'on-demand'].includes(order.enquiryType)) throw new AppError('Availability enquiries cannot be sent to billing.', 400, 'VALIDATION_ERROR');
   if (order.posSaleId) return { orderId: String(order._id), orderNumber: order.enquiryNumber, invoiceId: String(order.posSaleId) };
   if ((order.stockDeductedAt || order.status === 'completed') && !order.deliveryNoteIds?.length) throw new AppError('This order has already been fulfilled. Use its existing invoice or create a separate sale.', 409, 'ORDER_FULFILLED');
   if (!order.items?.length) throw new AppError('This order has no products to bill.', 400, 'VALIDATION_ERROR');

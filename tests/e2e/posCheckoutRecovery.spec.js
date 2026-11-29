@@ -13,6 +13,7 @@ const setup = async (page, { missingHsn = false, creationError = null, preflight
     const respond = data => route.fulfill({ json: { success: true, data } });
     if (path.endsWith('/settings')) return respond(POS_SELLER_DEFAULTS);
     if (path.endsWith('/held')) return respond([]);
+    if (path.endsWith('/sales') && request.method() === 'GET') return respond({ sales: [], total: 0, pages: 0, summary: {} });
     if (path.endsWith('/products')) return respond([product]);
     if (path.endsWith('/customer')) {
       if (request.method() === 'PUT') customer = request.postDataJSON();
@@ -145,6 +146,7 @@ test('checkout validation feedback clears on tab changes without losing the bill
   await page.getByRole('button', { name: /Proceed to payment/ }).click();
   await expect(page.getByRole('alert').first()).toContainText('Checkout camera → HSN/SAC');
   await page.getByRole('button', { name: 'Sales register', exact: true }).click();
+  await expect(page.getByText('No offline sales match these filters.', { exact: true })).toBeVisible();
   await expect(page.getByRole('alert').filter({ hasText: 'Checkout camera → HSN/SAC' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Delivery notes', exact: true }).click();
   await expect(page.getByText('Checkout camera → HSN/SAC', { exact: true })).toHaveCount(0);

@@ -200,7 +200,7 @@ test('full invoice edit validates line quantities/prices and accepts a settlemen
   const body = { expectedUpdatedAt: '2026-11-24T10:00:00.000Z', editRequestId: '310d5563-49b4-4405-a44b-c350c2d07051', customer: posInput().customer, items: posInput().items, taxMode: 'inclusive', roundOff: true, billType: 'b2c', settlement: { method: 'upi', reference: 'COLLECTED' } };
   const path = `/api/admin/pos/sales/${posInvoiceFixture()._id}`;
   const result = await request.put(path).auth(adminToken, { type: 'bearer' }).send(body);
-  expect(result.status).toBe(200); expect(update).toHaveBeenCalledWith(posInvoiceFixture()._id, expect.objectContaining({ items: body.items, settlement: body.settlement }), posAdminId);
+  expect(result.status).toBe(200); expect(update).toHaveBeenCalledWith(posInvoiceFixture()._id, expect.objectContaining({ items: body.items.map(item => ({ ...item, showDiscountOnInvoice: false })), settlement: body.settlement }), posAdminId);
   for (const items of [[], [{ ...body.items[0], quantity: 0 }], [{ ...body.items[0], unitPrice: -1 }], [body.items[0], body.items[0]]]) expect((await request.put(path).auth(adminToken, { type: 'bearer' }).send({ ...body, items })).status).toBe(400);
   expect((await request.put(path).auth(adminToken, { type: 'bearer' }).send({ ...body, total: 1 })).status).toBe(400);
 });

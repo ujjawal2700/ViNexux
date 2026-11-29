@@ -69,6 +69,8 @@ const responseFor = (url, method, postData) => {
   if (pathname === '/api/admin/campaigns/configuration') return { success: true, data: { email: { configured: false }, push: { configured: false } } };
   if (pathname === '/api/admin/campaigns') return { success: true, data: { campaigns: [], pages: 0 } };
   if (pathname.includes('/sessions')) return { success: true, data: { sessions: [], pagination } };
+  if (pathname.includes('/admin/ledger/accounts/')) return { success: true, data: { user: { _id: pathname.split('/').at(-1), fullName: 'Sample ledger account', role: 'customer' }, balance: 0, documentDue: 0, accountMovement: 0, refundDue: 0, overdue: 0, aging: {}, statement: {}, events: [], documents: [], total: 0, page: 1, pages: 1 } };
+  if (pathname.endsWith('/admin/ledger/accounts')) return { success: true, data: { accounts: [], summary: {}, total: 0, page: 1, pages: 1 } };
   if (pathname.includes('/reports')) return { success: true, data: { summary: {}, series: [], rows: [], pagination } };
   if (pathname.includes('/dashboard')) return { success: true, data: { stats: {}, recentEnquiries: [], pendingDealers: [] } };
   if (pathname.endsWith('/content/banners') || pathname.endsWith('/admin/cms/banners')) return { success: true, data: { banners: [] } };

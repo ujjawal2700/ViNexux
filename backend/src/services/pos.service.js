@@ -12,11 +12,11 @@ import { AppError } from '../utils/AppError.js';
 import { stockUpdate } from '../utils/productStockUpdate.js';
 import { invoiceNumberSchema, posSellerSchema } from '../validators/pos.validator.js';
 import { validatePosCustomer } from '../../../shared/posValidation.js';
-import { calculatePosBill, financialYear, money, toPaise, POS_SELLER_DEFAULTS } from '../../../shared/posBilling.js';
+import { validatePosAdjustments, calculatePosBill, financialYear, money, toPaise, POS_SELLER_DEFAULTS } from '../../../shared/posBilling.js';
 
 const fail = (message, status = 400, details = []) => { throw new AppError(message, status, 'VALIDATION_ERROR', details); };
 const checkedBill = (input, seller) => {
-  const issues = [...validatePosCustomer(input.customer), ...(input.shipping ? validatePosCustomer(input.shipping, 'shipping') : [])];
+  const issues = [...validatePosAdjustments(input), ...validatePosCustomer(input.customer), ...(input.shipping ? validatePosCustomer(input.shipping, 'shipping') : [])];
   const sellerResult = posSellerSchema.safeParse(seller);
   if (!sellerResult.success) issues.push(...sellerResult.error.issues.map(issue => ({ path: `seller.${issue.path.join('.')}`, message: issue.message })));
   if (seller.gstin && !seller.gstin.startsWith(seller.stateCode)) issues.push({ path: 'seller.gstin', message: 'Seller GSTIN must match the GST state code.' });
@@ -77,7 +77,7 @@ const restock = async (productId, quantity, session, variantId) => {
 async function sourceBillOrder(input, session = null, excludeNoteId = null) {
   if (!input.sourceEnquiryId) return null;
   const order = await Enquiry.findById(input.sourceEnquiryId).session(session);
-  if (!order || order.enquiryType === 'out-of-stock') fail('Billable order not found.', 404);
+  if (!order || ['out-of-stock', 'on-demand'].includes(order.enquiryType)) fail('Billable order not found.', 404);
   if (order.posSaleId) fail('This order has already been billed. Open its existing invoice.', 409);
   if (input.documentType !== 'delivery-note') {
     if (order.stockDeductedAt || order.status === 'completed' || order.deliveryNoteIds?.length) fail('This order was already dispatched. Invoice its delivery notes instead of creating another sale.', 409);
@@ -193,7 +193,7 @@ export const posService = {
       if (!input.items && (input.customer.state !== sale.customer.state || input.customer.stateCode !== sale.customer.stateCode)) fail('Include the complete bill to change its tax state.');
       const issues = [...validatePosCustomer(input.customer), ...(input.shipping ? validatePosCustomer(input.shipping, 'shipping') : [])];
       if (issues.length) fail('Correct the invoice contact details.', 400, issues);
-      const before = JSON.parse(JSON.stringify(Object.fromEntries(['customer', 'shipping', 'items', 'total', 'subtotal', 'taxTotal', 'taxGroups', 'taxMode', 'interstate', 'roundOff', 'billType', 'delivery', 'notes', 'dueDate', 'deliveryNoteDate'].map(key => [key, sale[key]]))));
+      const before = JSON.parse(JSON.stringify(Object.fromEntries(['customer', 'shipping', 'items', 'total', 'subtotal', 'taxTotal', 'taxGroups', 'taxMode', 'interstate', 'roundOff', 'billType', 'delivery', 'notes', 'dueDate', 'deliveryNoteDate', 'additionalCharges', 'billDiscount', 'showBillDiscountOnInvoice', 'billDiscountAmount'].map(key => [key, sale[key]]))));
       if (input.items) {
         if (sale.documentType === 'delivery-note' && input.billType && input.billType !== sale.billType) fail('The delivery-note bill type cannot change after dispatch.');
         const sourceOrder = sale.documentType === 'delivery-note' && sale.sourceEnquiryId ? await sourceBillOrder({ ...input, documentType: 'delivery-note', sourceEnquiryId: sale.sourceEnquiryId }, session, sale._id) : null;
@@ -223,7 +223,10 @@ export const posService = {
         }
         const interstate = input.customer.stateCode !== sale.seller.stateCode;
         const taxMode = input.taxMode ?? sale.taxMode, roundOff = input.roundOff ?? sale.roundOff;
-        const bill = calculatePosBill(lines, { taxMode, roundOff, interstate });
+        const adjustments = { additionalCharges: input.additionalCharges ?? sale.additionalCharges ?? [], billDiscount: input.billDiscount ?? sale.billDiscount ?? { type: 'amount', value: 0 }, showBillDiscountOnInvoice: input.showBillDiscountOnInvoice ?? sale.showBillDiscountOnInvoice ?? false };
+        const adjustmentIssues = validatePosAdjustments({ items: lines, taxMode, interstate, ...adjustments });
+        if (adjustmentIssues.length) fail('Correct the additional charges or total discount.', 400, adjustmentIssues);
+        const bill = calculatePosBill(lines, { taxMode, roundOff, interstate, ...adjustments });
         if (bill.total > 100000000 || !Number.isSafeInteger(toPaise(bill.total))) fail('Invoice total exceeds the supported billing limit.');
         Object.assign(sale, bill, { taxMode, roundOff, interstate, billType: input.billType || sale.billType });
         syncPayment(sale);
@@ -325,6 +328,7 @@ export const posService = {
   },
   buildFilter(query) {
     const filter = query.documentType === 'delivery-note' ? { documentType: 'delivery-note' } : { documentType: { $ne: 'delivery-note' } };
+    if (query.billType && query.billType !== 'all') filter.billType = query.billType === 'b2c' ? { $ne: 'b2b' } : 'b2b';
     if (query.status && query.status !== 'all') filter.status = query.status;
     if (query.paymentStatus && query.paymentStatus !== 'all') filter.paymentStatus = query.paymentStatus;
     if (query.from || query.to) {

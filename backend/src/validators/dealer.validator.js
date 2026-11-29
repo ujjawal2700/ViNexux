@@ -1,3 +1,4 @@
+import { DEALER_DOCUMENT_TYPES } from '../../../shared/dealerDocuments.js';
 import { ORGANISATION_TYPES } from '../../../shared/dealerOrganisation.js';
 import { z } from 'zod';
 import mongoose from 'mongoose';
@@ -19,9 +20,9 @@ const officeLocationSchema = z.object({
 });
 
 const kycDocumentSchema = z.object({
-  type: z.enum(['gst', 'pan', 'aadhaar', 'msme'], {
+  type: z.enum(DEALER_DOCUMENT_TYPES, {
     required_error: 'KYC document type is required',
-    invalid_type_error: 'KYC document type must be gst, pan, aadhaar, or msme',
+    invalid_type_error: 'Choose a valid KYC document type, including Aadhaar front or back',
   }),
   url: z
     .string({ required_error: 'KYC document URL is required' })

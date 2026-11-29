@@ -39,7 +39,7 @@ test('customer completes remaining dealer details and documents, then becomes a 
   expect(writes[0].msmeNumber).toBe('');
   const submit = page.getByRole('button', { name: 'Submit for dealer verification' });
   await expect(submit).toBeDisabled();
-  for (const label of ['GST certificate (required)', 'Aadhaar card (required)']) {
+  for (const label of ['GST certificate (required)', 'Aadhaar front photo (required)', 'Aadhaar back photo (required)']) {
     await page.getByLabel(label, { exact: false }).setInputFiles({ name: 'certificate.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 fixture') });
     await expect(page.getByRole('status').filter({ hasText: 'Document uploaded.' })).toBeVisible();
   }
@@ -88,7 +88,7 @@ test('verification queue and dealer accounts are separate and show approval attr
 
 test('a rejected customer can correct their dealer application and resubmit', async ({ page }) => {
   await mockApi(page); await seedBrowserSession(page, 'account');
-  const profile = { _id: id, ...details, aadhaarNumber: undefined, status: 'rejected', applicationState: 'submitted', rejectionReason: 'Correct the business address.', kycDocuments: ['gst', 'aadhaar'].map(type => ({ type, url: 'https://files.example/doc.pdf' })) };
+  const profile = { _id: id, ...details, aadhaarNumber: undefined, status: 'rejected', applicationState: 'submitted', rejectionReason: 'Correct the business address.', kycDocuments: ['gst', 'aadhaar-front', 'aadhaar-back'].map(type => ({ type, url: 'https://files.example/doc.pdf' })) };
   await page.route('https://{tile.openstreetmap.org,*.tile.openstreetmap.org}/**', route => route.abort());
   await page.route('**/api/dealers/application**', route => {
     if (route.request().method() === 'PUT') Object.assign(profile, route.request().postDataJSON(), { status: 'pending', applicationState: 'draft' });

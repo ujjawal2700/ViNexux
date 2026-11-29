@@ -1,3 +1,4 @@
+import { isAvailabilityEnquiry as isRequestEnquiry } from '../../../../shared/enquiryConversation.js';
 import SendToBillingButton from '../../components/admin/SendToBillingButton';
 import { ALLOWED_ENQUIRY_TRANSITIONS as ALLOWED_STATUS_TRANSITIONS, ENQUIRY_STATUS_LABELS, canonicalEnquiryStatus } from '../../../../shared/enquiryStatuses.js';
 import EnquiryConversation from '../../components/ui/EnquiryConversation';
@@ -94,7 +95,7 @@ const AdminEnquiryDetailPage = () => {
   const handleUpdateStatus = async (targetStatus) => {
     try {
       await adminService.updateEnquiryStatus(id, { status: targetStatus });
-      setToast({ message: targetStatus === 'completed' ? (enquiry.enquiryType === 'out-of-stock' ? 'Availability enquiry completed.' : 'Enquiry completed. Product stock updated.') : `Enquiry status updated to ${ENQUIRY_STATUS_LABELS[targetStatus]}.`, type: 'success' });
+      setToast({ message: targetStatus === 'completed' ? (isRequestEnquiry(enquiry) ? 'Availability enquiry completed.' : 'Enquiry completed. Product stock updated.') : `Enquiry status updated to ${ENQUIRY_STATUS_LABELS[targetStatus]}.`, type: 'success' });
       setSelectedStatus(targetStatus);
       fetchEnquiryDetails();
     } catch (err) {
@@ -198,7 +199,7 @@ const AdminEnquiryDetailPage = () => {
   return (
     <div className="space-y-6">
       {enquiry.source === 'whatsapp' && <div className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm font-semibold text-green-800">WhatsApp order lead · Saved before opening WhatsApp. Message sending is unconfirmed; follow up with the customer.</div>}
-      {enquiry.enquiryType === 'out-of-stock' && <div className="rounded-lg border border-orange-200 bg-orange-50 p-4 text-sm font-semibold text-orange-800">Out-of-stock product enquiry · Availability request, not an order</div>}
+      {isRequestEnquiry(enquiry) && <div className="rounded-lg border border-orange-200 bg-orange-50 p-4 text-sm font-semibold text-orange-800">{enquiry.enquiryType === 'on-demand' ? 'On-demand delivery enquiry' : 'Out-of-stock product enquiry'} · Availability request</div>}
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
 
       {/* Header Bar */}
@@ -217,7 +218,7 @@ const AdminEnquiryDetailPage = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {canSendToBilling && enquiry.enquiryType !== 'out-of-stock' && <SendToBillingButton order={enquiry} />}
+          {canSendToBilling && !isRequestEnquiry(enquiry) && <SendToBillingButton order={enquiry} />}
           <Button variant="outline" size="sm" onClick={handleSyncGoogleSheet} isLoading={syncing} className="text-emerald-700 border-emerald-200">
             <FileSpreadsheet className="w-4 h-4 mr-1.5" /> Sync Sheet
           </Button>
@@ -372,7 +373,7 @@ const AdminEnquiryDetailPage = () => {
               Lead Workflow Control
             </h3>
 
-            <p className="text-xs text-muted-foreground">{enquiry.enquiryType === 'out-of-stock' ? 'Completing this availability enquiry does not deduct stock.' : 'Stock is deducted once when the enquiry is marked Completed. Closed and Spam do not deduct stock.'}</p>
+            <p className="text-xs text-muted-foreground">{isRequestEnquiry(enquiry) ? 'Completing this availability enquiry does not deduct stock.' : 'Stock is deducted once when the enquiry is marked Completed. Closed and Spam do not deduct stock.'}</p>
             {enquiry.stockDeductedAt && <p className="text-xs text-emerald-700">Stock deducted on {new Date(enquiry.stockDeductedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}.</p>}
 
             <FormField label="Change Status">

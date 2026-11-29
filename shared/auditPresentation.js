@@ -25,7 +25,7 @@ export const auditFieldLabel = path => String(path).split('.').filter(part => ![
   }
   return names[part] || (/^\d+$/.test(part) ? `Item ${Number(part) + 1}` : part.replace(/([a-z\d])([A-Z])/g, '$1 $2').replaceAll('_', ' ').replace(/^./, c => c.toUpperCase()));
 }).join(' / ') || 'Record';
-const entities = { Product: 'Product', DealerProfile: 'Dealer account', User: 'User account', AccessRole: 'Team role', Session: 'Sign-in session', DealerPricing: 'Dealer price', Cart: 'Cart', PosSale: 'POS invoice', Enquiry: 'Enquiry', WebsiteSettings: 'Website settings', OtpVerification: 'Sign-in verification', PushDevice: 'Notification device' };
+const entities = { LedgerEntry: 'Ledger entry', LedgerAccount: 'Ledger account', Product: 'Product', DealerProfile: 'Dealer account', User: 'User account', AccessRole: 'Team role', Session: 'Sign-in session', DealerPricing: 'Dealer price', Cart: 'Cart', PosSale: 'POS invoice', Enquiry: 'Enquiry', WebsiteSettings: 'Website settings', OtpVerification: 'Sign-in verification', PushDevice: 'Notification device' };
 export const auditEntityLabel = entity => entities[entity] || auditFieldLabel(entity || 'Record');
 export const auditSectionLabel = key => ADMIN_SECTIONS.find(s => s.key === key)?.label || ({ access: 'Teams and access', auth: 'Sign-in and profile', profile: 'Admin profile', enquiries: 'Enquiries' })[key] || auditFieldLabel(key || 'Account');
 export const auditStatusLabel = status => ({ applied: 'Saved', pending: 'In progress', failed: 'Not saved' })[status] || 'Status unavailable';

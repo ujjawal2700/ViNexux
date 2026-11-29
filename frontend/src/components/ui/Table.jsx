@@ -2,7 +2,7 @@ import React from 'react';
 import { SkeletonTable } from './Skeleton';
 
 const wrapperClass = (className = '', scrollable = true) =>
-  `w-full ${scrollable ? 'overflow-x-auto' : 'overflow-visible'} rounded-2xl border border-border bg-card relative shadow-xs ${className}`;
+  `admin-table-scroll w-full ${scrollable ? 'overflow-auto' : 'overflow-visible'} rounded-2xl border border-border bg-card relative shadow-xs ${className}`;
 
 const theadClass = 'bg-muted text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border';
 const tbodyClass = 'divide-y divide-border font-medium';

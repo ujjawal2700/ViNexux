@@ -1,3 +1,4 @@
+import { EnquiryCounter } from '../../backend/src/models/EnquiryCounter.js';
 import { adminArrivalService } from '../../backend/src/services/adminArrival.service.js';
 import { beforeEach, afterEach, expect, jest, test } from '@jest/globals';
 import express from '../../backend/node_modules/express/index.js';
@@ -18,6 +19,7 @@ import { errorHandler } from '../../backend/src/middlewares/errorHandler.js';
 const id = '507f1f77bcf86cd799439011', productId = '507f1f77bcf86cd799439012', otherId = '507f1f77bcf86cd799439013';
 let request, stored, product;
 beforeEach(() => {
+  jest.spyOn(EnquiryCounter, 'findOneAndUpdate').mockResolvedValue({ sequence: 1 });
   jest.spyOn(adminArrivalService, 'publish').mockResolvedValue();
   stored = null;
   product = { _id: productId, name: 'Unavailable Camera', categoryId: id, isActive: true, stockQuantity: 0, stockStatus: 'out-of-stock', images: [], variants: [] };
@@ -110,4 +112,28 @@ test('direct cart additions reject unavailable products before reading or writin
   await expect(addToCart(id, productId, 1)).rejects.toThrow('out of stock');
   expect(Cart.findOne).not.toHaveBeenCalled();
   expect(Cart.prototype.save).not.toHaveBeenCalled();
+});
+
+
+test.each([0, 5])('on-demand requests use the existing conversation and never deduct stock (stock %i)', async stockQuantity => {
+  Object.assign(product, { isOnDemand: true, stockQuantity, stockStatus: stockQuantity ? 'in-stock' : 'out-of-stock' });
+  const result = await create({ message: 'Please source 10 units for delivery next week.' });
+  expect(result.status).toBe(201);
+  expect(result.body.data.enquiry).toMatchObject({ enquiryType: 'on-demand', message: 'Please source 10 units for delivery next week.' });
+  expect(adminArrivalService.publish).toHaveBeenCalledWith(stored);
+  expect((await request.put(`/${id}`).set('x-user', otherId).send({ status: 'in-progress', customerReply: 'We can arrange delivery next week.' })).status).toBe(200);
+  expect((await request.put(`/${id}`).set('x-user', otherId).send({ status: 'completed' })).status).toBe(200);
+  expect(stored.customerReplies[0].message).toBe('We can arrange delivery next week.');
+  expect(Product.findOneAndUpdate).not.toHaveBeenCalled();
+  expect(Cart.findOne).not.toHaveBeenCalled();
+});
+
+test('an on-demand product with variants accepts a general sourcing request or a valid variant', async () => {
+  product.isOnDemand = true;
+  product.variants = [{ _id: otherId, name: 'Special finish', stockQuantity: 0, standardPrice: 100, isActive: true }];
+  expect((await create()).status).toBe(201);
+  expect(stored.items[0].variantId).toBeNull();
+  expect((await create({ variantId: otherId })).status).toBe(201);
+  expect(String(stored.items[0].variantId)).toBe(otherId);
+  expect((await create({ variantId: id })).status).toBe(400);
 });

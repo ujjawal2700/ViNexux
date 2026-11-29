@@ -11,7 +11,7 @@ import Modal from '../ui/Modal';
 import ConfirmDialog from '../ui/ConfirmDialog';
 import Button from '../ui/Button';
 
-const documentFields = [['gst', 'GST certificate'], ['aadhaar', 'Aadhaar card'], ['msme', 'Udyam certificate'], ['pan', 'PAN card']];
+const documentFields = [['gst', 'GST certificate'], ['aadhaar-front', 'Aadhaar front photo'], ['aadhaar-back', 'Aadhaar back photo'], ['aadhaar', 'Aadhaar card (legacy)'], ['msme', 'Udyam certificate'], ['pan', 'PAN card']];
 const commonFields = [['fullName', 'Full name', true], ['email', 'Email address', true], ['phone', 'Mobile number', true], ['address', 'Address']];
 const dealerFields = [['companyName', 'Company name', true], ['gstin', 'GSTIN'], ['pan', 'PAN'], ['whatsappNumber', 'WhatsApp number'], ['city', 'City'], ['state', 'State'], ['pincode', 'Pincode']];
 const limits = { fullName: 100, email: 254, phone: 10, address: 255, companyName: 150, gstin: 15, pan: 10, whatsappNumber: 10, city: 100, state: 100, pincode: 6 };

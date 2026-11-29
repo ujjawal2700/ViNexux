@@ -34,9 +34,9 @@ test('dealer profile upload buttons open the picker; image/PDF replacement and r
   await choose(gst, pdf);
   await expect(page.getByRole('button', { name: 'Replace GST Certificate', exact: true })).toBeVisible();
   const image = { name: 'aadhaar.png', mimeType: 'image/png', buffer: png };
-  await choose(page.getByRole('button', { name: 'Replace Aadhaar Card', exact: true }), image);
+  await choose(page.getByRole('button', { name: 'Replace Aadhaar card (legacy)', exact: true }), image);
   await expect(page.locator('a[href="https://files.example/aadhaar-3.webp"]')).toBeVisible();
-  await choose(page.getByRole('button', { name: 'Replace Aadhaar Card', exact: true }), image);
+  await choose(page.getByRole('button', { name: 'Replace Aadhaar card (legacy)', exact: true }), image);
   await expect(page.locator('a[href="https://files.example/aadhaar-4.webp"]')).toBeVisible();
   expect(uploads).toBe(4);
 });

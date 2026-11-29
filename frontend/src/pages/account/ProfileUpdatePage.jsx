@@ -40,7 +40,9 @@ const KycUploadControl = ({ title, label, onUpload, disabled, loading }) => {
 
 const KYC_DOCUMENT_TYPES = [
   { type: 'gst', title: 'GST Certificate', required: true },
-  { type: 'aadhaar', title: 'Aadhaar Card', required: true },
+  { type: 'aadhaar-front', title: 'Aadhaar front photo', required: true },
+  { type: 'aadhaar-back', title: 'Aadhaar back photo', required: true },
+  { type: 'aadhaar', title: 'Aadhaar card (legacy)', required: false },
   { type: 'msme', title: 'MSME Certificate', required: false },
 ];
 
@@ -378,8 +380,8 @@ const DealerKycSection = () => {
                 </span>
                 <p className="leading-relaxed opacity-80">
                   {isComplete
-                    ? 'GST Certificate and Aadhaar Card are on file. Your registration is complete and pending admin review.'
-                    : 'GST Certificate and Aadhaar Card are mandatory to complete your dealer registration. MSME Certificate is optional.'}
+                    ? 'GST Certificate and Aadhaar front and back photos are on file. Your registration is complete and pending admin review.'
+                    : 'GST Certificate and Aadhaar front and back photos are mandatory to complete your dealer registration. MSME Certificate is optional.'}
                 </p>
               </div>
             </div>
@@ -396,7 +398,7 @@ const DealerKycSection = () => {
               <Card key={docType} className="bg-card p-5 rounded-2xl border border-border flex flex-col justify-between space-y-4 shadow-sm">
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs font-bold uppercase tracking-wider text-primary">{docType.toUpperCase()} Doc</span>
+                    <span className="text-xs font-bold uppercase tracking-wider text-primary">{typeTitle}</span>
                     {doc ? (
                       <Badge variant="success" icon={<CheckCircle2 className="w-3 h-3" />}>Uploaded</Badge>
                     ) : required ? (

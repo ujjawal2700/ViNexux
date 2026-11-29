@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 
 const payment = new mongoose.Schema({ method: String, amount: Number, kind: String, reference: String, requestId: String, createdAt: Date, createdBy: mongoose.Schema.Types.ObjectId }, { _id: false });
 const item = new mongoose.Schema({ productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product' }, productName: String,
-  variantId: { type: mongoose.Schema.Types.ObjectId, default: null }, variantName: String, sku: String, model: String, modelName: String, modelNumber: String, quantity: Number, unitPrice: Number, discountPercent: Number, gstRate: Number,
+  variantId: { type: mongoose.Schema.Types.ObjectId, default: null }, variantName: String, sku: String, model: String, modelName: String, modelNumber: String, quantity: Number, unitPrice: Number, discountPercent: Number, showDiscountOnInvoice: { type: Boolean, default: false }, billDiscountAmount: Number, gstRate: Number,
   hsn: String, unit: String, serialNumbers: [String], taxable: Number, cgst: Number, sgst: Number, igst: Number,
   originalAmount: Number, discountAmount: Number, lineTotal: Number, taxableUnitRate: Number, returnedQuantity: { type: Number, default: 0 } }, { _id: false });
 const saleSchema = new mongoose.Schema({
@@ -17,6 +17,10 @@ const saleSchema = new mongoose.Schema({
   sourceEnquiryId: { type: mongoose.Schema.Types.ObjectId, ref: 'Enquiry' },
   billType: { type: String, enum: ['b2b', 'b2c'], default: 'b2c' },
   items: [item], taxGroups: [Object], taxMode: String, interstate: Boolean, roundOff: Boolean,
+  additionalCharges: { type: [{ label: String, amount: Number, netAmount: Number, billDiscountAmount: Number }], default: [] },
+  billDiscount: { type: { type: String, enum: ['amount', 'percent'], default: 'amount' }, value: { type: Number, default: 0 } },
+  billDiscountAmount: { type: Number, default: 0 }, additionalChargesTotal: { type: Number, default: 0 },
+  showBillDiscountOnInvoice: { type: Boolean, default: false }, beforeBillDiscount: Object, totalBeforeBillDiscount: Number,
   itemsTotal: Number, discountTotal: Number, subtotal: Number, cgst: Number, sgst: Number, igst: Number, taxTotal: Number, roundOffAmount: Number, total: Number, totalQuantity: Number,
   customerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   payments: [payment], paidAmount: { type: Number, default: 0 }, balanceDue: Number,

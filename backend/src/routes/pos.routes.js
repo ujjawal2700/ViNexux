@@ -16,7 +16,7 @@ import { generatePosExport } from '../services/posExport.service.js';
 import { Product } from '../models/Product.js';
 import { Enquiry } from '../models/Enquiry.js';
 import { PosSale } from '../models/PosSale.js';
-import { posCreateSaleSchema, posSaleSchema, posSellerSchema, posListSchema, paymentSchema, returnSchema, customerSchema, invoiceEditSchema, deliveryNoteInvoiceSchema } from '../validators/pos.validator.js';
+import { additionalChargesSchema, billDiscountSchema, posCreateSaleSchema, posSaleSchema, posSellerSchema, posListSchema, paymentSchema, returnSchema, customerSchema, invoiceEditSchema, deliveryNoteInvoiceSchema } from '../validators/pos.validator.js';
 
 export const requireReturnSuperAdmin = (req, res, next) => isSuperAdmin(req.user) ? next() : next(new AppError('Only super admins can edit invoices or record sale returns and refunds.', 403, 'FORBIDDEN'));
 const router = Router();
@@ -58,7 +58,7 @@ router.get('/customers', validate(searchSchema), asyncHandler(async (req, res) =
   reply(res, records.map(r => r.customer));
 }));
 router.get('/held', asyncHandler(async (req, res) => reply(res, await posService.listHeld(req.user._id))));
-router.post('/held', validate({ body: z.object({ label: z.string().trim().min(1).max(100), draft: z.object({ documentType: z.enum(['invoice', 'delivery-note']).default('invoice'), dueDate: z.string().optional(), deliveryNoteDate: z.string().optional(), dispatchDetails: z.object({ date: z.string() }).optional(), sourceEnquiryId: z.string().regex(/^[a-f\d]{24}$/i).optional(), billType: z.enum(['b2b', 'b2c']).default('b2c'), requestId: z.string().uuid(), customer: z.record(z.unknown()), shipping: z.record(z.unknown()).optional(), delivery: z.record(z.unknown()), items: z.array(z.record(z.unknown())).max(100), taxMode: z.enum(['inclusive', 'exclusive']), roundOff: z.boolean(), notes: z.string().max(1000).default('') }) }) }),
+router.post('/held', validate({ body: z.object({ label: z.string().trim().min(1).max(100), draft: z.object({ documentType: z.enum(['invoice', 'delivery-note']).default('invoice'), dueDate: z.string().optional(), deliveryNoteDate: z.string().optional(), dispatchDetails: z.object({ date: z.string() }).optional(), sourceEnquiryId: z.string().regex(/^[a-f\d]{24}$/i).optional(), billType: z.enum(['b2b', 'b2c']).default('b2c'), requestId: z.string().uuid(), customer: z.record(z.unknown()), shipping: z.record(z.unknown()).optional(), delivery: z.record(z.unknown()), items: z.array(z.record(z.unknown())).max(100), taxMode: z.enum(['inclusive', 'exclusive']), roundOff: z.boolean(), notes: z.string().max(1000).default(''), additionalCharges: additionalChargesSchema.default([]), billDiscount: billDiscountSchema.default({}), showBillDiscountOnInvoice: z.boolean().default(false) }) }) }),
   asyncHandler(async (req, res) => reply(res, await posService.holdBill(req.body.draft, req.body.label, req.user._id))));
 router.delete('/held/:id', validate(idSchema), asyncHandler(async (req, res) => reply(res, await posService.removeHeld(req.params.id, req.user._id))));
 router.get('/account-balances/:id', requireReturnSuperAdmin, validate(idSchema), asyncHandler(async (req, res) => { res.set('Cache-Control', 'private, no-store'); reply(res, await deliveryNoteService.balance(req.params.id)); }));

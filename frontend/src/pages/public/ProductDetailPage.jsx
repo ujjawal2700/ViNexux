@@ -254,8 +254,9 @@ export const ProductDetailPage = () => {
   // Stock status: isActive = true means available in stock
   const availableStock = getAvailableStock(purchaseProduct);
   const maxAllowedQuantity = getMaximumOrderQuantity(purchaseProduct);
+  const isOnDemand = product?.isOnDemand === true;
   const isOutOfStock = !purchaseProduct || purchaseProduct?.stockStatus === 'out-of-stock' || availableStock === 0 || maxAllowedQuantity === 0;
-  const isInStock = !isOutOfStock;
+  const isInStock = !isOutOfStock && !isOnDemand;
 
   // Dynamic SEO metadata & Google Product Structured Data (JSON-LD)
   usePageSeo({
@@ -311,7 +312,7 @@ export const ProductDetailPage = () => {
       return;
     }
 
-    if (isOutOfStock) { setEnquiryOpen(true); return; }
+    if (isOnDemand || isOutOfStock) { setEnquiryOpen(true); return; }
     try {
       setIsAdding(true);
       const res = await cartService.addItem(product._id, quantity, variantId || undefined);
@@ -749,7 +750,7 @@ export const ProductDetailPage = () => {
             </div>
             </PriceGate>}
             {/* In Stock / Out of Stock Status Pill */}
-            {isOutOfStock ? (
+            {isOnDemand ? <div className="w-full rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-center text-xs font-bold text-amber-800">ON DEMAND DELIVERY</div> : isOutOfStock ? (
               <div className="w-full py-2.5 px-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold flex items-center justify-center gap-2">
                 <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
                 <span>OUT OF STOCK</span>
@@ -798,14 +799,14 @@ export const ProductDetailPage = () => {
                 title={isInStock ? 'Add to Cart' : 'Out of Stock - Please send an enquiry'}
               >
                 <ShoppingCart className="w-4 h-4 shrink-0" />
-                <span>{isAdding ? 'Adding...' : isOutOfStock ? 'Enquire about availability' : 'Add to Cart'}</span>
+                <span>{isAdding ? 'Adding...' : isOnDemand ? 'On demand delivery' : isOutOfStock ? 'Enquire about availability' : 'Add to Cart'}</span>
               </button>
             </div>
             </>}
 
 
-            {isOutOfStock && <p className="text-sm text-[var(--store-muted)]">Send an enquiry to ask about availability and restocking.</p>}
-            {pricesVisible && !isOutOfStock && whatsappPhone && (
+            {(isOnDemand || isOutOfStock) && <p className="text-sm text-[var(--store-muted)]">{isOnDemand ? "Delivery is arranged on demand. Send your requirements and our team will confirm availability and delivery details." : "Send an enquiry to ask about availability and restocking."}</p>}
+            {pricesVisible && !isOnDemand && !isOutOfStock && whatsappPhone && (
               <button type="button" disabled={isAdding} onClick={() => handleAddToCart(true)} className="flex h-11 w-full items-center justify-center rounded-lg bg-emerald-600 px-4 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50">
                 Order on WhatsApp
               </button>

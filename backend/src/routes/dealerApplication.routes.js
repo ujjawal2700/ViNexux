@@ -16,7 +16,7 @@ router.get('/', authorize('customer', 'dealer'), asyncHandler(async (req, res) =
 router.put('/', authorize('customer'), validate(dealerApplicationSchema), asyncHandler(async (req, res) => {
   ApiResponse.success(res, 'Business details saved. Upload your documents to continue.', { profile: await saveApplication(req.user._id, req.body) });
 }));
-router.post('/documents/:type', authorize('customer'), validate({ params: z.object({ type: z.enum(['gst', 'aadhaar', 'msme']) }) }), uploadSingle('file', 'kyc'), asyncHandler(async (req, res) => {
+router.post('/documents/:type', authorize('customer'), validate({ params: z.object({ type: z.enum(['gst', 'aadhaar-front', 'aadhaar-back', 'msme']) }) }), uploadSingle('file', 'kyc'), asyncHandler(async (req, res) => {
   ApiResponse.success(res, 'Document uploaded.', { profile: await uploadApplicationDocument(req.user._id, req.params.type, req.file) });
 }));
 router.post('/submit', authorize('customer'), asyncHandler(async (req, res) => {

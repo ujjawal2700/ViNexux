@@ -1,3 +1,4 @@
+import { categoryTypeOf } from '../../../../shared/categoryHierarchy.js';
 import ProductVariantsEditor from '../../components/admin/ProductVariantsEditor';
 import { variantSummary } from '../../../../shared/productVariants.js';
 import { editableProductIdentifier } from '../../../../shared/productDrafts.js';
@@ -128,6 +129,7 @@ const AdminProductDetailPage = () => {
   const [stockQuantity, setStockQuantity] = useState("0");
   const [isNewArrival, setIsNewArrival] = useState(false);
   const [isTrending, setIsTrending] = useState(false);
+  const [isOnDemand, setIsOnDemand] = useState(false);
   const [isLowStock, setIsLowStock] = useState(false);
   const [variants, setVariants] = useState([]);
   const [variantError, setVariantError] = useState("");
@@ -200,18 +202,18 @@ const AdminProductDetailPage = () => {
     if (!selectedHeaderId) return [];
     return categoriesList.filter((c) => {
       const pId = c.parentId?._id || c.parentId;
-      return pId && String(pId) === String(selectedHeaderId);
+      return pId && String(pId) === String(selectedHeaderId) && categoryTypeOf(c, categoriesList) === 'main';
     });
   }, [categoriesList, selectedHeaderId]);
 
   const subCategories = useMemo(() => {
-    if (!selectedMainIds.length) return [];
+    if (!selectedHeaderId) return [];
     const mainIdSet = new Set(selectedMainIds.map(String));
     return categoriesList.filter((c) => {
       const pId = c.parentId?._id || c.parentId;
-      return pId && mainIdSet.has(String(pId));
+      return pId && categoryTypeOf(c, categoriesList) === 'sub' && (mainIdSet.has(String(pId)) || String(pId) === String(selectedHeaderId));
     });
-  }, [categoriesList, selectedMainIds]);
+  }, [categoriesList, selectedHeaderId, selectedMainIds]);
 
   const selectedEffectiveCategoryId =
     selectedSubIds[0] || selectedMainIds[0] || selectedHeaderId;
@@ -271,6 +273,7 @@ const AdminProductDetailPage = () => {
       setIsNewArrival(Boolean(prod.isNewArrival));
       setIsTrending(Boolean(prod.isTrending));
       setIsLowStock(Boolean(prod.isLowStock));
+      setIsOnDemand(Boolean(prod.isOnDemand));
       setStatus(prod.isActive !== false ? "published" : "draft");
       setImagesList(prod.images || []);
       uploadedGalleryIdsRef.current = new Set();
@@ -285,7 +288,7 @@ const AdminProductDetailPage = () => {
         productUrl: prod.productUrl || "", brandId: String(prod.brandId?._id || prod.brandId || ""),
         standardPrice: prod.standardPrice !== undefined ? String(prod.standardPrice) : "",
         dealerPrice: prod.dealerPrice !== undefined ? String(prod.dealerPrice) : "",
-        isNewArrival: Boolean(prod.isNewArrival), isTrending: Boolean(prod.isTrending), isLowStock: Boolean(prod.isLowStock), isActive: prod.isActive !== false,
+        isNewArrival: Boolean(prod.isNewArrival), isTrending: Boolean(prod.isTrending), isLowStock: Boolean(prod.isLowStock), isOnDemand: Boolean(prod.isOnDemand), isActive: prod.isActive !== false,
         categoryId: "", categoryIds: [], specifications: [],
         additionalDetails: (prod.additionalDetails || []).map(({ key, value }) => ({ key, value })),
       };
@@ -350,7 +353,8 @@ const AdminProductDetailPage = () => {
           foundMainIds.add(String(parentCat._id));
           if (!foundHeaderId) foundHeaderId = String(grandParentId);
         } else {
-          foundMainIds.add(String(cat._id));
+          if (categoryTypeOf(cat, categoriesList) === 'sub') foundSubIds.add(String(cat._id));
+          else foundMainIds.add(String(cat._id));
           if (!foundHeaderId) foundHeaderId = String(parentCat?._id || pId);
         }
       }
@@ -402,7 +406,7 @@ const AdminProductDetailPage = () => {
 
   const handleClearAllMain = () => {
     setSelectedMainIds([]);
-    setSelectedSubIds([]);
+    setSelectedSubIds(previous => previous.filter(id => { const cat = categoriesList.find(c => String(c._id) === String(id)); return String(cat?.parentId?._id || cat?.parentId) === String(selectedHeaderId); }));
   };
 
   const handleSelectAllSub = () => {
@@ -693,7 +697,7 @@ const AdminProductDetailPage = () => {
     const currentFields = {
       name, sku, description, modelNumber, model, stockQuantity, variant, hsnCode, warranty, warrantyType, productUrl,
       additionalDetails, variants: variants.map(({ _key, ...row }) => row),
-      brandId: selectedBrandId, standardPrice, dealerPrice, isNewArrival, isTrending, isLowStock, isActive: !savingDraft,
+      brandId: selectedBrandId, standardPrice, dealerPrice, isNewArrival, isTrending, isLowStock, isOnDemand, isActive: !savingDraft,
       categoryId: selectedSubIds[0] || selectedMainIds[0] || selectedHeaderId,
       categoryIds: [selectedHeaderId, ...selectedMainIds, ...selectedSubIds].filter(Boolean),
       specifications: specifications.map(({ key, value }) => ({ key, value })),
@@ -879,6 +883,7 @@ const AdminProductDetailPage = () => {
         isNewArrival,
         isTrending,
         isLowStock,
+        isOnDemand,
         stockQuantity: Number(stockQuantity) >= 0 ? Number(stockQuantity) : 0,
         variant: variant.trim(),
         variants: persistedVariants(variants),
@@ -1119,7 +1124,7 @@ const AdminProductDetailPage = () => {
   };
 
   const draftFingerprint = JSON.stringify({ name, description, selectedBrandId, sku, modelNumber, model, stockQuantity,
-    isNewArrival, isTrending, isLowStock, variants, variant, hsnCode, warranty, warrantyType, productUrl, additionalDetails,
+    isNewArrival, isTrending, isLowStock, isOnDemand, variants, variant, hsnCode, warranty, warrantyType, productUrl, additionalDetails,
     standardPrice, dealerPrice, selectedHeaderId, selectedMainIds, selectedSubIds, specifications, specKey, specVal,
     images: stagedImages.map(image => ({ url: image.url || image.previewUrl, name: image.file?.name, altText: image.altText })) });
   const savedDraftFingerprint = useRef(draftFingerprint);
@@ -1187,7 +1192,7 @@ const AdminProductDetailPage = () => {
       )}
 
       {/* Top Bar with Navigation & Actions */}
-      <div className="bg-white border border-[#f0e6e8] rounded-2xl p-4 md:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div data-product-editor-header className="sticky top-0 z-20 bg-white border border-[#f0e6e8] rounded-2xl p-4 md:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -1558,6 +1563,10 @@ const AdminProductDetailPage = () => {
                 <span><span className="font-semibold">New arrival</span><span className="mt-0.5 block text-xs text-muted-foreground">Show this published product in the storefront New Arrivals carousel.</span></span>
               </label>
 
+              <label className="flex items-start gap-3 rounded-xl border border-border bg-card p-3 text-sm">
+                <input type="checkbox" aria-label="On demand delivery" checked={isOnDemand} onChange={event => setIsOnDemand(event.target.checked)} className="mt-1 h-4 w-4 accent-primary" />
+                <span><strong>On demand delivery</strong><span className="block text-xs text-muted-foreground">Available by request. Customers send an enquiry with their requirements.</span></span>
+              </label>
               <label className="flex items-center gap-3 rounded-xl border border-border p-4 cursor-pointer">
                 <input type="checkbox" checked={isLowStock} onChange={event => setIsLowStock(event.target.checked)} className="h-4 w-4 accent-primary" />
                 <span className="text-sm font-semibold">Mark as low stock<span className="block text-xs font-normal text-muted-foreground">Show in Low Stock. Customers can request up to 5 units, subject to available stock.</span></span>
@@ -2046,11 +2055,11 @@ const AdminProductDetailPage = () => {
                         </span>
                       </label>
                       <p className="text-xs text-gray-500 mt-0.5">
-                        Choose sub-categories belonging to your chosen main categories. Leave unselected to assign directly to Main Category.
+                        Choose sub-categories directly under this header or your selected main categories.
                       </p>
                     </div>
 
-                    {selectedMainIds.length > 0 && subCategories.length > 0 && (
+                    {subCategories.length > 0 && (
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-bold text-gray-600 bg-white px-2 py-1 rounded border border-gray-200">
                           {selectedSubIds.length} of {subCategories.length} selected
@@ -2072,13 +2081,13 @@ const AdminProductDetailPage = () => {
                     )}
                   </div>
 
-                  {selectedMainIds.length === 0 ? (
+                  {!selectedHeaderId ? (
                     <div className="p-3 bg-white rounded-lg border border-dashed border-gray-300 text-xs text-gray-400 italic">
-                      Select at least one Main Category above to view available Sub-Categories.
+                      Select a Header Category above to view available Sub-Categories.
                     </div>
                   ) : subCategories.length === 0 ? (
                     <div className="p-3 bg-white rounded-lg border border-dashed border-gray-300 text-xs text-gray-500">
-                      No sub-categories available under the selected Main Categories. The product will belong directly to the selected Main Categories.
+                      No sub-categories are available under this header or the selected main categories.
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 pt-1">

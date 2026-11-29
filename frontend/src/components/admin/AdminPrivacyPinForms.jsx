@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { adminPrivacyService as api } from '../../services/adminPrivacyService';
 const inputClass = 'mt-2 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-950';
 const actionClass = 'rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50';
-export function PinInput({ label, value, onChange, autoFocus = false, autoComplete = 'off' }) {
-  return <label className="block text-sm font-semibold">{label}<input aria-label={label} type="password" inputMode="numeric" pattern="[0-9]{6}" minLength={6} maxLength={6} required value={value} autoFocus={autoFocus} autoComplete={autoComplete} onChange={event => onChange(event.target.value.replace(/\D/g, ''))} className={inputClass} /></label>;
+export function PinInput({ label, value, onChange, autoFocus = false, autoComplete = 'off', disabled = false, invalid = false }) {
+  return <label className="block text-sm font-semibold">{label}<input aria-label={label} type="password" inputMode="numeric" pattern="[0-9]{6}" minLength={6} maxLength={6} required disabled={disabled} aria-invalid={invalid || undefined} value={value} autoFocus={autoFocus} autoComplete={autoComplete} onChange={event => onChange(event.target.value.replace(/\D/g, ''))} className={inputClass} /></label>;
 }
 const errorMessage = error => error.response?.data?.message || 'Unable to update your privacy PIN. Please try again.';
 export function PrivacyPinEditor({ configured, onSaved }) {

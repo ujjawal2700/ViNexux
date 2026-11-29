@@ -34,12 +34,11 @@ async function setup(page, { configured = true, locked = false, authenticated = 
 }
 const unlock = async (page, pin = '012345') => {
   await guard(page).getByLabel('Privacy PIN', { exact: true }).fill(pin);
-  await guard(page).getByRole('button', { name: 'Unlock admin panel', exact: true }).click();
 };
 
 test('F8 immediately hides admin details and requires the PIN after Escape, navigation and reload', async ({ page }, testInfo) => {
-  await setup(page); await page.goto('/admin/dashboard');
-  await expect(page.getByRole('button', { name: 'Lock admin panel (F8)' })).toBeVisible();
+  const { state } = await setup(page); await page.goto('/admin/dashboard');
+  await expect(page.getByRole('button', { name: 'Lock admin panel (F8)' })).toContainText('F8');
   await page.keyboard.press('F8');
   await expect(guard(page)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Admin Dashboard', exact: true })).toHaveCount(0);
@@ -47,7 +46,12 @@ test('F8 immediately hides admin details and requires the PIN after Escape, navi
   await expect(page.locator('[data-admin-privacy-workspace]')).toHaveCSS('filter', 'blur(8px)');
   await expect(page.locator('[data-admin-privacy-workspace]')).toHaveCSS('visibility', 'visible');
   await page.screenshot({ path: testInfo.outputPath('privacy-locked.png') });
-  await unlock(page, '111111'); await expect(guard(page).getByRole('alert')).toContainText('Incorrect privacy PIN');
+  await guard(page).getByLabel('Privacy PIN', { exact: true }).fill('11111');
+  expect(state.requests.filter(entry => entry.path.endsWith('/unlock'))).toHaveLength(0);
+  await unlock(page, '111111');
+  await expect(guard(page).locator('.admin-pin-shake')).toBeVisible();
+  await expect(guard(page).getByRole('alert')).toContainText('Incorrect privacy PIN');
+  expect(state.requests.filter(entry => entry.path.endsWith('/unlock'))).toHaveLength(1);
   await page.goto('/admin/pos'); await expect(guard(page)).toBeVisible();
   await page.reload(); await expect(guard(page)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Offline POS Billing', exact: true })).toHaveCount(0);

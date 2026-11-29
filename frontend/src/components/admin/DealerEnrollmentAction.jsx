@@ -17,7 +17,7 @@ const fields = [
   ['msmeNumber', 'Udyam number', 23, 'UDYAM-[A-Z]{2}-[0-9]{2}-[0-9]{7}'],
 ];
 const contactFields = [['fullName', 'Full name', 100], ['email', 'Email address', 254], ['phone', 'Mobile number', 10, '[6-9][0-9]{9}']];
-const documents = [['gst', 'GST certificate', false], ['aadhaar', 'Aadhaar card', false], ['msme', 'Udyam certificate', false], ['pan', 'PAN card', false]];
+const documents = [['gst', 'GST certificate', false], ['aadhaar-front', 'Aadhaar front photo', true], ['aadhaar-back', 'Aadhaar back photo', true], ['msme', 'Udyam certificate', false], ['pan', 'PAN card', false]];
 const fieldClass = 'mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900';
 
 export default function DealerEnrollmentAction({ customer, onSaved }) {
@@ -39,6 +39,7 @@ export default function DealerEnrollmentAction({ customer, onSaved }) {
   const save = async event => {
     event.preventDefault();
     if (busyRef.current) return;
+    if (!files['aadhaar-front'] || !files['aadhaar-back']) { setError('Upload both Aadhaar front and back photos.'); return; }
     const hasLatitude = form.officeLocation.latitude !== '';
     const hasLongitude = form.officeLocation.longitude !== '';
     if (hasLatitude !== hasLongitude) { setError('Provide both latitude and longitude, or leave the office location blank.'); return; }
@@ -63,7 +64,7 @@ export default function DealerEnrollmentAction({ customer, onSaved }) {
   };
   return <>
     <Button size="sm" onClick={start}>{converting ? 'Convert to Dealer' : 'Create Dealer'}</Button>
-    <Modal isOpen={open} onClose={busy ? undefined : () => setOpen(false)} closeOnOutsideClick={!busy} size="xl" title={converting ? 'Convert Customer to Dealer' : 'Create Dealer Account'} description="Add the business details and any available documents. GSTIN is required. Other additional details and document uploads are optional. The dealer will be approved immediately, with you recorded as the verifying super admin.">
+    <Modal isOpen={open} onClose={busy ? undefined : () => setOpen(false)} closeOnOutsideClick={!busy} size="xl" title={converting ? 'Convert Customer to Dealer' : 'Create Dealer Account'} description="Add the business details. GSTIN and both Aadhaar front and back photos are required. Other additional details and documents are optional. The dealer will be approved immediately, with you recorded as the verifying super admin.">
       <form onSubmit={save} className="space-y-5">
         {converting && <p className="rounded-lg bg-gray-50 p-3 text-sm">Converting <strong>{customer.fullName || customer.name}</strong> ({customer.email || customer.phone}). The existing account, sign-in details and history are retained. Existing sessions will be signed out.</p>}
         <fieldset disabled={busy} className="space-y-5">

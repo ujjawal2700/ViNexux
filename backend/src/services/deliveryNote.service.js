@@ -6,10 +6,10 @@ import { invoiceOwnerFilter } from './customerInvoice.service.js';
 import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 import { transact, allocateInvoiceNumber, syncPayment, findSale } from './pos.service.js';
-import { money, calculatePosBill } from '../../../shared/posBilling.js';
+import { money } from '../../../shared/posBilling.js';
 import { productLineKey } from '../../../shared/productVariants.js';
 const fail = message => { throw new AppError(message, 409, 'DELIVERY_NOTE_CONFLICT'); };
-const totals = ['itemsTotal', 'discountTotal', 'subtotal', 'cgst', 'sgst', 'igst', 'taxTotal', 'roundOffAmount', 'total', 'totalQuantity', 'returnedAmount'];
+const totals = ['itemsTotal', 'discountTotal', 'subtotal', 'cgst', 'sgst', 'igst', 'taxTotal', 'roundOffAmount', 'total', 'totalQuantity', 'returnedAmount', 'additionalChargesTotal', 'billDiscountAmount'];
 
 export const deliveryNoteService = {
   async get(id) {
@@ -37,15 +37,28 @@ export const deliveryNoteService = {
       const first = notes[0];
       if (notes.some(note => String(note.customerId) !== String(first.customerId) || note.customer.phone !== first.customer.phone || note.customer.gstin !== first.customer.gstin || note.billType !== first.billType || note.taxMode !== first.taxMode || note.interstate !== first.interstate || note.seller.gstin !== first.seller.gstin)) fail('Combine notes for the same customer, GSTIN, seller, bill type and tax treatment.');
       const remainingDocuments = notes.map(note => {
-        const remainingItems = note.items.filter(item => item.quantity > (item.returnedQuantity || 0)).map(item => ({ ...item.toObject(),
-          quantity: item.quantity - (item.returnedQuantity || 0), returnedQuantity: 0,
-          // A quantity-only return does not identify a particular serial. Keep the
-          // original serial list on the delivery note rather than guessing here.
-          serialNumbers: item.returnedQuantity ? [] : [...item.serialNumbers],
-        }));
-        const bill = calculatePosBill(remainingItems, { taxMode: note.taxMode, interstate: note.interstate, roundOff: false });
         const total = money(note.total - (note.returnedAmount || 0));
-        return { ...bill, total, roundOffAmount: money(total - bill.subtotal - bill.taxTotal), returnedAmount: 0 };
+        const retained = note.total ? total / note.total : 1;
+        const remainingItems = note.items.filter(item => item.quantity > (item.returnedQuantity || 0)).map(item => {
+          const remaining = item.quantity - (item.returnedQuantity || 0), ratio = remaining / item.quantity;
+          const line = { ...item.toObject(), quantity: remaining, returnedQuantity: 0, serialNumbers: item.returnedQuantity ? [] : [...item.serialNumbers] };
+          for (const field of ['originalAmount', 'discountAmount', 'billDiscountAmount', 'taxable', 'cgst', 'sgst', 'igst', 'lineTotal']) line[field] = money((item[field] || 0) * ratio);
+          return line;
+        });
+        const groups = new Map();
+        for (const item of remainingItems) {
+          const key = `${item.hsn}:${item.gstRate}`, group = groups.get(key) || { hsn: item.hsn, gstRate: item.gstRate, taxable: 0, cgst: 0, sgst: 0, igst: 0 };
+          for (const field of ['taxable', 'cgst', 'sgst', 'igst']) group[field] = money(group[field] + item[field]);
+          groups.set(key, group);
+        }
+        const sum = key => money(remainingItems.reduce((sum, item) => sum + (item[key] || 0), 0));
+        const additionalCharges = (note.additionalCharges || []).map(charge => ({ label: charge.label, amount: money(charge.amount * retained), netAmount: money((charge.netAmount ?? charge.amount) * retained), billDiscountAmount: money((charge.billDiscountAmount || 0) * retained) }));
+        const additionalChargesTotal = money(additionalCharges.reduce((sum, charge) => sum + charge.netAmount, 0));
+        const subtotal = sum('taxable'), cgst = sum('cgst'), sgst = sum('sgst'), igst = sum('igst'), taxTotal = money(cgst + sgst + igst);
+        return { items: remainingItems, taxGroups: [...groups.values()], itemsTotal: sum('originalAmount'), discountTotal: sum('discountAmount'), subtotal, cgst, sgst, igst, taxTotal,
+          additionalCharges, additionalChargesTotal, billDiscountAmount: money((note.billDiscountAmount || 0) * retained),
+          totalQuantity: remainingItems.reduce((sum, item) => sum + item.quantity, 0), total, roundOffAmount: money(total - subtotal - taxTotal - additionalChargesTotal), returnedAmount: 0 };
+
       });
       const items = new Map(), groups = new Map();
       const sum = field => money(remainingDocuments.reduce((value, document) => value + (document[field] || 0), 0));
@@ -55,9 +68,10 @@ export const deliveryNoteService = {
           const previous = items.get(key);
           if (previous) {
             if (['unitPrice', 'discountPercent', 'gstRate', 'hsn', 'unit'].some(field => previous[field] !== item[field])) fail('The same product has different rates or tax settings across these notes. Invoice those notes separately.');
+            previous.showDiscountOnInvoice = previous.showDiscountOnInvoice === true && item.showDiscountOnInvoice === true;
             previous.quantity += item.quantity; previous.returnedQuantity += item.returnedQuantity || 0;
             previous.serialNumbers.push(...item.serialNumbers);
-            for (const field of ['taxable', 'cgst', 'sgst', 'igst', 'originalAmount', 'discountAmount', 'lineTotal']) previous[field] = money(previous[field] + item[field]);
+            for (const field of ['taxable', 'cgst', 'sgst', 'igst', 'originalAmount', 'discountAmount', 'billDiscountAmount', 'lineTotal']) previous[field] = money(previous[field] + item[field]);
           } else items.set(key, item);
         }
         for (const group of document.taxGroups) {
@@ -73,6 +87,8 @@ export const deliveryNoteService = {
       const invoice = new PosSale({ requestId, documentType: 'invoice', invoiceNumber: await allocateInvoiceNumber({ ...input, billType: first.billType, documentType: 'invoice' }, first.seller.invoicePrefix, session), shareToken: randomBytes(32).toString('hex'),
         seller: first.seller, customer: first.customer, customerId: first.customerId, shipping: first.shipping, billType: first.billType,
         taxMode: first.taxMode, interstate: first.interstate, roundOff: first.roundOff, ...Object.fromEntries(totals.map(field => [field, sum(field)])),
+        additionalCharges: remainingDocuments.flatMap(document => document.additionalCharges || []),
+        billDiscount: { type: 'amount', value: sum('billDiscountAmount') }, showBillDiscountOnInvoice: notes.every(note => !note.billDiscountAmount || note.showBillDiscountOnInvoice === true),
         items: [...items.values()], taxGroups: [...groups.values()], payments: transferred('payments'), refunds: transferred('refunds'),
         returns: [],
         deliveryNoteIds: notes.map(note => note._id), delivery: { deliveryNote: notes.map(note => note.deliveryNoteNumber).join(', ') },

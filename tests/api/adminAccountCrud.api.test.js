@@ -1,3 +1,5 @@
+import { LedgerEntry } from '../../backend/src/models/LedgerEntry.js';
+import { PosSale } from '../../backend/src/models/PosSale.js';
 import { beforeEach, afterEach, expect, jest, test } from '@jest/globals';
 import express from '../../backend/node_modules/express/index.js';
 import supertest from 'supertest';
@@ -19,13 +21,15 @@ const profileId = '507f1f77bcf86cd799439013';
 const input = { fullName: 'Dealer Owner', email: 'owner@example.com', phone: '9876543210', companyName: 'Cable Company' };
 const details = { ...input, organisationType: 'Proprietorship', gstin: '08ABCDE1234F1Z5', pan: 'ABCDE1234F', aadhaarNumber: '123456789012', whatsappNumber: '9876543210', address: 'Business road', city: 'Kota', state: 'Rajasthan', pincode: '324001', officeLocation: { latitude: 25.18, longitude: 75.85 }, msmeNumber: '' };
 const businessDetails = () => Object.fromEntries(Object.entries(details).filter(([key]) => !['fullName', 'email', 'phone'].includes(key)));
-const enroll = (body = details, { path = '/dealer', role = 'admin', documents = ['gst', 'aadhaar'] } = {}) => {
+const enroll = (body = details, { path = '/dealer', role = 'admin', documents = ['gst', 'aadhaar-front', 'aadhaar-back'] } = {}) => {
   let req = request.post(path).set('x-role', role).field('details', JSON.stringify(body));
   for (const type of documents) req = req.attach(type, Buffer.from('%PDF-1.4 fixture'), { filename: `${type}.pdf`, contentType: 'application/pdf' });
   return req;
 };
 let request, users, profiles, session, lookup;
 beforeEach(() => {
+  jest.spyOn(LedgerEntry, 'exists').mockReturnValue({ session: async () => null });
+  jest.spyOn(PosSale, 'exists').mockReturnValue({ session: async () => null });
   users = []; profiles = [];
   jest.spyOn(storageService, 'uploadFile').mockImplementation(async file => ({ url: `https://storage.example/${file.originalname}`, publicId: `kyc/${file.originalname}` }));
   jest.spyOn(storageService, 'deleteFile').mockResolvedValue({});
@@ -57,7 +61,7 @@ test('super admin creates an instantly approved dealer with server-owned verifie
   expect(profiles[0].applicationSource).toBe('admin');
   expect(profiles[0].aadhaarNumber).toBe(details.aadhaarNumber);
   expect(profiles[0].officeLocation.latitude).toBe(25.18);
-  expect(profiles[0].kycDocuments.map(doc => doc.type)).toEqual(['gst', 'aadhaar']);
+  expect(profiles[0].kycDocuments.map(doc => doc.type)).toEqual(['gst', 'aadhaar-front', 'aadhaar-back']);
   expect(String(profiles[0].kycVerifiedBy)).toBe(actorId);
   expect(profiles[0].kycVerifiedAt).toBeInstanceOf(Date);
   expect(users[0].isPhoneVerified).toBe(false);
@@ -131,11 +135,16 @@ test('dealer profile IDs resolve to the role-checked user for editing', async ()
 });
 
 
-test('admin dealer creation accepts optional business details and no documents', async () => {
-  expect((await enroll({ ...input, organisationType: '', gstin: details.gstin, pan: '', aadhaarNumber: '', whatsappNumber: '', msmeNumber: '', city: '', state: '', pincode: '' }, { documents: [] })).status).toBe(201);
-  expect(profiles[0].kycDocuments).toHaveLength(0);
+test('admin dealer creation requires both Aadhaar sides while keeping other documents optional', async () => {
+  const body = { ...input, organisationType: '', gstin: details.gstin, pan: '', aadhaarNumber: '', whatsappNumber: '', msmeNumber: '', city: '', state: '', pincode: '' };
+  for (const documents of [[], ['aadhaar-front'], ['aadhaar-back'], ['aadhaar']]) {
+    expect((await enroll(body, { documents })).status).toBe(400);
+    expect(users).toHaveLength(0);
+    expect(storageService.uploadFile).not.toHaveBeenCalled();
+  }
+  expect((await enroll(body, { documents: ['aadhaar-front', 'aadhaar-back'] })).status).toBe(201);
+  expect(profiles[0].kycDocuments).toHaveLength(2);
   expect(profiles[0].status).toBe('approved');
-  expect(storageService.uploadFile).not.toHaveBeenCalled();
 });
 
 test('provided business fields and coordinates are validated, and document URLs cannot be forged', async () => {
@@ -160,7 +169,7 @@ test('converts the existing customer atomically, preserves identity and history,
   expect(user.role).toBe('dealer'); expect(user.email).toBe('customer@example.com'); expect(user.phone).toBe('9888888888');
   expect(user.isEmailVerified).toBe(true); expect(user.googleId).toBe('keep-google'); expect(user.currentSessionId).toBeUndefined();
   expect(existing.status).toBe('approved'); expect(String(existing.kycVerifiedBy)).toBe(actorId);
-  expect(existing.kycDocuments).toHaveLength(2);
+  expect(existing.kycDocuments).toHaveLength(3);
   expect(Session.updateMany).toHaveBeenCalledWith({ userId: user._id, isActive: true }, expect.anything(), { session });
   expect(Cart.deleteMany).not.toHaveBeenCalled(); expect(User.deleteOne).not.toHaveBeenCalled();
   expect(res.body.data.user.aadhaarNumber).toBeUndefined();
@@ -180,7 +189,7 @@ test('conversion rejects employees, wrong-role/missing users, blocked customers,
 test('duplicate business identifiers and failed uploads clean up files without granting dealer access', async () => {
   DealerProfile.exists.mockReturnValue({ session: async () => ({ _id: profileId }) });
   expect((await enroll()).status).toBe(409);
-  expect(storageService.deleteFile).toHaveBeenCalledTimes(2);
+  expect(storageService.deleteFile).toHaveBeenCalledTimes(3);
   expect(profiles).toHaveLength(0);
   storageService.deleteFile.mockClear();
   storageService.uploadFile.mockReset().mockResolvedValueOnce({ url: 'https://storage.example/gst.pdf', publicId: 'first-upload' }).mockRejectedValueOnce(new Error('Storage unavailable'));
@@ -202,16 +211,16 @@ test('dealer enrollment rejects executable files, unknown document fields and ov
 });
 
 
-test('conversion accepts only company name, keeps existing documents and leaves optional uploads empty', async () => {
+test('conversion requires both Aadhaar photos and retains the legacy document', async () => {
   const user = new User({ _id: userId, fullName: 'Existing Customer', email: 'customer@example.com', phone: '9888888888', role: 'customer', accountStatus: 'active' });
   lookup.mockReturnValue({ session: async () => user });
   const existing = new DealerProfile({ _id: profileId, userId, companyName: 'Old application', gstin: details.gstin, kycDocuments: [{ type: 'aadhaar', url: 'https://storage.example/original.pdf' }] });
   DealerProfile.findOne.mockReturnValue({ session: async () => existing });
-  const res = await enroll({ companyName: 'Updated company', gstin: details.gstin }, { path: `/customer/${userId}/convert-to-dealer`, documents: [] });
+  const res = await enroll({ companyName: 'Updated company', gstin: details.gstin }, { path: `/customer/${userId}/convert-to-dealer`, documents: ['aadhaar-front', 'aadhaar-back'] });
   expect(res.status).toBe(200); expect(user.role).toBe('dealer');
   expect(existing.kycDocuments[0].url).toBe('https://storage.example/original.pdf');
   expect(existing.gstin).toBe(details.gstin);
-  expect(storageService.uploadFile).not.toHaveBeenCalled();
+  expect(existing.kycDocuments.map(doc => doc.type)).toEqual(['aadhaar', 'aadhaar-front', 'aadhaar-back']);
 });
 
 const existingDealer = () => {
@@ -291,4 +300,22 @@ test('customer discount is validated and saved only by a super admin', async () 
   expect((await request.post('/customer').set('x-role', 'employee').send({ ...body, customerDiscountPercent: 5 })).status).toBe(403);
   expect((await request.post('/customer').set('x-role', 'admin').send({ ...body, customerDiscountPercent: 5 })).status).toBe(201);
   expect(users[0].customerDiscountPercent).toBe(5);
+});
+
+
+test.each([[], ['aadhaar-front'], ['aadhaar-back'], ['aadhaar']].map(documents => [documents]))('conversion rejects missing Aadhaar sides before uploading documents: %j', async documents => {
+  const response = await enroll(businessDetails(), { path: `/customer/${userId}/convert-to-dealer`, documents });
+  expect(response.status).toBe(400);
+  expect(storageService.uploadFile).not.toHaveBeenCalled();
+  expect(session.withTransaction).not.toHaveBeenCalled();
+});
+
+test('accounts with ledger history or unpaid bills cannot be deleted', async () => {
+  lookup.mockReturnValue({ session: async () => new User({ _id: userId, fullName: 'Owner', email: input.email, role: 'customer' }) });
+  for (const model of [LedgerEntry, PosSale]) {
+    model.exists.mockReturnValueOnce({ session: async () => ({ _id: userId }) });
+    const result = await request.delete(`/customer/${userId}`).set('x-role', 'admin');
+    expect(result.status).toBe(409); expect(result.body.message).toContain('Block the account');
+    expect(User.deleteOne).not.toHaveBeenCalled();
+  }
 });

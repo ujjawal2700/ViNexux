@@ -45,6 +45,7 @@ export const ProductCard = ({ product, onCartUpdated, className }) => {
   const standardPrice = product.standardPrice || 0;
   const dealerPrice = product.dealerPrice || 0;
   const maximumQuantity = getMaximumOrderQuantity(product);
+  const isOnDemand = product.isOnDemand === true;
   const isOutOfStock = product.stockStatus === 'out-of-stock' || maximumQuantity === 0;
 
   let displayPrice = product?.applicablePrice ?? standardPrice;
@@ -111,6 +112,7 @@ export const ProductCard = ({ product, onCartUpdated, className }) => {
       return;
     }
 
+    if (isOnDemand) { setEnquiryOpen(true); return; }
     if (product.variants?.length || product.hasVariants) { navigate(buildProductPath(product)); return; }
     if (isOutOfStock) { setEnquiryOpen(true); return; }
     try {
@@ -218,7 +220,9 @@ export const ProductCard = ({ product, onCartUpdated, className }) => {
 
         {/* Stock Status Badge (matching Mega Jaipur green/amber/rose dot + text) */}
         <div className="mt-2 min-h-6">
-          {isOutOfStock ? (
+          {isOnDemand ? (
+            <span title="Delivery is arranged on request. Send an enquiry with your requirements." className="inline-flex items-center gap-1 rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10.5px] font-semibold text-amber-800">On demand delivery</span>
+          ) : isOutOfStock ? (
             <span className="inline-flex items-center gap-1 rounded border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[10.5px] font-semibold text-rose-700">
               <span className="inline-block h-1.5 w-1.5 rounded-full bg-rose-500" />
               Out of Stock
@@ -244,7 +248,7 @@ export const ProductCard = ({ product, onCartUpdated, className }) => {
         {/* Quantity Selector + Add to Cart / Out of Stock Button */}
         <div className="product-card-actions mt-auto pt-3 border-t border-[var(--store-border)] flex w-full items-center gap-2 translate-y-0">
           {/* Qty Stepper - only shown when not OOS */}
-          {!isOutOfStock && !product.variants?.length && !product.hasVariants && (
+          {!isOnDemand && !isOutOfStock && !product.variants?.length && !product.hasVariants && (
             <div
               onClick={(e) => e.stopPropagation()}
               className="flex shrink-0 h-9 overflow-hidden rounded border border-[var(--store-border)] bg-[var(--store-surface)] text-xs shadow-xs"
@@ -274,7 +278,7 @@ export const ProductCard = ({ product, onCartUpdated, className }) => {
           )}
 
           {/* Add to Cart OR Out of Stock button */}
-          {isOutOfStock ? (
+          {isOnDemand || isOutOfStock ? (
             /* Availability enquiries remain available for out-of-stock products. */
             <button
               type="button"
@@ -282,7 +286,7 @@ export const ProductCard = ({ product, onCartUpdated, className }) => {
               onClick={handleAddToCart}
               className="flex h-9 w-full items-center justify-center whitespace-nowrap rounded border border-orange-300 bg-orange-50 text-orange-700 text-[10.5px] font-bold tracking-tight uppercase cursor-pointer select-none"
             >
-              {isAdding ? 'ADDING...' : isAdded ? 'ADDED' : 'ENQUIRE'}
+              {isOnDemand ? 'On demand delivery' : 'ENQUIRE'}
             </button>
           ) : (
             <button
