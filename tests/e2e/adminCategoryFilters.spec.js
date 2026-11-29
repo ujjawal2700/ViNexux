@@ -34,3 +34,40 @@ test('admin catalogue separates category levels and sends multiple selections to
   await page.getByRole('button', { name: 'Reset', exact: true }).click();
   await expect.poll(() => query?.has('headerCategoryIds') || query?.has('mainCategoryIds')).toBe(false);
 });
+
+for (const width of [1440, 390]) test(`catalogue category menus dismiss outside and keep selections at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await mockApi(page); await seedBrowserSession(page, 'admin');
+  const categories = [
+    { _id: '507f1f77bcf86cd799439011', name: 'Security', parentId: null },
+    { _id: '507f1f77bcf86cd799439012', name: 'Cameras', parentId: '507f1f77bcf86cd799439011' },
+    { _id: '507f1f77bcf86cd799439013', name: 'IP Cameras', parentId: '507f1f77bcf86cd799439012' },
+  ];
+  await page.route('**/api/admin/categories**', route => route.fulfill({ json: { success: true, data: { categories } } }));
+  await page.goto('/admin/products');
+  const heading = page.getByRole('heading', { name: /Product Catalog/i }).first();
+  for (const [label, choice] of [['Header categories', 'Security'], ['Main categories', 'Cameras'], ['Subcategories', 'IP Cameras']]) {
+    const trigger = page.getByLabel(label, { exact: true }).first();
+    const options = page.getByRole('group', { name: label, exact: true });
+    await trigger.click();
+    await options.getByRole('checkbox', { name: choice, exact: true }).check();
+    await expect(options).toBeVisible();
+    await heading.click();
+    await expect(options).toBeHidden();
+    await trigger.click();
+    await expect(options.getByRole('checkbox', { name: choice, exact: true })).toBeChecked();
+    await page.keyboard.press('Escape');
+    await expect(options).toBeHidden();
+    await expect(trigger).toBeFocused();
+  }
+  await page.getByLabel('Header categories', { exact: true }).first().click();
+  const mainTrigger = page.getByLabel('Main categories', { exact: true }).first();
+  // On narrow layouts the open menu overlays the next row's trigger.
+  // Keyboard focus must dismiss it before the next trigger can be clicked.
+  if (width < 640) await mainTrigger.focus();
+  await mainTrigger.click();
+  await expect(page.getByRole('group', { name: 'Header categories', exact: true })).toBeHidden();
+  await expect(page.getByRole('group', { name: 'Main categories', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Reset', exact: true }).focus();
+  await expect(page.getByRole('group', { name: 'Main categories', exact: true })).toBeHidden();
+});

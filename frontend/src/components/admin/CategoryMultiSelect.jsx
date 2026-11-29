@@ -1,8 +1,30 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ChevronDown } from 'lucide-react';
 
 export default function CategoryMultiSelect({ label, options, value, onChange }) {
-  return <details className="relative min-w-0 rounded-lg border border-border bg-card">
+  const menu = useRef(null);
+
+  useEffect(() => {
+    const closeOutside = event => {
+      if (menu.current?.open && !menu.current.contains(event.target)) menu.current.open = false;
+    };
+    const closeOnEscape = event => {
+      if (event.key !== 'Escape' || !menu.current?.open) return;
+      menu.current.open = false;
+      menu.current.querySelector('summary')?.focus();
+      event.preventDefault();
+    };
+    document.addEventListener('pointerdown', closeOutside, true);
+    document.addEventListener('focusin', closeOutside);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside, true);
+      document.removeEventListener('focusin', closeOutside);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, []);
+
+  return <details ref={menu} className="relative min-w-0 rounded-lg border border-border bg-card">
     <summary aria-label={label} className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 text-xs font-semibold">
       <span>{label}{value.length ? ` (${value.length})` : ''}</span><ChevronDown size={14} />
     </summary>
