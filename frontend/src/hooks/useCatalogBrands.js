@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import productService from '../services/productService';
 
+const brandNames = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
+
 export default function useCatalogBrands() {
   const [brands, setBrands] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -11,7 +13,7 @@ export default function useCatalogBrands() {
     setError(null);
     try {
       const response = await productService.getBrands();
-      setBrands(response.data?.brands || []);
+      setBrands([...(response.data?.brands || [])].sort((a, b) => brandNames.compare(a.name.trim(), b.name.trim())));
     } catch (err) {
       if (axios.isCancel(err)) return;
       setError('Unable to load brands. Please try again.');

@@ -49,3 +49,26 @@ test('failed logo uploads show the real error and keep the brand form available 
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(state.uploads()).toBe(2);
 });
+
+test('storefront brand menu, homepage carousel and directory display brands A–Z', async ({ page }) => {
+  await mockApi(page); await seedBrowserSession(page, 'storefront');
+  const brands = ['ZEBRONICS', 'trueview', 'BEETEL', 'acer', 'CP-PLUS'].map((name, index) => ({ _id: `brand-${index}`, name, count: index + 1, sortOrder: index }));
+  await page.route('**/api/products/brands', route => route.fulfill({ json: { success: true, data: { brands } } }));
+  const expected = ['acer', 'BEETEL', 'CP-PLUS', 'trueview', 'ZEBRONICS'];
+  await page.goto('/');
+  const carousel = page.locator('.brand-carousel-track');
+  await expect(carousel.locator('a').first()).toContainText('acer');
+  expect((await carousel.locator('a').allTextContents()).slice(0, expected.length).map(text => text.trim())).toEqual(expected);
+  await page.getByRole('link', { name: 'Shop By Brand', exact: true }).hover();
+  const menu = page.getByText('Featured Brands', { exact: true }).locator('../..').locator('..');
+  await expect(menu.locator('a[href^="/brands/"]')).toHaveCount(expected.length);
+  const menuLabels = await menu.locator('a[href^="/brands/"] > span:first-child').allTextContents();
+  expect(menuLabels.map(text => text.trim())).toEqual(expected);
+  await page.goto('/brands');
+  const directory = page.locator('main a[href^="/brands/"]');
+  await expect(directory).toHaveCount(expected.length);
+  expect(await directory.evaluateAll(links => links.map(link => link.getAttribute('href')))).toEqual(expected.map(name => `/brands/${name.toLowerCase()}`));
+  await page.getByPlaceholder('Search brands...').fill('e');
+  await expect(directory).toHaveCount(4);
+  expect(await directory.evaluateAll(links => links.map(link => link.getAttribute('href')))).toEqual(['/brands/acer', '/brands/beetel', '/brands/trueview', '/brands/zebronics']);
+});
