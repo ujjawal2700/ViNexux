@@ -118,15 +118,16 @@ export const validateProductsAndCategoriesActive = async (productIds) => {
 /**
  * Calculate applicable price based on user role and approval status:
  * - Approved dealer -> DealerPricing or product.dealerPrice (fallback to standardPrice)
- * - Customer / Pending Dealer / Rejected Dealer -> product.standardPrice
- * - Dealer pricing is NEVER exposed to non-approved users.
+ * - Selected customer -> product.dealerPrice (fallback to standardPrice)
+ * - Other customers / Pending Dealer / Rejected Dealer -> product.standardPrice
+ * Customer discounts apply to the selected customer base price.
  */
 export const calculateApplicablePrices = async (userId, products) => {
   const prices = new Map();
   const fallbackPrice = (product) => product.standardPrice || 0;
   if (!products.length) return prices;
 
-  const user = await User.findById(userId).select('role +customerDiscountPercent').lean();
+  const user = await User.findById(userId).select('role showDealerPrices +customerDiscountPercent').lean();
   let dealerProfile = null;
   if (user?.role === 'dealer') {
     dealerProfile = await DealerProfile.findOne({ userId }).select('_id status organisationType +dealerDiscountPercent').lean();
@@ -134,8 +135,9 @@ export const calculateApplicablePrices = async (userId, products) => {
 
   prices.customerDiscountPercent = user?.role === 'customer' ? user.customerDiscountPercent || 0 : 0;
   prices.approvedDealer = dealerProfile?.status === 'approved';
+  prices.customerDealerPrices = user?.role === 'customer' && user.showDealerPrices === true;
   if (dealerProfile?.status !== 'approved') {
-    for (const product of products) prices.set(productLineKey(product._id, product._variantId), applyDealerDiscount(fallbackPrice(product), prices.customerDiscountPercent));
+    for (const product of products) prices.set(productLineKey(product._id, product._variantId), applyDealerDiscount(prices.customerDealerPrices && product.dealerPrice > 0 ? product.dealerPrice : fallbackPrice(product), prices.customerDiscountPercent));
     return prices;
   }
 
@@ -246,7 +248,7 @@ const formatPopulatedCart = async (cart, userId) => {
   if (!currentPrices.approvedDealer) for (const item of items) {
     item.productId.applicablePrice = currentPrices.get(productLineKey(item.productId, item.variantId));
     delete item.productId.dealerPrice;
-    if (Array.isArray(item.productId.variants)) item.productId.variants = item.productId.variants.map(({ dealerPrice: _private, ...option }) => ({ ...option, applicablePrice: applyDealerDiscount(option.standardPrice, currentPrices.customerDiscountPercent) }));
+    if (Array.isArray(item.productId.variants)) item.productId.variants = item.productId.variants.map(({ dealerPrice: _private, ...option }) => ({ ...option, applicablePrice: applyDealerDiscount(currentPrices.customerDealerPrices && _private > 0 ? _private : option.standardPrice, currentPrices.customerDiscountPercent) }));
   }
   const itemCount = items.length;
   const totalQuantity = items.reduce((sum, item) => sum + (item.quantity || 0), 0);

@@ -242,6 +242,8 @@ export const getPublicProducts = async (query = {}, user = null, options = {}) =
     user?.role === 'dealer' ? DealerProfile.findOne({ userId: user._id, status: 'approved' }).select('+dealerDiscountPercent').lean() : null,
     user?.role === 'customer' && user._id ? User.findById(user._id).select('+customerDiscountPercent').lean() : null,
   ]);
+  const customerDealerPrices = customerPricing?.role === 'customer' && customerPricing.showDealerPrices === true;
+  const usesDealerPrices = Boolean(approvedDealer || customerDealerPrices);
   const allowedIds = categories.map(category => category._id);
   const levels = categoryLevels(categories);
   let requestedCategoryRecord = null;
@@ -323,11 +325,11 @@ export const getPublicProducts = async (query = {}, user = null, options = {}) =
   }
   const ordinaryPrice = approvedDealer
     ? { $ifNull: [{ $arrayElemAt: ['$_pricing.price', 0] }, { $cond: [{ $gt: ['$dealerPrice', 0] }, '$dealerPrice', '$standardPrice'] }] }
-    : '$standardPrice';
+    : customerDealerPrices ? { $cond: [{ $gt: ['$dealerPrice', 0] }, '$dealerPrice', '$standardPrice'] } : '$standardPrice';
   pricingStages.push({ $set: { applicablePrice: dealerDiscountExpression(installerPriceExpression({ $cond: [
     { $gt: [{ $size: { $ifNull: ['$variants', []] } }, 0] },
     { $ifNull: [{ $min: { $map: { input: { $filter: { input: '$variants', as: 'option', cond: { $ne: ['$$option.isActive', false] } } }, as: 'option',
-      in: approvedDealer ? { $cond: [{ $gt: ['$$option.dealerPrice', 0] }, '$$option.dealerPrice', '$$option.standardPrice'] } : '$$option.standardPrice' } } }, 0] }, ordinaryPrice,
+      in: usesDealerPrices ? { $cond: [{ $gt: ['$$option.dealerPrice', 0] }, '$$option.dealerPrice', '$$option.standardPrice'] } : '$$option.standardPrice' } } }, 0] }, ordinaryPrice,
   ] }, installerPercent), discountPercent) } });
 
   if (query.inStock === 'true' || query.inStock === true) selections.push({ dimension: 'availability', condition: { stockLevel: { $gt: 0 } } });
@@ -458,7 +460,7 @@ export const getPublicProducts = async (query = {}, user = null, options = {}) =
   const products = result.products.map((product) => {
     if (hasVariants(product)) {
       product.variants = activeVariants(product).map(option => {
-        const row = { ...option, applicablePrice: applyDealerDiscount(applyInstallerPriceIncrease(approvedDealer && option.dealerPrice > 0 ? option.dealerPrice : option.standardPrice, installerPercent), discountPercent) };
+        const row = { ...option, applicablePrice: applyDealerDiscount(applyInstallerPriceIncrease(usesDealerPrices && option.dealerPrice > 0 ? option.dealerPrice : option.standardPrice, installerPercent), discountPercent) };
         if (approvedDealer) row.dealerPrice = row.applicablePrice;
         else delete row.dealerPrice;
         return row;

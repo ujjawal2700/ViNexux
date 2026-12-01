@@ -1,6 +1,7 @@
 import { mountAccountCrud } from '../services/adminAccount.service.js';
 import { Router } from 'express';
 import {
+  updateCustomerPricingController,
   getCustomers,
   getCustomer,
   updateCustomerStatusController,
@@ -8,6 +9,7 @@ import {
 import { validate } from '../middlewares/validate.js';
 import { authenticate, authorize } from '../middlewares/auth.middleware.js';
 import {
+  updateCustomerPricingSchema,
   getCustomerByIdSchema,
   updateCustomerStatusSchema,
   getCustomersQuerySchema,
@@ -21,6 +23,7 @@ mountAccountCrud(router, 'customer');
 
 router.get('/', validate(getCustomersQuerySchema), getCustomers);
 router.get('/:id', validate(getCustomerByIdSchema), getCustomer);
+router.put('/:id/pricing', validate(updateCustomerPricingSchema), updateCustomerPricingController);
 router.put('/:id/status', validate(updateCustomerStatusSchema), updateCustomerStatusController);
 
 export default router;

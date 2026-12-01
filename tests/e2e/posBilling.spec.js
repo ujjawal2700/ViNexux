@@ -8,14 +8,14 @@ import { posInvoiceFixture } from '../helpers/posFixture.js';
 const configure = async page => {
   await mockApi(page); await seedBrowserSession(page, 'admin');
   let saved = null, holds = [], saleRequests = 0, otpRequests = 0;
-  const customers = new Map();
+  const customers = new Map(), dealerCustomers = new Set();
   await page.route('**/api/admin/pos/**', async route => {
     const request = route.request(), path = new URL(request.url()).pathname;
     const response = data => route.fulfill({ json: { success: true, data } });
     if (path.endsWith('/customer')) {
-      if (request.method() === 'PUT') { const customer = request.postDataJSON(); customers.set(customer.phone, customer); return response({ customer, customerId: '507f1f77bcf86cd799439025', found: true, needsVerification: false }); }
+      if (request.method() === 'PUT') { const customer = request.postDataJSON(); customers.set(customer.phone, customer); return response({ customer, customerId: '507f1f77bcf86cd799439025', pricing: { showDealerPrices: dealerCustomers.has(customer.phone) }, found: true, needsVerification: false }); }
       const phone = new URL(request.url()).searchParams.get('phone'), customer = customers.get(phone);
-      return response({ found: !!customer, customer: customer || null, needsVerification: !customer });
+      return response({ found: !!customer, customer: customer || null, pricing: { showDealerPrices: dealerCustomers.has(phone) }, needsVerification: !customer });
     }
     if (path.endsWith('/customer/otp')) { otpRequests++; return response({ mockOtp: '123456', resendAvailableInSeconds: 0 }); }
     if (path.endsWith('/customer/verify')) return response({ verified: true });
@@ -43,7 +43,7 @@ const configure = async page => {
     return response(saved);
   });
   await page.goto('/admin/pos');
-  return { sale: () => saved, saleRequests: () => saleRequests, customers: () => customers, otpRequests: () => otpRequests, holds: () => holds };
+  return { sale: () => saved, saleRequests: () => saleRequests, customers: () => customers, dealerCustomers, otpRequests: () => otpRequests, holds: () => holds };
 };
 
 test('POS completes a counter sale with customer details, serials, invoice and Excel export', async ({ page }) => {
@@ -288,4 +288,74 @@ test('POS charge and total-discount inputs allow deleting zero and typing decima
     await discount.blur();
     await expect(discount).toHaveValue('0');
   }
+});
+
+
+test('selected customers get dealer rates for existing and new POS lines while bills remain B2C', async ({ page }) => {
+  const state = await configure(page);
+  const customer = { name: 'Special Customer', phone: '9876543210', whatsappNumber: '9876543210', address: 'Main Road', city: 'Kota', state: 'Rajasthan', stateCode: '08', pincode: '324001', email: '', gstin: '' };
+  state.customers().set(customer.phone, customer);
+  state.dealerCustomers.add(customer.phone);
+  const product = page.getByRole('button', { name: /TRUEVIEW 3MP 4G Camera CAM-001/ });
+  await product.click();
+  await expect(page.getByLabel('Unit price (₹)', { exact: true })).toHaveValue('3550');
+  await page.getByRole('button', { name: /Add customer details/ }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Phone *', { exact: true }).fill(customer.phone);
+  await expect(dialog.getByText('Dealer prices enabled for this customer. Billing remains B2C.')).toBeVisible();
+  await expect(dialog.getByLabel('Customer name *', { exact: true })).toHaveValue(customer.name);
+  await dialog.getByRole('button', { name: 'Save details' }).click();
+  await expect(page.getByLabel('Unit price (₹)', { exact: true })).toHaveValue('3000');
+  await expect(page.getByLabel('Bill type', { exact: true })).toHaveValue('b2c');
+  await page.getByRole('button', { name: /Remove TRUEVIEW/ }).click();
+  await product.click();
+  await expect(page.getByLabel('Unit price (₹)', { exact: true })).toHaveValue('3000');
+  await page.getByRole('button', { name: /Proceed to payment/ }).click();
+  await dialog.getByRole('button', { name: /Complete sale & generate Tax Invoice/ }).click();
+  await expect.poll(() => state.sale()?.billType).toBe('b2c');
+  expect(state.sale().items[0].unitPrice).toBe(3000);
+  expect(state.sale().invoiceNumber).toBe('VI/26-27/000001');
+});
+
+test('POS refreshes revoked dealer-price access and restores retail rates without changing B2C', async ({ page }) => {
+  const state = await configure(page);
+  const customer = { name: 'Special Customer', phone: '9876543210', whatsappNumber: '9876543210', address: 'Main Road', city: 'Kota', state: 'Rajasthan', stateCode: '08', pincode: '324001', email: '', gstin: '' };
+  state.customers().set(customer.phone, customer); state.dealerCustomers.add(customer.phone);
+  await page.getByRole('button', { name: /TRUEVIEW 3MP 4G Camera CAM-001/ }).click();
+  await page.getByRole('button', { name: /Add customer details/ }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Phone *', { exact: true }).fill(customer.phone);
+  await expect(dialog.getByText('Dealer prices enabled for this customer. Billing remains B2C.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Save details' }).click();
+  await expect(page.getByLabel('Unit price (₹)', { exact: true })).toHaveValue('3000');
+  state.dealerCustomers.delete(customer.phone);
+  await page.getByRole('button', { name: /Special Customer 9876543210/ }).click();
+  await expect(dialog.getByText('Dealer prices enabled for this customer. Billing remains B2C.')).not.toBeVisible();
+  await dialog.getByRole('button', { name: 'Save details' }).click();
+  await expect(page.getByLabel('Unit price (₹)', { exact: true })).toHaveValue('3550');
+  await expect(page.getByLabel('Bill type', { exact: true })).toHaveValue('b2c');
+});
+
+test('saving a known customer keeps checkout ready when a later lookup would be slow', async ({ page }) => {
+  await configure(page);
+  const customer = { name: 'Ready Customer', phone: '9876543210', whatsappNumber: '9876543210', address: 'Main Road', city: 'Kota', state: 'Rajasthan', stateCode: '08', pincode: '324001', email: '', gstin: '' };
+  let lookups = 0;
+  await page.route('**/api/admin/pos/customer?**', async route => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    lookups++;
+    if (lookups > 1) return; // Keep a redundant lookup pending to exercise checkout readiness.
+    return route.fulfill({ json: { success: true, data: { found: true, customer, pricing: { showDealerPrices: true }, needsVerification: false } } });
+  });
+  await page.getByRole('button', { name: /TRUEVIEW 3MP 4G Camera CAM-001/ }).click();
+  await page.getByRole('button', { name: /Add customer details/ }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Phone *', { exact: true }).fill(customer.phone);
+  await expect(dialog.getByLabel('Customer name *', { exact: true })).toHaveValue(customer.name);
+  await page.clock.install();
+  await dialog.getByRole('button', { name: 'Save details' }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.clock.runFor(500);
+  await page.getByRole('button', { name: /Proceed to payment/ }).click();
+  await expect(dialog.getByLabel('Amount received now', { exact: true })).toBeVisible();
+  expect(lookups).toBe(1);
 });

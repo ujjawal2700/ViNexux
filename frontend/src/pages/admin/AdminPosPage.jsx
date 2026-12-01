@@ -1,3 +1,4 @@
+import { posProductPrice } from '../../../../shared/customerPricing.js';
 import PosBillAdjustments, { DiscountVisibility } from '../../components/admin/PosBillAdjustments';
 import DealerInvoiceNumberDialog from '../../components/admin/DealerInvoiceNumberDialog';
 import useConfirm from '../../hooks/useConfirm';
@@ -141,7 +142,7 @@ export default function AdminPosPage() {
       }
       const apply = () => {
         importedOrder.current = orderId;
-        setDraft(data.draft); setRequestId(crypto.randomUUID()); setHeldId(null); setTab('checkout');
+        setDraft({ ...data.draft, sourceEnquiryId: data.draft.sourceEnquiryId || data.orderId || orderId, pricing: { ...data.draft.pricing, phone: normalizedPhone(data.draft.customer.phone) } }); setRequestId(crypto.randomUUID()); setHeldId(null); setTab('checkout');
         setCustomerCheck({ status: data.customerKnown ? 'existing' : 'new', phone: normalizedPhone(data.draft.customer.phone) });
         resolvedCustomerPhone.current = normalizedPhone(data.draft.customer.phone);
         setNotice({ type: 'success', message: `${data.orderNumber} loaded. Review customer details, prices and stock before completing the bill.` });
@@ -215,10 +216,11 @@ export default function AdminPosPage() {
     return () => { active = false; clearTimeout(timer); };
   }, [tab, filters, registerVersion]);
   useEffect(() => {
-    if (!customerOpen && !(tenderOpen && paymentCorrection === 'customer')) return;
     const phone = customerPhone;
-    // Reopening corrections must preserve the verified customer's local edits.
-    if (customerCheck.phone === phone && ['existing', 'verified'].includes(customerCheck.status)) return;
+    // Saving details already returns current pricing and verification. Closing
+    // the form or opening payment must not reset that customer to "checking".
+    if (!customerOpen && resolvedCustomerPhone.current === phone) return;
+    // Refresh saved price access even when this is a recovered or held bill.
     let active = true;
     const timer = setTimeout(async () => {
       setOtpSent(false); setOtpCode(''); setMockOtp('');
@@ -227,7 +229,8 @@ export default function AdminPosPage() {
       try {
         const result = await posService.lookupCustomer(phone, draft.billType || 'b2c');
         if (!active) return;
-        if (result.found) setDraft(prev => ({ ...prev, customer: result.customer }));
+        const loadCustomer = result.found && resolvedCustomerPhone.current !== phone;
+        setDraft(prev => normalizedPhone(prev.customer.phone) !== phone ? prev : ({ ...prev, pricing: { ...result.pricing, phone }, customer: loadCustomer ? result.customer : prev.customer }));
         setOtpSent(!!result.otpPending); setOtpCooldown(result.resendAvailableInSeconds || 0);
         resolvedCustomerPhone.current = phone;
         setCustomerCheck({ status: result.found ? 'existing' : result.verified ? 'verified' : 'new', phone });
@@ -271,7 +274,7 @@ export default function AdminPosPage() {
       }
       throw error;
     }
-    patch({ customer: result.customer });
+    patch({ customer: result.customer, pricing: { ...result.pricing, phone: customerPhone } });
     resolvedCustomerPhone.current = customerPhone;
     setCustomerCheck({ status: 'existing', phone: customerPhone });
     setCustomerOpen(false); setPaymentCorrection(null); setFieldErrors({}); setNotice({ type: 'success', message: 'Customer details saved to the customer list.' });
@@ -280,7 +283,7 @@ export default function AdminPosPage() {
     setNotice(null);
     const result = await posService.sendCustomerOtp(customerPhone, draft.billType || 'b2c');
     if (result.existing) {
-      patch({ customer: result.customer }); setCustomerCheck({ status: 'existing', phone: customerPhone }); return;
+      patch({ customer: result.customer, pricing: { ...result.pricing, phone: customerPhone } }); setCustomerCheck({ status: 'existing', phone: customerPhone }); return;
     }
     setOtpSent(true); setOtpCooldown(result.resendAvailableInSeconds || 0); setMockOtp(result.mockOtp || '');
   });
@@ -292,6 +295,7 @@ export default function AdminPosPage() {
   const customerVerification = <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
     {customerCheck.status === 'checking' && <p role="status" className="text-slate-500">Checking the customer list…</p>}
     {customerCheck.status === 'idle' && <p className="text-slate-500">Enter a mobile number to load saved customer details automatically.</p>}
+    {draft.billType !== 'b2b' && draft.pricing?.phone === customerPhone && draft.pricing?.showDealerPrices && <p className="font-semibold text-primary">Dealer prices enabled for this customer. Billing remains B2C.</p>}
     {customerCheck.status === 'existing' && <p role="status" className="text-emerald-700">Existing customer. Saved details loaded; no OTP required. Complete any missing fields.</p>}
     {customerCheck.status === 'verified' && <p role="status" className="text-emerald-700">Phone verified. Save details to add this customer to the customer list.</p>}
     {customerCheck.status === 'new' && <><p className="text-slate-600">New customer. Verify this phone number before saving.</p>
@@ -306,8 +310,44 @@ export default function AdminPosPage() {
     setDraft(prev => ({ ...prev, items: prev.items.map(item => productLineKey(item.productId, item.variantId) === id ? { ...item, ...values } : item) }));
   };
   const billType = draft.billType || 'b2c';
-  const productPrice = product => billType === 'b2b' ? (product.dealerPrice ?? product.standardPrice) : product.standardPrice;
+  const pricing = draft.pricing?.phone === customerPhone ? draft.pricing : {};
+  const productPrice = product => posProductPrice(product, billType, pricing);
+  // Reprice existing lines when the selected customer's rate changes. Manual
+  // POS rate edits remain possible after the customer has been selected.
+  const dealerCustomer = pricing.showDealerPrices === true;
+  const customerDiscount = pricing.customerDiscountPercent || 0;
+  const previousRateContext = useRef({ customerPhone, billType, dealerCustomer, customerDiscount });
+  useEffect(() => {
+    const previous = previousRateContext.current;
+    previousRateContext.current = { customerPhone, billType, dealerCustomer, customerDiscount };
+    if (previous.customerPhone === customerPhone && previous.billType === billType && previous.dealerCustomer === dealerCustomer && previous.customerDiscount === customerDiscount) return;
+    let active = true;
+    const current = currentDraft.current;
+    // Order handoffs retain their quoted prices; only added products use the
+    // current rate. Importing an order must never rewrite its saved quote.
+    if (current.sourceEnquiryId && resolvedCustomerPhone.current === customerPhone) return;
+    const reprice = async () => {
+      const rates = await Promise.all(current.items.map(async item => {
+        let product = item;
+        if (product.standardPrice == null || product.dealerPrice == null) {
+          product = (await posService.products(item.sku || item.productName || '')).find(row => productLineKey(row._id, row.variantId) === productLineKey(item.productId, item.variantId));
+        }
+        if (!product) throw new Error(`Cannot reprice ${item.productName}. Refresh the catalogue and try again.`);
+        return { key: productLineKey(item.productId, item.variantId), standardPrice: product.standardPrice, dealerPrice: product.dealerPrice,
+          unitPrice: posProductPrice(product, billType, { showDealerPrices: dealerCustomer, customerDiscountPercent: customerDiscount }) };
+      }));
+      if (active) setDraft(previous => ({ ...previous, items: previous.items.map(item => {
+        const rate = rates.find(row => row.key === productLineKey(item.productId, item.variantId));
+        if (!rate) return item;
+        const { key: _key, ...values } = rate;
+        return { ...item, ...values };
+      }) }));
+    };
+    reprice().catch(error => { if (active) notifyError(error); });
+    return () => { active = false; };
+  }, [customerPhone, billType, dealerCustomer, customerDiscount]);
   const changeBillType = nextType => run(async () => {
+    const customerRate = pricing;
     const items = await Promise.all(draft.items.map(async item => {
       let pricing = item;
       if (pricing.standardPrice == null || pricing.dealerPrice == null) {
@@ -317,7 +357,7 @@ export default function AdminPosPage() {
       if (!pricing) throw new Error(`Cannot reprice ${item.productName}. Refresh the catalogue and try again.`);
       const standardPrice = pricing.standardPrice;
       const dealerPrice = pricing.dealerPrice ?? standardPrice;
-      return { ...item, standardPrice, dealerPrice, unitPrice: nextType === 'b2b' ? dealerPrice : standardPrice };
+      return { ...item, standardPrice, dealerPrice, unitPrice: posProductPrice({ standardPrice, dealerPrice }, nextType, customerRate) };
     }));
     setCustomerCheck({ status: 'idle', phone: '' });
     resolvedCustomerPhone.current = '';
@@ -337,7 +377,7 @@ export default function AdminPosPage() {
         gstRate: Number.isFinite(Number.parseFloat(spec(/^gst(?:\s*rate)?$/i))) ? Number.parseFloat(spec(/^gst(?:\s*rate)?$/i)) : 18, hsn: getProductHsnCode(product), unit: 'NOS', serialNumbers: [] }] });
     }
   };
-  const salePayload = (payment = payments[0]) => ({ ...draft, requestId,
+  const salePayload = (payment = payments[0]) => ({ ...Object.fromEntries(Object.entries(draft).filter(([key]) => key !== 'pricing')), requestId,
     items: draft.items.map(({ stockQuantity: _stock, productName: _name, sku: _sku, modelNumber: _model, serialInput: _serial, standardPrice: _standard, dealerPrice: _dealer, ...item }) => item),
     payments: [{ ...payment, amount: payment?.amount === undefined ? bill.total : Number(payment.amount) }],
   });
@@ -470,7 +510,7 @@ export default function AdminPosPage() {
       </section>
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4"><div><h2 className="text-sm font-semibold">{draft.documentType === 'delivery-note' ? 'Delivery Note' : posBillLabel(draft)} <span className="ml-2 font-normal text-slate-400">{draft.items.length} items</span></h2><p className="mt-1 text-[11px] text-slate-400">{heldId ? 'Resumed held bill' : `${billType.toUpperCase()} counter sale`} · Invoice number assigned on completion</p></div><div className="flex gap-2"><button className={buttonClass} disabled={busy} onClick={() => setHeldOpen(true)}><Pause size={14} />Held ({held.length})</button><button className={buttonClass} disabled={busy || !draft.items.length} onClick={holdBill}>Hold bill</button><button aria-label="Clear bill" title="Clear bill" className={buttonClass} disabled={busy || !draft.items.length} onClick={() => setConfirm({ type: 'clear' })}><Trash2 size={14} /></button></div></div>
-        <div className="border-b border-slate-200 px-5 py-3"><label className="flex flex-wrap items-center gap-3 text-xs font-semibold">Bill type<select aria-label="Bill type" value={billType} disabled={busy} onChange={e => changeBillType(e.target.value)} className={fieldClass + ' !w-auto'}><option value="b2c">B2C · Retail / standard price</option><option value="b2b">B2B · Dealer price</option></select></label><p className="mt-2 text-[11px] text-slate-500">Changing bill type resets all item unit prices to the selected catalogue pricing.</p></div>
+        <div className="border-b border-slate-200 px-5 py-3"><label className="flex flex-wrap items-center gap-3 text-xs font-semibold">Bill type<select aria-label="Bill type" value={billType} disabled={busy} onChange={e => changeBillType(e.target.value)} className={fieldClass + ' !w-auto'}><option value="b2c">B2C · Customer billing</option><option value="b2b">B2B · Dealer price</option></select></label><p className="mt-2 text-[11px] text-slate-500">Changing bill type resets all item unit prices to the selected catalogue pricing.</p></div>
         <div className="space-y-3 border-b border-slate-200 px-5 py-4"><div className="flex flex-wrap gap-4"><label className="space-y-1 text-xs font-semibold">Document<select aria-label="Document type" className={fieldClass} value={draft.documentType || 'invoice'} disabled={busy} onChange={event => patch({ documentType: event.target.value, ...(event.target.value === 'delivery-note' && !draft.deliveryNoteDate ? { deliveryNoteDate: new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10) } : {}) })}><option value="invoice">{posBillLabel(draft)}</option><option value="delivery-note">Delivery note / dispatch</option></select></label><Field label="Payment due date (optional)" type="date" value={draft.dueDate || ''} onChange={value => { const next = { ...draft }; if (value) next.dueDate = value; else delete next.dueDate; setDraft(next); }} disabled={busy} /></div>
           {draft.documentType === 'delivery-note' && <><p className="text-xs text-slate-500">Record products given to the customer or dealer. Track receipts, partial returns and credit dues, then convert the entire remaining quantity into a {posBillLabel(draft)}.</p><Field label="Delivery note date" type="date" value={draft.deliveryNoteDate || draft.dispatchDetails?.date || ''} onChange={value => patch({ deliveryNoteDate: value })} disabled={busy} /></>}
 

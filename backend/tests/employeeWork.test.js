@@ -16,7 +16,9 @@ import { config } from '../src/config/env.js';
 const dbName = `vinexus_employee_work_test_${Date.now()}`;
 let connected = false;
 try {
-  await mongoose.connect('mongodb://127.0.0.1:27019/?replicaSet=vinexusAccessTest', { dbName }); connected = true;
+  // This test advances Date by several days. Keep driver heartbeats outside
+  // the test window so MongoDB monitoring does not observe the fake clock.
+  await mongoose.connect('mongodb://127.0.0.1:27019/?replicaSet=vinexusAccessTest', { dbName, heartbeatFrequencyMS: 120000 }); connected = true;
   await Promise.all(Object.values(mongoose.models).map(model => model.init()));
   mock.timers.enable({ apis: ['Date'], now: new Date('2026-11-30T07:59:00+05:30') });
   const clock = time => mock.timers.setTime(new Date(time).getTime());

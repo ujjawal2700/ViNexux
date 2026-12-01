@@ -1,3 +1,4 @@
+import { customerPricing } from '../../../shared/customerPricing.js';
 import mongoose from 'mongoose';
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { DealerProfile } from '../models/DealerProfile.js';
@@ -33,7 +34,7 @@ export const customerBillingDetails = user => {
 
 export const posCustomerService = {
   async findKnown(phone, session = null, billType = 'b2c') {
-    const user = await User.findOne({ phone: { $in: aliases(phone) } }).session(session);
+    const user = await User.findOne({ phone: { $in: aliases(phone) } }).select('+customerDiscountPercent').session(session);
     checkUser(user, billType);
     if (user?.role === 'dealer') {
       const dealer = await DealerProfile.findOne({ userId: user._id }).session(session).lean();
@@ -56,7 +57,7 @@ export const posCustomerService = {
   async lookup(raw, adminId, billType = 'b2c') {
     const phone = phoneNumber(raw);
     const known = await this.findKnown(phone, null, billType);
-    if (known) return { found: true, customerId: known.user?._id || null, customer: known.customer, needsVerification: false };
+    if (known) return { found: true, customerId: known.user?._id || null, customer: known.customer, pricing: customerPricing(known.user), needsVerification: false };
     const proof = await PosCustomerOtp.findById(key(phone, adminId)).lean();
     const verified = !!proof?.verifiedAt && proof.expiresAt > new Date();
     return { found: false, customer: null, needsVerification: !verified, verified,
@@ -66,7 +67,7 @@ export const posCustomerService = {
   async sendOtp(raw, adminId, billType = 'b2c') {
     const phone = phoneNumber(raw);
     const known = await this.findKnown(phone, null, billType);
-    if (known) return { existing: true, customer: known.customer, needsVerification: false };
+    if (known) return { existing: true, customer: known.customer, pricing: customerPricing(known.user), needsVerification: false };
     const id = key(phone, adminId), now = new Date();
     const cutoff = new Date(now.getTime() - config.otpResendCooldownSeconds * 1000);
     const otp = config.mockOtpEnabled ? config.mockOtpCode : String(randomInt(100000, 1000000));
@@ -132,6 +133,6 @@ export const posCustomerService = {
     let result;
     try { await session.withTransaction(async () => { result = await this.persist(input, adminId, session, billType); }); }
     finally { await session.endSession(); }
-    return { customerId: result.user._id, customer: result.customer, needsVerification: false, found: true };
+    return { customerId: result.user._id, customer: result.customer, pricing: customerPricing(result.user), needsVerification: false, found: true };
   },
 };

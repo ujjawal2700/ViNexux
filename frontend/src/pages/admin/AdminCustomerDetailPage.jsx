@@ -1,4 +1,5 @@
 import AccountManagementActions from '../../components/admin/AccountManagementActions';
+import apiClient from '../../api/axios';
 import AccountBalancePanel from '../../components/admin/AccountBalancePanel';
 import useAuth from '../../hooks/useAuth';
 import { isSuperAdmin } from '../../../../shared/adminAccess.js';
@@ -93,6 +94,20 @@ const AdminCustomerDetailPage = () => {
     fetchCustomerEnquiries();
   }, [customer]);
 
+  const [pricingSaving, setPricingSaving] = useState(false);
+  const toggleDealerPrices = async () => {
+    const showDealerPrices = !customer.showDealerPrices;
+    setPricingSaving(true);
+    setCustomer(previous => ({ ...previous, showDealerPrices }));
+    try {
+      await apiClient.put(`/admin/customers/${id}/pricing`, { showDealerPrices });
+      setToast({ message: 'Customer pricing updated', type: 'success' });
+    } catch (err) {
+      setCustomer(previous => ({ ...previous, showDealerPrices: !showDealerPrices }));
+      setToast({ message: err.response?.data?.message || 'Could not update customer pricing', type: 'error' });
+    } finally { setPricingSaving(false); }
+  };
+
   const handleStatusConfirm = async () => {
     setStatusLoading(true);
     try {
@@ -140,6 +155,12 @@ const AdminCustomerDetailPage = () => {
       {isSuperAdmin(adminUser) && <><section className="rounded-xl border border-border bg-card p-4 text-sm"><strong>Customer discount: {customer.customerDiscountPercent || 0}%</strong><p className="mt-1 text-xs text-muted-foreground">Use Edit to change the discount on this customer’s storefront prices and orders.</p></section><AccountBalancePanel userId={customer._id} /></>}
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
 
+      <section className="rounded-xl border border-border bg-card p-4">
+        <label className="flex items-center justify-between gap-4 text-sm font-semibold">Show dealer prices
+          <input type="checkbox" role="switch" aria-label="Show dealer prices" checked={customer.showDealerPrices === true} disabled={pricingSaving} onChange={toggleDealerPrices} className="h-5 w-5 accent-primary" />
+        </label>
+        <p className="mt-2 text-xs text-muted-foreground">When enabled, this customer receives dealer prices in the portal and POS. Their account and bills remain B2C. Existing orders and invoices keep their saved prices.</p>
+      </section>
       {/* Header & Actions */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-border">
         <div>

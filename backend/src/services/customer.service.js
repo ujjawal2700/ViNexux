@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { User } from '../models/User.js';
-import { Session } from '../models/Session.js';
+
 import { AppError } from '../utils/AppError.js';
 import { HTTP_STATUS } from '../constants/httpStatusCodes.js';
 import { ERROR_CODES } from '../constants/errorCodes.js';
@@ -106,4 +106,15 @@ export const updateCustomerStatus = async (customerId, updateData = {}) => {
   await user.save();
 
   return await User.findById(user._id).select('-passwordHash -currentSessionId').lean();
+};
+
+// Price access is independent of account role and invoice classification.
+export const updateCustomerPricing = async (customerId, showDealerPrices) => {
+  const customer = await User.findOneAndUpdate(
+    { _id: customerId, role: 'customer' },
+    { $set: { showDealerPrices } },
+    { new: true, runValidators: true }
+  ).select('-passwordHash -currentSessionId').lean();
+  if (!customer) throw new AppError('Customer not found', HTTP_STATUS.NOT_FOUND, ERROR_CODES.NOT_FOUND);
+  return customer;
 };

@@ -1,3 +1,4 @@
+import { posProductPrice } from '../../../shared/customerPricing.js';
 import { getProductHsnCode } from '../../../shared/productHsn.js';
 import { Enquiry } from '../models/Enquiry.js';
 import { PosSale } from '../models/PosSale.js';
@@ -47,12 +48,12 @@ export async function prepareEnquiryBill(id, adminId) {
     }
     lines.set(key, { productId: String(original._id), variantId: item.variantId ? String(item.variantId) : null, variantName: product.variant || item.variantName || '',
       productName: product.name, sku: product.sku, modelNumber: product.modelNumber || '', quantity: item.quantity,
-      unitPrice: Number.isFinite(item.priceShown) ? item.priceShown : (billType === 'b2b' ? product.dealerPrice ?? product.standardPrice : product.standardPrice),
+      unitPrice: Number.isFinite(item.priceShown) ? item.priceShown : posProductPrice(product, billType, lookup.pricing),
       standardPrice: product.standardPrice, dealerPrice: product.dealerPrice ?? product.standardPrice, stockQuantity: product.stockQuantity,
       discountPercent: 0, gstRate: 18, hsn: getProductHsnCode(product), unit: 'NOS', serialNumbers: [], serialInput: '' });
   }
   if (!lines.size && order.deliveryNoteIds?.length) return { orderId: String(order._id), orderNumber: order.enquiryNumber, deliveryNoteId: String(order.deliveryNoteIds[0]) };
   return { orderId: String(order._id), orderNumber: order.enquiryNumber,
-    draft: { ...(order.deliveryNoteIds?.length ? { documentType: 'delivery-note' } : {}), sourceEnquiryId: String(order._id), billType, customer, items: [...lines.values()], delivery: {}, taxMode: 'inclusive', roundOff: true, notes: `${order.source === 'whatsapp' ? 'WhatsApp order' : 'Enquiry'} ${order.enquiryNumber}` },
+    draft: { ...(order.deliveryNoteIds?.length ? { documentType: 'delivery-note' } : {}), sourceEnquiryId: String(order._id), billType, customer, pricing: lookup.pricing, items: [...lines.values()], delivery: {}, taxMode: 'inclusive', roundOff: true, notes: `${order.source === 'whatsapp' ? 'WhatsApp order' : 'Enquiry'} ${order.enquiryNumber}` },
     customerKnown: lookup.found || lookup.verified || false };
 }

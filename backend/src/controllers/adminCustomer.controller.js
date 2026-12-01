@@ -3,6 +3,7 @@ import {
   listCustomers,
   getCustomerById,
   updateCustomerStatus,
+  updateCustomerPricing,
 } from '../services/customer.service.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -39,4 +40,9 @@ export const updateCustomerStatusController = asyncHandler(async (req, res) => {
     { customer },
     HTTP_STATUS.OK
   );
+});
+
+export const updateCustomerPricingController = asyncHandler(async (req, res) => {
+  const customer = await updateCustomerPricing(req.params.id, req.body.showDealerPrices);
+  return ApiResponse.success(res, 'Customer pricing updated successfully', { customer }, HTTP_STATUS.OK);
 });

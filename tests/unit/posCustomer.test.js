@@ -10,7 +10,7 @@ import { getOtpProvider } from '../../backend/src/integrations/otp/index.js';
 import { posInput, posAdminId } from '../helpers/posFixture.js';
 
 let users, proofs, previousSale, settings;
-const query = lookup => ({ session() { return this; }, sort() { return this; }, lean: async () => lookup(),
+const query = lookup => ({ select() { return this; }, session() { return this; }, sort() { return this; }, lean: async () => lookup(),
   then(resolve, reject) { return Promise.resolve(lookup()).then(resolve, reject); } });
 beforeEach(() => {
   users = new Map(); proofs = new Map(); previousSale = null;
@@ -156,4 +156,16 @@ test('B2B still rejects admin and blocked dealer numbers', async () => {
     users.set(String(user._id), JSON.parse(JSON.stringify(user)));
     await expect(posCustomerService.lookup(user.phone, posAdminId, 'b2b')).rejects.toMatchObject({ statusCode: role === 'admin' ? 409 : 403 });
   }
+});
+
+test('POS lookup and saves expose current dealer-price access without converting the customer', async () => {
+  const customer = new User({ fullName: 'Special Customer', email: 'special@example.test', phone: '9876543210', role: 'customer', accountStatus: 'active', showDealerPrices: true, customerDiscountPercent: 5 });
+  users.set(String(customer._id), JSON.parse(JSON.stringify(customer)));
+  const found = await posCustomerService.lookup(customer.phone, posAdminId, 'b2c');
+  expect(found.pricing).toEqual({ showDealerPrices: true, customerDiscountPercent: 5 });
+  const saved = await posCustomerService.save(posInput().customer, posAdminId, 'b2c');
+  expect(saved.pricing.showDealerPrices).toBe(true);
+  expect(users.get(String(customer._id)).role).toBe('customer');
+  users.get(String(customer._id)).showDealerPrices = false;
+  expect((await posCustomerService.lookup(customer.phone, posAdminId, 'b2c')).pricing.showDealerPrices).toBe(false);
 });

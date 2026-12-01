@@ -54,3 +54,8 @@ export const getCustomersQuerySchema = {
     sortOrder: z.enum(['asc', 'desc']).optional().default('desc'),
   }),
 };
+
+export const updateCustomerPricingSchema = {
+  params: getCustomerByIdSchema.params,
+  body: z.object({ showDealerPrices: z.boolean() }).strict(),
+};
