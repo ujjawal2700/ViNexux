@@ -1,5 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// Some browser fixtures import backend validators and invoice services.
+process.env.OTP_REQUEST_MAX = '30';
+process.env.OTP_REQUEST_WINDOW_MINUTES = '10';
+
 const productionPreview = process.env.PLAYWRIGHT_PREVIEW === '1';
 const port = productionPreview ? 4174 : 4173;
 const baseURL = `http://127.0.0.1:${port}`;

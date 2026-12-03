@@ -1,6 +1,7 @@
 module.exports = {
   displayName: 'api',
   testEnvironment: 'node',
+  setupFiles: ['<rootDir>/helpers/environment.js'],
   testMatch: ['<rootDir>/api/**/*.test.js'],
   transform: {},
   setupFilesAfterEnv: ['<rootDir>/helpers/adminLocation.js'],

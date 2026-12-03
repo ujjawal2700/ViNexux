@@ -1,6 +1,7 @@
 module.exports = {
   displayName: 'unit',
   testEnvironment: 'node',
+  setupFiles: ['<rootDir>/helpers/environment.js'],
   maxWorkers: 2,
   testMatch: ['<rootDir>/unit/**/*.test.js'],
   transform: {},

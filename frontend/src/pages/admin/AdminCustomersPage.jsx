@@ -43,12 +43,13 @@ const AdminCustomersPage = () => {
 
   // Debounce search
   useEffect(() => {
+    if (search === debouncedSearch) return;
     const handler = setTimeout(() => {
       setDebouncedSearch(search);
       setPage(1);
     }, 350);
     return () => clearTimeout(handler);
-  }, [search]);
+  }, [search, debouncedSearch]);
 
   const fetchCustomers = async () => {
     const requestId = ++customerRequest.current;

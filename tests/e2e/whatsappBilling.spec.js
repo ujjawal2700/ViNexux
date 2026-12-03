@@ -6,6 +6,14 @@ for (const billType of ['b2c', 'b2b']) test(`WhatsApp Send to billing opens ${bi
   await mockApi(page); await seedBrowserSession(page, 'admin');
   const customer = { ...posInput().customer, name: 'WhatsApp buyer' };
   const draft = { ...posInput(), billType, customer, items: [{ ...posInput().items[0], productName: 'Ordered Camera', sku: 'CAM', stockQuantity: 8, quantity: 3, unitPrice: 123.45, standardPrice: 150, dealerPrice: 130, serialInput: '' }] };
+  let customerLookups = 0;
+  await page.route('**/api/admin/pos/customer?**', route => {
+    const query = new URL(route.request().url()).searchParams;
+    expect(query.get('phone')).toBe(customer.phone);
+    expect(query.get('billType')).toBe(billType);
+    customerLookups++;
+    return route.fulfill({ json: { success: true, data: { found: true, needsVerification: false, customer } } });
+  });
   let preparations = 0;
   await page.route('**/api/admin/enquiries**', route => {
     const path = new URL(route.request().url()).pathname;
@@ -33,6 +41,8 @@ for (const billType of ['b2c', 'b2b']) test(`WhatsApp Send to billing opens ${bi
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByLabel('Phone *', { exact: true })).toHaveValue(customer.phone);
   await expect(dialog.getByLabel('Full street address *')).toHaveValue(customer.address);
+  await expect.poll(() => customerLookups).toBeGreaterThan(0);
+  await expect(dialog.getByRole('status')).toContainText('Existing customer.');
   await expect(dialog.getByRole('button', { name: 'Send OTP', exact: true })).toHaveCount(0);
 });
 

@@ -29,8 +29,11 @@ async function prices(page, option) {
 }
 
 test('pricing access filters the whole directory, resets pagination and stays applied on later pages', async ({ page }) => {
+  await page.clock.install();
   const queries = await setup(page);
   await page.getByRole('button', { name: 'Next Page', exact: true }).click();
+  // The initial empty search must not reset a quick page change after debounce.
+  await page.clock.runFor(400);
   await expect(page.getByText('Pricing Customer 21', { exact: true })).toBeVisible();
   await prices(page, 'Dealer Prices Enabled');
   await expect(page.getByText('23 Registered Customers', { exact: true })).toBeVisible();
