@@ -1,3 +1,4 @@
+import { inverseHexColor } from './colorContrast.js';
 export const DEFAULT_THEME = {
   primary: '#800020', primaryHover: '#660019', background: '#f9fafb', surface: '#ffffff', text: '#1f2937', muted: '#6b7280', border: '#e5e7eb', footer: '#111111', footerText: '#ffffff', accent: '#f59e0b',
 };
@@ -101,6 +102,7 @@ export function themeVariables(config) {
   const colors = { ...DEFAULT_THEME, ...config?.colors };
   const variables = Object.fromEntries(Object.entries(colors).map(([key, value]) => [`--store-${key.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`, value]));
   if (config?.assets?.background?.url) variables['--store-background-image'] = `url(${JSON.stringify(themeAssetUrl(config.assets.background.url))})`;
+  variables['--store-footer-icon'] = inverseHexColor(colors.footer);
   const styles = themeStyles(config);
   const pattern = styles.pattern === 'auto' ? (config?.decoration === 'diyas' ? 'dots' : 'none') : styles.pattern;
   const ink = 'color-mix(in srgb, var(--store-accent) 20%, transparent)';

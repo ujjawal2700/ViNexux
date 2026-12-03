@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DEFAULT_TOP_LINE, TOP_LINE_MAX_LENGTH, TOP_LINE_EFFECTS, TOP_LINE_SPEEDS, TOP_LINE_DENSITIES, TOP_LINE_FONT_WEIGHTS, TOP_LINE_FONT_STYLES, TOP_LINE_FONT_FAMILIES } from '../../../shared/topLine.js';
 import mongoose from 'mongoose';
 
 const isValidObjectId = (val) => mongoose.Types.ObjectId.isValid(val);
@@ -265,4 +266,22 @@ export const getPageBySlugSchema = {
       .min(1)
       .max(100),
   }),
+};
+
+export const topLineSchema = {
+  body: z.object({
+    enabled: z.boolean(), text: z.string().trim().max(TOP_LINE_MAX_LENGTH),
+    animation: z.enum(['static', 'scroll']),
+    textColor: z.string().regex(/^$|^#[0-9a-fA-F]{6}$/, 'Choose a valid text color.').default(''),
+    fontWeight: z.enum(TOP_LINE_FONT_WEIGHTS).default('regular'),
+    fontStyle: z.enum(TOP_LINE_FONT_STYLES).default('normal'),
+    fontFamily: z.enum(TOP_LINE_FONT_FAMILIES.map(font => font.value)).default('theme'),
+    underline: z.boolean().default(false),
+    fontSize: z.number().int().min(10).max(32).default(12),
+    textIntensity: z.number().int().min(0).max(100).default(100),
+    textSpeed: z.enum(TOP_LINE_SPEEDS).default('normal'),
+    effect: z.enum(TOP_LINE_EFFECTS.map(preset => preset.value)).default(DEFAULT_TOP_LINE.effect),
+    effectSpeed: z.enum(TOP_LINE_SPEEDS).default('normal'),
+    effectDensity: z.enum(TOP_LINE_DENSITIES).default('medium'),
+  }).strict().refine(value => !value.enabled || value.text.length > 0, { path: ['text'], message: 'Enter the top-line text before enabling it.' }),
 };

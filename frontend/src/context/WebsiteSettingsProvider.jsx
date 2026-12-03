@@ -1,3 +1,4 @@
+import { DEFAULT_TOP_LINE } from '../../../shared/topLine.js';
 import { storefrontStartup } from '../utils/storefrontStartup';
 import { routeMetadata, SITE_TITLE, SITE_DESCRIPTION } from '../../../shared/seo.js';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -15,6 +16,7 @@ const defaultSettings = {
   promoPopupIntervalMinutes: 15,
   promoPopupEnabled: true,
   maintenanceEnabled: false,
+  topLine: { ...DEFAULT_TOP_LINE },
 };
 
 const setMeta = (selector, attribute, value) => {

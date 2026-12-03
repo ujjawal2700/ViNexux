@@ -49,6 +49,7 @@ export const getCustomersQuerySchema = {
       .refine((val) => !isNaN(val) && val >= 1 && val <= 100, { message: 'Limit must be between 1 and 100' }),
     accountStatus: z.enum(['pending', 'active', 'blocked']).optional(),
     status: z.enum(['pending', 'active', 'blocked']).optional(),
+    showDealerPrices: z.enum(['true', 'false']).transform(value => value === 'true').optional(),
     search: z.string().trim().optional(),
     sortBy: z.enum(['createdAt', 'fullName', 'email', 'phone', 'accountStatus']).optional().default('createdAt'),
     sortOrder: z.enum(['asc', 'desc']).optional().default('desc'),

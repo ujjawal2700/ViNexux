@@ -103,6 +103,7 @@ export const getEnquiriesQuerySchema = {
       .refine((val) => !isNaN(val) && val >= 1 && val <= 100, { message: 'Limit must be between 1 and 100' }),
     status: z.enum(ENQUIRY_STATUSES).optional(),
     userType: z.enum(['customer', 'dealer']).optional(),
+    userId: z.string().regex(/^[a-f\d]{24}$/i, 'Invalid user ID format').optional(),
     source: z.enum(['storefront', 'whatsapp']).optional(),
     search: z.string().trim().optional(),
     sortBy: z.enum(['createdAt', 'status', 'enquiryNumber']).optional().default('createdAt'),

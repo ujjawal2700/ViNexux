@@ -1,6 +1,6 @@
 import AdminDirectoryTable from '../../components/admin/AdminDirectoryTable';
 import AccountManagementActions from '../../components/admin/AccountManagementActions';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import adminService from '../../services/adminService';
 import AdminPageHeader from '../../components/admin/AdminPageHeader';
@@ -9,7 +9,7 @@ import Table from '../../components/ui/Table';
 import Pagination from '../../components/ui/Pagination';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Button from '../../components/ui/Button';
-import { StatusBadge } from '../../components/ui/Badge';
+import Badge, { StatusBadge } from '../../components/ui/Badge';
 import Skeleton from '../../components/ui/Skeleton';
 import EmptyState from '../../components/ui/EmptyState';
 import ErrorState from '../../components/ui/ErrorState';
@@ -27,6 +27,8 @@ const AdminCustomersPage = () => {
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [accountStatusFilter, setAccountStatusFilter] = useState('');
+  const [dealerPricesFilter, setDealerPricesFilter] = useState('');
+  const customerRequest = useRef(0);
   const [page, setPage] = useState(1);
   const [sortBy, setSortBy] = useState('createdAt');
   const [sortOrder, setSortOrder] = useState('desc');
@@ -49,6 +51,7 @@ const AdminCustomersPage = () => {
   }, [search]);
 
   const fetchCustomers = async () => {
+    const requestId = ++customerRequest.current;
     setLoading(true);
     setError(null);
     try {
@@ -60,8 +63,10 @@ const AdminCustomersPage = () => {
       };
       if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
       if (accountStatusFilter) params.accountStatus = accountStatusFilter;
+      if (dealerPricesFilter) params.showDealerPrices = dealerPricesFilter;
 
       const res = await adminService.getCustomers(params);
+      if (requestId !== customerRequest.current) return;
       const customerList = res.data?.customers || [];
       const p = res.data?.pagination || {};
       const total = p.total ?? p.totalItems ?? p.totalCount ?? 0;
@@ -75,16 +80,18 @@ const AdminCustomersPage = () => {
         totalItems: total,
       });
     } catch (err) {
+      if (requestId !== customerRequest.current) return;
       console.error('Error fetching customers directory:', err);
       setError(err.response?.data?.message || 'Failed to load customer accounts');
     } finally {
-      setLoading(false);
+      if (requestId === customerRequest.current) setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchCustomers();
-  }, [page, accountStatusFilter, sortBy, sortOrder, debouncedSearch]);
+    return () => { customerRequest.current += 1; };
+  }, [page, accountStatusFilter, dealerPricesFilter, sortBy, sortOrder, debouncedSearch]);
 
   const handleToggleStatusConfirm = async () => {
     if (!statusTarget || !targetNewStatus) return;
@@ -125,6 +132,19 @@ const AdminCustomersPage = () => {
         searchPlaceholder="Search customer by name, email, or phone..."
         filters={[
           {
+            label: 'Dealer price access',
+            value: dealerPricesFilter,
+            onChange: (val) => {
+              setDealerPricesFilter(val);
+              setPage(1);
+            },
+            options: [
+              { value: '', label: 'All Price Access' },
+              { value: 'true', label: 'Dealer Prices Enabled' },
+              { value: 'false', label: 'Customer Prices Only' },
+            ],
+          },
+          {
             value: accountStatusFilter,
             onChange: (val) => {
               setAccountStatusFilter(val);
@@ -153,6 +173,7 @@ const AdminCustomersPage = () => {
           setSearch('');
           setDebouncedSearch('');
           setAccountStatusFilter('');
+          setDealerPricesFilter('');
           setPage(1);
           setSortBy('createdAt');
           setSortOrder('desc');
@@ -188,7 +209,7 @@ const AdminCustomersPage = () => {
               const nameStr = cust.fullName || cust.name || 'Unnamed Customer';
               const statusVal = cust.accountStatus || cust.status || 'active';
               return <Table.Row key={cust._id}>
-                <Table.Cell><p className="mb-1 text-xs font-bold uppercase text-slate-500 xl:hidden">Customer</p><p className="text-sm font-bold leading-6 text-foreground">{nameStr}</p><p className="mt-1 break-all font-mono text-xs text-slate-500">ID: {cust._id}</p></Table.Cell>
+                <Table.Cell><p className="mb-1 text-xs font-bold uppercase text-slate-500 xl:hidden">Customer</p><p className="text-sm font-bold leading-6 text-foreground">{nameStr}</p>{cust.showDealerPrices === true && <Badge variant="secondary" className="mt-1 text-[10px]">Dealer prices enabled</Badge>}<p className="mt-1 break-all font-mono text-xs text-slate-500">ID: {cust._id}</p></Table.Cell>
                 <Table.Cell><p className="mb-1 text-xs font-bold uppercase text-slate-500 xl:hidden">Contact</p><p className="break-all text-sm text-slate-700">{cust.email || 'Email not provided'}</p><p className="mt-1 text-sm text-slate-600">{cust.phone || 'Phone not provided'}</p></Table.Cell>
                 <Table.Cell><p className="mb-1 text-xs font-bold uppercase text-slate-500 xl:hidden">Registered</p><p className="text-sm text-slate-600">{cust.createdAt ? new Date(cust.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Not recorded'}</p></Table.Cell>
                 <Table.Cell><p className="mb-1 text-xs font-bold uppercase text-slate-500 xl:hidden">Status</p><StatusBadge status={statusVal} /></Table.Cell>

@@ -8,9 +8,9 @@ import { config } from '../src/config/env.js';
 import { User } from '../src/models/User.js';
 import { PosSale } from '../src/models/PosSale.js';
 import { LedgerAccount, LedgerEntry } from '../src/models/LedgerEntry.js';
-import { createLedgerEntry, getLedgerAccount, listLedgerAccounts } from '../src/services/ledger.service.js';
+import { createLedgerEntry, getLedgerAccount, listLedgerAccounts, listLedgerBills } from '../src/services/ledger.service.js';
 import { exportLedgerAccounts, exportLedgerStatement } from '../src/services/ledgerExport.service.js';
-import { ledgerMutation, ledgerStatementQuery, ledgerListQuery } from '../src/validators/ledger.validator.js';
+import { ledgerMutation, ledgerStatementQuery, ledgerListQuery, ledgerBillsQuery } from '../src/validators/ledger.validator.js';
 import { syncPayment } from '../src/services/pos.service.js';
 import { deleteAccount } from '../src/services/adminAccount.service.js';
 import { posInvoiceFixture } from '../../tests/helpers/posFixture.js';
@@ -152,4 +152,86 @@ test('latest saved movements appear on page one while balances remain chronologi
   assert.equal(chronological.events[1].description, 'Payment received'); assert.equal(chronological.events[1].balance, 50);
   assert.equal(chronological.events.at(-1).balance, chronological.balance);
   assert.equal(latest.statement.closingBalance, chronological.statement.closingBalance);
+});
+
+test('bill-specific receipt pays only the selected bill and records its number in history and exports', async () => {
+  const older = await bill(100), chosen = await bill(80, { dueDate: '2026-11-10', invoiceNumber: 'CHOSEN-080' });
+  const received = await action('payment', { amount: 50, method: 'upi', allocationMode: 'bill', billId: String(chosen._id) });
+  assert.equal(received.allocations.length, 1); assert.equal(String(received.allocations[0].saleId), String(chosen._id));
+  assert.equal((await PosSale.findById(older._id)).paidAmount, 0);
+  assert.equal((await PosSale.findById(chosen._id)).balanceDue, 30);
+  const data = await current(); const event = data.events.find(row => row.entryId === String(received._id));
+  assert.equal(event.number, 'CHOSEN-080'); assert.equal(event.saleId, String(chosen._id)); assert.equal(event.allocationMode, 'bill');
+  assert.equal(data.balance, 130); assert.equal(data.statement.closingBalance, data.balance);
+  const workbook = new ExcelJS.Workbook(); await workbook.xlsx.load(await exportLedgerStatement(data, { format: 'xlsx' }));
+  const sheet = workbook.getWorksheet('Details');
+  const receiptRow = sheet.getRows(2, data.events.length).find(row => row.getCell(2).value === 'Payment received');
+  assert.equal(receiptRow.getCell(3).value, 'CHOSEN-080');
+  await action('reversal', { reversalOf: String(received._id) });
+  assert.equal((await PosSale.findById(chosen._id)).balanceDue, 80); assert.equal((await current()).balance, 180);
+});
+
+test('an optional account-only receipt leaves every bill unpaid and can be reversed', async () => {
+  const first = await bill(100), second = await bill(70);
+  const received = await action('payment', { amount: 50, method: 'cash', allocationMode: 'account' });
+  assert.equal(received.delta, -50); assert.equal(received.allocations.length, 0);
+  assert.equal((await PosSale.findById(first._id)).balanceDue, 100);
+  assert.equal((await PosSale.findById(second._id)).balanceDue, 70);
+  const data = await current(); assert.equal(data.balance, 120); assert.equal(data.statement.closingBalance, 120);
+  assert.equal(data.events.find(row => row.entryId === String(received._id)).allocationMode, 'account');
+  await action('reversal', { reversalOf: String(received._id) }); assert.equal((await current()).balance, 170);
+});
+
+test('bill selection rejects other accounts, paid bills, voids and converted delivery notes atomically', async () => {
+  const other = await User.create({ fullName: 'Other bill owner', email: 'other-bill@example.test', role: 'customer' });
+  const foreign = await bill(90, { customerId: other._id });
+  const paid = await bill(20, { balanceDue: 0, paidAmount: 20, paymentStatus: 'paid', payments: [{ amount: 20, method: 'cash', requestId: randomUUID() }] });
+  const voided = await bill(10, { status: 'voided', balanceDue: 0 });
+  const converted = await bill(30, { documentType: 'delivery-note', invoiceId: new mongoose.Types.ObjectId() });
+  for (const selected of [foreign, paid, voided, converted]) {
+    await assert.rejects(action('payment', { amount: 5, method: 'cash', allocationMode: 'bill', billId: String(selected._id) }), /belonging|already paid|voided|Converted/);
+  }
+  assert.equal(await LedgerEntry.countDocuments(), 0);
+  assert.equal((await PosSale.findById(foreign._id)).paidAmount, 0);
+});
+
+test('bill overpayment never spills to another bill, while existing account credits remain separate', async () => {
+  const chosen = await bill(80), other = await bill(100);
+  await assert.rejects(action('payment', { amount: 81, method: 'cash', allocationMode: 'bill', billId: String(chosen._id), allowAdvance: true }), /exceeds this bill/);
+  await action('credit', { amount: 170 });
+  await action('payment', { amount: 80, method: 'bank', allocationMode: 'bill', billId: String(chosen._id) });
+  assert.equal((await PosSale.findById(chosen._id)).balanceDue, 0);
+  assert.equal((await PosSale.findById(other._id)).balanceDue, 100);
+  const data = await current(); assert.equal(data.balance, -70); assert.equal(data.statement.closingBalance, -70);
+});
+
+test('bill search is scoped to one account and supports number, products, SKU, IST dates and paging', async () => {
+  const other = await User.create({ fullName: 'Foreign Customer', email: 'foreign-search@example.test', role: 'dealer' });
+  const needle = await bill(80, { invoiceNumber: 'SEARCH-DEC-002', createdAt: new Date('2026-12-01T18:45:00Z'), items: posInvoiceFixture().items.map(item => ({ ...item, productName: 'Special Camera', sku: 'CAM-NEEDLE' })) });
+  await bill(90, { customerId: other._id, invoiceNumber: 'FOREIGN-DEC-002' });
+  const legacy = await bill(30, { customerId: null, invoiceNumber: 'LEGACY-OWNED' });
+  const search = query => listLedgerBills(String(user._id), ledgerBillsQuery.parse(query));
+  const all = await search({ limit: 1 }); assert.equal(all.total, 2); assert.equal(all.pages, 2); assert.equal(all.bills.length, 1);
+  const second = await search({ limit: 1, page: 2 }); assert.equal(second.bills.length, 1); assert.notEqual(String(second.bills[0]._id), String(all.bills[0]._id));
+  for (const text of ['SEARCH-DEC', 'Special Camera', 'CAM-NEEDLE', '02/12/2026', '2026-12-02', '2 Dec 2026']) {
+    const matches = await search({ search: text }); assert.equal(matches.total, 1, text); assert.equal(String(matches.bills[0]._id), String(needle._id));
+  }
+  assert.equal((await search({ date: '2026-12-02' })).total, 1);
+  assert.equal((await search({ search: 'FOREIGN' })).total, 0);
+  assert.equal((await search({ search: '[literal]' })).total, 0);
+  assert.equal(String((await search({ search: 'LEGACY' })).bills[0]._id), String(legacy._id));
+  const paid = await bill(20, { balanceDue: 0, paidAmount: 20, invoiceNumber: 'PAID-REFERENCE' });
+  const reference = await search({ search: 'PAID-REFERENCE' }); assert.equal(String(reference.bills[0]._id), String(paid._id)); assert.equal(reference.bills[0].canReceivePayment, false);
+});
+
+test('bill receipts remain idempotent and concurrent writes cannot overpay a selected bill', async () => {
+  const chosen = await bill(100); await bill(50);
+  const body = ledgerMutation.parse({ requestId: randomUUID(), type: 'payment', amount: 75, method: 'cash', allocationMode: 'bill', billId: String(chosen._id), expectedBalance: 150, reason: 'Concurrent chosen bill' });
+  const outcomes = await Promise.allSettled([body, { ...body, requestId: randomUUID() }].map(input => createLedgerEntry(String(user._id), input, admin._id)));
+  assert.equal(outcomes.filter(result => result.status === 'fulfilled').length, 1);
+  const receipt = outcomes.find(result => result.status === 'fulfilled').value;
+  assert.equal((await PosSale.findById(chosen._id)).balanceDue, 25);
+  const original = receipt.requestId === body.requestId ? body : { ...body, requestId: receipt.requestId };
+  assert.equal(String((await createLedgerEntry(String(user._id), original, admin._id))._id), String(receipt._id));
+  await assert.rejects(createLedgerEntry(String(user._id), { ...original, allocationMode: 'account', billId: undefined }, admin._id), /different ledger action/);
 });

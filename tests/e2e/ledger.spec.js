@@ -2,14 +2,21 @@ import { test, expect } from '@playwright/test';
 import { mockApi, seedBrowserSession } from './mockApi.js';
 const id = '507f1f77bcf86cd799439011';
 const account = { _id: id, fullName: 'Ledger Customer', name: 'Ledger Customer', email: 'ledger@example.test', phone: '9876543210', role: 'customer', accountStatus: 'active' };
-async function setup(page, { balance = 200, stale = false, readOnly = false, historyCount = 0 } = {}) {
+async function setup(page, { balance = 200, stale = false, readOnly = false, historyCount = 0, bills = [] } = {}) {
   await mockApi(page); await seedBrowserSession(page, 'admin');
   if (readOnly) await page.route('**/api/admin/access/self', route => route.fulfill({ json: { success: true, data: { access: { role: 'admin', isEmployee: true, accessRoleActive: true, permissions: { ledger: { read: true, write: false } } } } } }));
-  const state = { balance, posts: [], listQueries: [], statementQueries: [], exports: [], events: Array.from({ length: historyCount }, (_, index) => ({ _id: `old-${index}`, entryId: `old-${index}`, type: 'debit', effect: 0, debit: 0, credit: 0, balance, reason: `Historical movement ${index + 1}`, description: 'Historical movement', createdAt: new Date(Date.UTC(2026, 9, 1, 0, index)).toISOString() })), stale };
+  const state = { balance, posts: [], bills, billQueries: [], listQueries: [], statementQueries: [], exports: [], events: Array.from({ length: historyCount }, (_, index) => ({ _id: `old-${index}`, entryId: `old-${index}`, type: 'debit', effect: 0, debit: 0, credit: 0, balance, reason: `Historical movement ${index + 1}`, description: 'Historical movement', createdAt: new Date(Date.UTC(2026, 9, 1, 0, index)).toISOString() })), stale };
   await page.route('**/api/admin/ledger/**', route => {
     const request = route.request(), url = new URL(request.url()), q = Object.fromEntries(url.searchParams);
     const reply = data => route.fulfill({ json: { success: true, data } });
     if (url.pathname.endsWith('/export') || url.pathname.endsWith('/statement')) { state.exports.push(q); return route.fulfill({ body: 'fixture', contentType: 'application/octet-stream' }); }
+    if (url.pathname.endsWith('/bills')) {
+      const userId = url.pathname.split('/').at(-2);
+      state.billQueries.push({ userId, ...q });
+      const filtered = bills.filter(bill => bill.customerId === userId && (!q.search || `${bill.invoiceNumber} ${bill.products} ${bill.createdAt}`.toLowerCase().includes(q.search.toLowerCase())) && (!q.date || bill.createdAt.startsWith(q.date)));
+      const page = Number(q.page || 1), limit = Number(q.limit || 20);
+      return reply({ bills: filtered.slice((page - 1) * limit, page * limit), total: filtered.length, page, pages: Math.max(1, Math.ceil(filtered.length / limit)) });
+    }
     if (request.method() === 'POST') {
       const body = request.postDataJSON(); state.posts.push(body);
       if (state.stale) { state.stale = false; state.balance += 20; return route.fulfill({ status: 409, json: { success: false, message: 'The balance changed while this form was open. Refresh and review.' } }); }
@@ -19,7 +26,9 @@ async function setup(page, { balance = 200, stale = false, readOnly = false, his
       else if (body.type === 'reversal') { const original = state.events.find(row => row.entryId === body.reversalOf); effect = -original.effect; original.reversed = true; }
       else effect = ['payment', 'credit'].includes(body.type) ? -body.amount : body.amount;
       state.balance += effect;
-      state.events.push({ _id: `${state.events.length}`, entryId: `${state.events.length + 1}`.padStart(24, '0'), type: body.type, effect, debit: Math.max(0, effect), credit: Math.max(0, -effect), balance: state.balance, reason: body.reason, method: body.method, reference: body.reference, dueDate: body.dueDate, createdAt: new Date().toISOString(), description: body.type, actor: 'E2E Admin' });
+      const selectedBill = bills.find(bill => bill._id === body.billId);
+      if (selectedBill) selectedBill.balanceDue -= body.amount;
+      state.events.push({ allocationMode: body.allocationMode, ...(selectedBill ? { number: selectedBill.invoiceNumber, saleId: selectedBill._id, allocations: [{ saleId: selectedBill._id, number: selectedBill.invoiceNumber, amount: body.amount }] } : {}), _id: `${state.events.length}`, entryId: `${state.events.length + 1}`.padStart(24, '0'), type: body.type, effect, debit: Math.max(0, effect), credit: Math.max(0, -effect), balance: state.balance, reason: body.reason, method: body.method, reference: body.reference, dueDate: body.dueDate, createdAt: new Date().toISOString(), description: body.type, actor: 'E2E Admin' });
       return reply({ _id: state.events.at(-1).entryId, resultingBalance: state.balance });
     }
     if (url.pathname.endsWith('/accounts')) {
@@ -117,4 +126,65 @@ test('statement page searches users by name, email or phone and opens another ac
   await page.getByRole('button', { name: 'View matching accounts', exact: true }).click();
   await expect(page).toHaveURL('/admin/ledger?search=ledger%40example.test');
   await expect(page.getByLabel('Search accounts', { exact: true })).toHaveValue('ledger@example.test');
+});
+
+const receiptBills = () => [
+  { _id: '507f1f77bcf86cd799439021', customerId: id, invoiceNumber: 'LED-OLDER-001', documentType: 'invoice', createdAt: '2026-12-01T06:00:00Z', products: 'Router · ROUTER-01', total: 50, balanceDue: 50, status: 'completed', canReceivePayment: true },
+  { _id: '507f1f77bcf86cd799439022', customerId: id, invoiceNumber: 'LED-CAMERA-002', documentType: 'invoice', createdAt: '2026-12-02T06:00:00Z', products: 'Camera · CAM-02', total: 150, balanceDue: 150, status: 'completed', canReceivePayment: true },
+  { _id: '507f1f77bcf86cd799439023', customerId: id, invoiceNumber: 'LED-PAID-003', documentType: 'invoice', createdAt: '2026-12-01T06:00:00Z', products: 'Paid cable', total: 100, balanceDue: 0, status: 'completed', canReceivePayment: false },
+  { _id: '507f1f77bcf86cd799439024', customerId: '507f1f77bcf86cd799439012', invoiceNumber: 'OTHER-USER-004', createdAt: '2026-12-02T06:00:00Z', products: 'Foreign camera', total: 400, balanceDue: 400, status: 'completed', canReceivePayment: true },
+];
+
+test('receipt bill picker searches only this account’s bills and shows the selected invoice in history', async ({ page }) => {
+  const state = await setup(page, { bills: receiptBills() }); await page.goto(`/admin/ledger/${id}`);
+  await page.getByRole('button', { name: 'Receive payment', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('radio', { name: 'Receive against LED-OLDER-001' })).toBeVisible();
+  await expect(dialog.getByRole('radio', { name: 'Receive against LED-PAID-003' })).toBeDisabled();
+  await expect(dialog.getByText('OTHER-USER-004', { exact: true })).toHaveCount(0);
+  await dialog.getByLabel('Search this account’s bills', { exact: true }).fill('CAM-02');
+  await expect(dialog.getByRole('radio', { name: 'Receive against LED-CAMERA-002' })).toBeVisible();
+  await expect(dialog.getByRole('radio', { name: 'Receive against LED-OLDER-001' })).toHaveCount(0);
+  await dialog.getByLabel('Bill date (IST)', { exact: true }).fill('2026-12-02');
+  await expect.poll(() => state.billQueries.at(-1)).toMatchObject({ userId: id, search: 'CAM-02', date: '2026-12-02' });
+  await dialog.getByRole('radio', { name: 'Receive against LED-CAMERA-002' }).check();
+  await dialog.getByLabel('Amount (INR)', { exact: true }).fill('75');
+  await expect(dialog.getByLabel('Amount (INR)', { exact: true })).toHaveAttribute('max', '150');
+  await save(page, 'Received for selected camera bill');
+  expect(state.posts.at(-1)).toMatchObject({ allocationMode: 'bill', billId: '507f1f77bcf86cd799439022', amount: 75 });
+  expect(state.bills[0].balanceDue).toBe(50); expect(state.bills[1].balanceDue).toBe(75);
+  await expect(page.getByRole('row').filter({ hasText: 'Received for selected camera bill' })).toContainText('Received against bill: LED-CAMERA-002');
+});
+
+test('no bill stays optional, preserves bill dues, and works even when the bill lookup fails', async ({ page }) => {
+  const state = await setup(page, { bills: receiptBills() });
+  await page.route(`**/api/admin/ledger/accounts/${id}/bills**`, route => route.fulfill({ status: 500, json: { success: false, message: 'Bill search unavailable' } }));
+  await page.goto(`/admin/ledger/${id}`); await page.getByRole('button', { name: 'Receive payment', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('Bill search unavailable')).toBeVisible();
+  await dialog.getByLabel('Amount (INR)', { exact: true }).fill('25');
+  await save(page, 'Receipt without a bill');
+  expect(state.posts.at(-1)).toMatchObject({ allocationMode: 'account', amount: 25 });
+  expect(state.posts.at(-1).billId).toBeUndefined();
+  expect(state.bills[0].balanceDue).toBe(50); expect(state.bills[1].balanceDue).toBe(150);
+  await expect(page.getByRole('row').filter({ hasText: 'Receipt without a bill' })).toContainText('Account receipt · No bill selected');
+});
+
+test('bill picker paginates all account bills, keeps a selection across filters, and fits mobile', async ({ page }) => {
+  const bills = Array.from({ length: 25 }, (_, index) => ({ ...receiptBills()[0], _id: String(index + 1).padStart(24, '0'), invoiceNumber: `PAGE-${index + 1}` }));
+  const state = await setup(page, { bills }); await page.goto(`/admin/ledger/${id}`);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Receive payment', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('radio', { name: 'Receive against PAGE-1', exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Next Page', exact: true }).click();
+  await expect(dialog.getByRole('radio', { name: 'Receive against PAGE-25', exact: true })).toBeVisible();
+  await dialog.getByRole('radio', { name: 'Receive against PAGE-25', exact: true }).check();
+  await dialog.getByLabel('Search this account’s bills', { exact: true }).fill('no-matching-bill');
+  await expect(dialog.getByText(/No bills match these filters/)).toBeVisible();
+  await expect(dialog.getByText('Selected bill: PAGE-25', { exact: true })).toBeVisible();
+  expect(state.billQueries.at(-1).page).toBe('1');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await dialog.getByRole('button', { name: 'Remove bill selection', exact: true }).click();
+  await expect(dialog.getByRole('radio', { name: /No bill \(account receipt\)/ })).toBeChecked();
 });

@@ -32,6 +32,6 @@ router.get('/promotional-banners', fetchPublicPromoBanners);
 router.get('/pages/:slug', validate(getPageBySlugSchema), fetchPublicCmsPageBySlug);
 router.get('/trust-badges', fetchPublicTrustBadges);
 router.get('/footer-content', fetchPublicFooterContent);
-router.get('/website-settings', fetchPublicWebsiteSettings);
+router.get('/website-settings', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); }, fetchPublicWebsiteSettings);
 
 export default router;

@@ -36,6 +36,7 @@ export const ADMIN_NAV_GROUPS = [
   ] },
   { label: 'Website & Content', items: [
     { label: 'Seasonal Themes', path: '/admin/cms/themes', icon: 'Sparkles', keywords: 'cms festival' },
+    { label: 'Top Line', path: '/admin/cms/top-line', icon: 'MessageCircle', keywords: 'announcement text scrolling animation marquee top bar' },
     { label: 'Website / SEO Settings', path: '/admin/cms/website-settings', icon: 'Settings2', keywords: 'cms' },
     { label: 'Homepage Banners', path: '/admin/cms/banners', icon: 'Image', keywords: 'cms slides' },
     { label: 'Promotional Cards', path: '/admin/cms/promotional-banners', icon: 'Sparkles', keywords: 'cms promotions' },

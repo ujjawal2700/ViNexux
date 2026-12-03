@@ -220,6 +220,22 @@ const runAdminCustomerTests = async () => {
     const sortRes = await request('/api/admin/customers?sortBy=fullName&sortOrder=asc', { method: 'GET', headers: adminHeaders });
     assert(sortRes.status === 200, '11. Sort by fullName asc returns 200');
 
+    // Filter actual persisted pricing access, including legacy customers with no flag.
+    await User.updateOne({ _id: cust1UserId }, { $set: { showDealerPrices: true } });
+    await User.updateOne({ _id: cust2UserId }, { $unset: { showDealerPrices: '' } });
+    await User.updateOne({ _id: dealerUserId }, { $set: { showDealerPrices: true } });
+    const dealerPricesRes = await request('/api/admin/customers?showDealerPrices=true&limit=1', { method: 'GET', headers: adminHeaders });
+    assert(dealerPricesRes.status === 200, 'Dealer-price access filter returns 200');
+    assert(dealerPricesRes.body.data.customers.length === 1 && dealerPricesRes.body.data.customers[0]._id === cust1UserId, 'Dealer-price filter includes the enabled customer and excludes actual dealers');
+    assert(dealerPricesRes.body.data.pagination.totalItems === 1, 'Dealer-price pagination counts only matching customers');
+    const customerPricesRes = await request('/api/admin/customers?showDealerPrices=false', { method: 'GET', headers: adminHeaders });
+    assert(customerPricesRes.status === 200 && customerPricesRes.body.data.customers.some(customer => customer._id === cust2UserId), 'Customer-price filter includes legacy records without the flag');
+    assert(customerPricesRes.body.data.customers.every(customer => customer.showDealerPrices !== true && customer.role === 'customer'), 'Customer-price filter excludes enabled accounts and dealers');
+    const combinedPricesRes = await request(`/api/admin/customers?showDealerPrices=true&accountStatus=active&search=${cust1Phone}`, { method: 'GET', headers: adminHeaders });
+    assert(combinedPricesRes.status === 200 && combinedPricesRes.body.data.customers.length === 1 && combinedPricesRes.body.data.customers[0]._id === cust1UserId, 'Pricing filter combines with status and search');
+    const noMatchPricesRes = await request(`/api/admin/customers?showDealerPrices=false&search=${cust1Phone}`, { method: 'GET', headers: adminHeaders });
+    assert(noMatchPricesRes.status === 200 && noMatchPricesRes.body.data.pagination.totalItems === 0, 'Pricing filter and search cannot include a nonmatching account');
+
     // -------------------------------------------------------------
     // SECTION C: DETAIL VIEW & SECURITY (12-17)
     // -------------------------------------------------------------

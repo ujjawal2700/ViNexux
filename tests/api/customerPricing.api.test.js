@@ -18,6 +18,37 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 const path = `/api/admin/customers/${customerId}/pricing`;
+
+const mockCustomerList = () => {
+  jest.spyOn(User, 'countDocuments').mockResolvedValue(0);
+  const chain = { select: () => chain, sort: () => chain, skip: () => chain, limit: () => chain, lean: async () => [] };
+  jest.spyOn(User, 'find').mockReturnValue(chain);
+};
+
+test.each([
+  ['true', true], ['false', { $ne: true }],
+])('customer list preserves and applies dealer-price filter %s to rows and counts', async (value, expected) => {
+  mockCustomerList();
+  const result = await request.get('/api/admin/customers').auth(token('admin'), { type: 'bearer' }).query({ showDealerPrices: value, accountStatus: 'active', search: 'Customer', page: '2' });
+  expect(result.status).toBe(200);
+  const filter = expect.objectContaining({ role: 'customer', showDealerPrices: expected, $and: expect.any(Array) });
+  expect(User.find).toHaveBeenCalledWith(filter);
+  expect(User.countDocuments).toHaveBeenCalledWith(filter);
+  expect(result.body.data.pagination.currentPage).toBe(2);
+});
+
+test('all price access omits the pricing filter and keeps the list restricted to customers', async () => {
+  mockCustomerList();
+  expect((await request.get('/api/admin/customers').auth(token('admin'), { type: 'bearer' })).status).toBe(200);
+  expect(User.find).toHaveBeenCalledWith({ role: 'customer' });
+});
+
+test.each(['', 'yes', '1', 'FALSE'])('rejects invalid dealer-price filter %j', async value => {
+  mockCustomerList();
+  expect((await request.get('/api/admin/customers').auth(token('admin'), { type: 'bearer' }).query({ showDealerPrices: value })).status).toBe(400);
+  expect(User.find).not.toHaveBeenCalled();
+});
+
 test('only admins can change dealer-price access', async () => {
   expect((await request.put(path).send({ showDealerPrices: true })).status).toBe(401);
   expect((await request.put(path).auth(token('customer'), { type: 'bearer' }).send({ showDealerPrices: true })).status).toBe(403);

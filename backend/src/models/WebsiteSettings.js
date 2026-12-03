@@ -1,4 +1,5 @@
 import '../audit/audit.js';
+import { DEFAULT_TOP_LINE, TOP_LINE_MAX_LENGTH, TOP_LINE_EFFECTS, TOP_LINE_SPEEDS, TOP_LINE_DENSITIES, TOP_LINE_FONT_WEIGHTS, TOP_LINE_FONT_STYLES, TOP_LINE_FONT_FAMILIES } from '../../../shared/topLine.js';
 import mongoose from 'mongoose';
 import { DEFAULT_QUICK_SPEC_KEYS } from '../../../shared/productSpecifications.js';
 
@@ -14,6 +15,22 @@ const websiteSettingsSchema = new mongoose.Schema(
   {
     singletonKey: { type: String, default: 'primary', unique: true, immutable: true },
     quickSpecKeys: { type: [{ type: String, trim: true, maxlength: 80 }], default: () => [...DEFAULT_QUICK_SPEC_KEYS] },
+    topLine: { type: new mongoose.Schema({
+      enabled: { type: Boolean, default: false },
+      text: { type: String, trim: true, maxlength: TOP_LINE_MAX_LENGTH, default: '' },
+      animation: { type: String, enum: ['static', 'scroll'], default: 'static' },
+      textColor: { type: String, match: /^$|^#[0-9a-fA-F]{6}$/, default: '' },
+      fontWeight: { type: String, enum: TOP_LINE_FONT_WEIGHTS, default: 'regular' },
+      fontStyle: { type: String, enum: TOP_LINE_FONT_STYLES, default: 'normal' },
+      fontFamily: { type: String, enum: TOP_LINE_FONT_FAMILIES.map(font => font.value), default: 'theme' },
+      underline: { type: Boolean, default: false },
+      fontSize: { type: Number, min: 10, max: 32, validate: Number.isInteger, default: 12 },
+      textIntensity: { type: Number, min: 0, max: 100, validate: Number.isInteger, default: 100 },
+      textSpeed: { type: String, enum: TOP_LINE_SPEEDS, default: 'normal' },
+      effect: { type: String, enum: TOP_LINE_EFFECTS.map(preset => preset.value), default: DEFAULT_TOP_LINE.effect },
+      effectSpeed: { type: String, enum: TOP_LINE_SPEEDS, default: 'normal' },
+      effectDensity: { type: String, enum: TOP_LINE_DENSITIES, default: 'medium' },
+    }, { _id: false }), default: () => ({ ...DEFAULT_TOP_LINE }) },
     maintenanceEnabled: { type: Boolean, default: false },
     maintenanceMessage: { type: String, trim: true, maxlength: 1000, default: 'Our website is under maintenance. Please check back soon.' },
     activeThemeId: { type: String, default: null },

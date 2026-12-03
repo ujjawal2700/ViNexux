@@ -1,3 +1,4 @@
+import TopLineAnnouncement from '../components/ui/TopLineAnnouncement';
 import { responsiveImage } from '../utils/responsiveImage';
 import { productLineKey } from '../../../shared/productVariants.js';
 import PriceGate, { LoginToViewPrices, usePriceVisibility } from '../components/products/PriceGate';
@@ -888,16 +889,16 @@ const PublicLayout = () => {
         <ThemeDecorations config={theme.config} placement="header" />
         
         {/* Top Announcement Bar */}
-        <div className="w-full bg-[var(--store-surface)] border-b border-[var(--store-border)] py-1 sm:py-1.5 px-4 text-center text-xs text-[var(--store-muted)] font-medium tracking-wide">
-          {isAuthenticated ? (
+        <TopLineAnnouncement config={websiteSettings.topLine} statusContent={
+          isAuthenticated ? (
             <span>
               Welcome back,{' '}
               <strong data-clarity-mask="true" className="text-[var(--store-primary)] font-bold uppercase tracking-tight">
                 {user?.fullName || user?.name || user?.contactPerson || 'Customer'}
               </strong>
-              {user?.role === 'dealer' && ' (Verified Dealer)'}
+              <span className="top-line-announcement__status-extra">{user?.role === 'dealer' && ' (Verified Dealer)'}
               {', you are now logged in. '}
-              {user?.role === 'customer' && <Link to="/account/become-dealer" className="mx-2 font-bold text-[var(--store-primary)] underline">Become a Dealer</Link>}
+              {user?.role === 'customer' && <Link to="/account/become-dealer" className="mx-2 font-bold text-[var(--store-primary)] underline">Become a Dealer</Link>}</span>
               <button
                 type="button"
                 onClick={handleLogout}
@@ -908,8 +909,8 @@ const PublicLayout = () => {
             </span>
           ) : (
             <span>You are not logged in.</span>
-          )}
-        </div>
+          )
+        } />
 
         {/* MOBILE & COMPACT HEADER (< 1024px: covers mobile + 175% zoom + 250% zoom, matching Mega Jaipur) */}
         <div className="lg:hidden bg-[var(--store-primary)] text-white px-3 sm:px-4 pt-2.5 pb-2.5 space-y-2 border-b border-[var(--store-primary-hover,#660019)]">

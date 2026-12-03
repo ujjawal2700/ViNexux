@@ -11,6 +11,8 @@ const schema = new mongoose.Schema({
   previousBalance: Number, resultingBalance: Number,
   method: { type: String, enum: ['cash', 'upi', 'bank'] }, reference: { type: String, maxlength: 150, default: '' },
   reason: { type: String, required: true, maxlength: 1000 }, dueDate: String,
+  allocationMode: { type: String, enum: ['auto', 'account', 'bill'] },
+  billId: { type: mongoose.Schema.Types.ObjectId, ref: 'PosSale' },
   allocations: { type: [allocation], default: [] },
   reversalOf: { type: mongoose.Schema.Types.ObjectId, ref: 'LedgerEntry' },
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },

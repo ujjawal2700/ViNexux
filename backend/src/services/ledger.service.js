@@ -65,6 +65,36 @@ export async function listLedgerAccounts(query, exporting = false) {
   for (const key of ['outstanding', 'credit', 'overdue']) summary[key] = money(summary[key] || 0);
   return { accounts: rows, summary, total: summary.count, page: query.page, pages: Math.max(1, Math.ceil(summary.count / query.limit)) };
 }
+// Always apply the account ownership filter before search or pagination.
+export async function listLedgerBills(userId, query) {
+  const user = await User.findById(userId).select(userFields).lean();
+  if (!user || !['customer', 'dealer'].includes(user.role)) fail('Customer or dealer account not found.', 404);
+  const filters = [invoiceOwnerFilter(user)];
+  const formattedDate = format => ({ $dateToString: { date: '$createdAt', format, timezone: 'Asia/Kolkata', onNull: '' } });
+  if (query.date) filters.push({ $or: [
+    { deliveryNoteDate: query.date },
+    { $expr: { $eq: [formattedDate('%Y-%m-%d'), query.date] } },
+  ] });
+  for (const term of query.search.split(/\s+/).filter(Boolean)) {
+    const regex = literalRegex(term);
+    filters.push({ $or: [
+      ...['invoiceNumber', 'deliveryNoteNumber', 'items.productName', 'items.sku', 'items.modelNumber', 'items.variantName', 'deliveryNoteDate', 'dueDate'].map(field => ({ [field]: regex })),
+      ...['%Y-%m-%d', '%d/%m/%Y', '%d-%m-%Y', '%d.%m.%Y', '%d %b %Y', '%d %B %Y'].map(format => ({ $expr: { $regexMatch: { input: formattedDate(format), regex } } })),
+    ] });
+  }
+  const filter = { $and: filters };
+  const [bills, total] = await Promise.all([
+    PosSale.find(filter).select('invoiceNumber documentType invoiceId deliveryNoteDate createdAt dueDate total paidAmount balanceDue status items.productName items.sku items.modelNumber items.variantName')
+      .sort({ createdAt: -1, _id: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).lean(),
+    PosSale.countDocuments(filter),
+  ]);
+  return { bills: bills.map(bill => ({ ...bill,
+    products: [...new Set((bill.items || []).map(item => [item.productName, item.variantName, item.sku, item.modelNumber].filter(Boolean).join(' · ')))].join(', '),
+    canReceivePayment: bill.status === 'completed' && bill.balanceDue > 0 && !(bill.documentType === 'delivery-note' && bill.invoiceId),
+    items: undefined,
+  })), total, page: query.page, pages: Math.max(1, Math.ceil(total / query.limit)) };
+}
+
 async function ledgerContext(userId, session = null) {
   const user = await User.findById(userId).select(userFields).session(session).lean();
   if (!user || !['customer', 'dealer'].includes(user.role)) fail('Customer or dealer account not found.', 404);
@@ -101,7 +131,8 @@ function statementEvents(context) {
     }
   }
   const reversed = new Set(context.entries.filter(entry => entry.reversalOf).map(entry => String(entry.reversalOf)));
-  for (const entry of context.entries) add(String(entry._id), entry.createdAt, ledgerTypeLabels[entry.type], entry.effect, { entryId: String(entry._id), type: entry.type, reason: entry.reason, reference: entry.reference, method: entry.method, dueDate: entry.dueDate, createdBy: entry.createdBy, allocations: entry.allocations, reversed: reversed.has(String(entry._id)), reversalOf: entry.reversalOf });
+  for (const entry of context.entries) add(String(entry._id), entry.createdAt, ledgerTypeLabels[entry.type], entry.effect, { entryId: String(entry._id), type: entry.type, reason: entry.reason, reference: entry.reference, method: entry.method, dueDate: entry.dueDate, createdBy: entry.createdBy, allocations: entry.allocations, allocationMode: entry.allocationMode,
+    ...(entry.billId && entry.allocations?.length ? { saleId: String(entry.billId), number: entry.allocations[0].number, documentType: docs.get(String(entry.billId))?.documentType } : {}), reversed: reversed.has(String(entry._id)), reversalOf: entry.reversalOf });
   events.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt) || (a.sortPriority ?? 1) - (b.sortPriority ?? 1) || a._id.localeCompare(b._id));
   let running = 0;
   return events.map(event => { running = money(running + event.effect); return { ...event, balance: running }; });
@@ -172,10 +203,16 @@ export async function createLedgerEntry(userId, input, adminId) {
       const refund = input.type === 'refund';
       if (input.type === 'clear') { if (context.balance <= 0) fail('There is no positive outstanding balance to collect.'); entryAmount = context.balance; }
       if (refund && (context.balance >= 0 || toPaise(entryAmount) > toPaise(-context.balance))) fail('Refund cannot exceed the account credit balance.');
-      if (!refund && !input.allowAdvance && toPaise(entryAmount) > Math.max(0, toPaise(context.balance))) fail('Payment exceeds the outstanding balance. Enable advance credit to accept an overpayment.');
+      const billAllocation = input.type === 'payment' && input.allocationMode === 'bill';
+      const selectedBill = billAllocation ? context.effective.find(doc => String(doc._id) === input.billId) : null;
+      if (billAllocation && !selectedBill) fail('Choose a bill belonging to this account. Converted delivery notes must be paid against their invoice.');
+      if (billAllocation && (selectedBill.status !== 'completed' || !(selectedBill.balanceDue > 0))) fail('This bill is voided or already paid. Refresh the bills and choose an unpaid bill.');
+      if (billAllocation && toPaise(entryAmount) > toPaise(selectedBill.balanceDue)) fail('Payment exceeds this bill’s remaining due. Enter a smaller amount.');
+      if (!refund && !billAllocation && !input.allowAdvance && toPaise(entryAmount) > Math.max(0, toPaise(context.balance))) fail('Payment exceeds the outstanding balance. Enable advance credit to accept an overpayment.');
       let remaining = entryAmount;
       const field = refund ? 'refunds' : 'payments';
-      const eligible = context.effective.filter(doc => (refund ? doc.refundDue : doc.balanceDue) > 0 && (refund || doc.status === 'completed'));
+      const candidates = billAllocation ? [selectedBill] : input.type === 'payment' && input.allocationMode === 'account' ? [] : context.effective;
+      const eligible = candidates.filter(doc => (refund ? doc.refundDue : doc.balanceDue) > 0 && (refund || doc.status === 'completed'));
       eligible.sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999') || new Date(a.createdAt) - new Date(b.createdAt));
       for (const sale of eligible) {
         if (!remaining) break;
@@ -196,6 +233,7 @@ export async function createLedgerEntry(userId, input, adminId) {
     if (Math.abs(context.balance + effect) > 100000000) fail('The resulting account balance exceeds the supported limit.');
     const [entry] = await LedgerEntry.create([{ _id: id, userId, requestId: input.requestId, requestFingerprint: fingerprint, type: input.type, amount: entryAmount, effect, delta,
       previousBalance: context.balance, resultingBalance: money(context.balance + effect), method, reference: input.reference, reason: input.reason, dueDate: input.dueDate,
+      ...(input.type === 'payment' ? { allocationMode: input.allocationMode || 'auto', ...(input.billId ? { billId: input.billId } : {}) } : {}),
       ...(input.type === 'reversal' ? { reversalOf: input.reversalOf } : {}), allocations, createdBy: adminId, createdAt: now }], { session });
     return entry;
   });

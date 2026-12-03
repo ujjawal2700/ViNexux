@@ -499,6 +499,10 @@ export const adminService = {
     return response.data;
   },
 
+  async getTopLineAdmin() { return (await apiClient.get('/admin/cms/top-line')).data; },
+
+  async updateTopLineAdmin(topLine) { return (await apiClient.put('/admin/cms/top-line', topLine)).data; },
+
   async getWebsiteSettingsAdmin() {
     const response = await apiClient.get('/admin/cms/website-settings');
     return response.data;

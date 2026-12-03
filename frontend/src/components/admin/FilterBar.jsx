@@ -40,6 +40,7 @@ const FilterBar = ({
         {filters.map((filter, idx) => (
           <div key={idx} className="min-w-0 w-full lg:w-48">
             <Select
+              aria-label={filter.label}
               value={filter.value || ''}
               onChange={(e) => filter.onChange(e.target.value)}
               options={filter.options}

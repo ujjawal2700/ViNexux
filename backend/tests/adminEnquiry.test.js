@@ -119,6 +119,7 @@ const runAdminEnquiryTests = async () => {
       purpose: 'signup',
     });
     const cust2Token = cust2Verify.body.data.accessToken;
+    const cust2UserId = cust2Verify.body.data.user.id;
     const cust2Headers = { Authorization: `Bearer ${cust2Token}` };
 
     // 3. Dealer User
@@ -248,6 +249,20 @@ const runAdminEnquiryTests = async () => {
     const searchRes = await request(`/api/admin/enquiries?search=${testEnquiryNumber}`, { method: 'GET', headers: adminHeaders });
     assert(searchRes.status === 200, '9. Search by enquiryNumber returns 200');
     assert(searchRes.body.data.enquiries.length > 0, 'Search returned target enquiry');
+
+    // Profile history must preserve the userId filter through query validation.
+    const ownerHistory = await request(`/api/admin/enquiries?userId=${custUserId}`, { method: 'GET', headers: adminHeaders });
+    assert(ownerHistory.status === 200, 'Customer history filter returns 200');
+    assert(ownerHistory.body.data.enquiries.length === 1 && ownerHistory.body.data.enquiries[0]._id === testEnquiryId, 'History contains only the selected customer’s enquiry');
+    const newCustomerHistory = await request(`/api/admin/enquiries?userId=${cust2UserId}`, { method: 'GET', headers: adminHeaders });
+    assert(newCustomerHistory.status === 200, 'New customer history returns 200');
+    assert(newCustomerHistory.body.data.enquiries.length === 0 && newCustomerHistory.body.data.pagination.totalItems === 0, 'New customer history and count stay empty despite another customer’s enquiry');
+    const scopedSearch = await request(`/api/admin/enquiries?userId=${cust2UserId}&search=${testEnquiryNumber}`, { method: 'GET', headers: adminHeaders });
+    assert(scopedSearch.status === 200 && scopedSearch.body.data.enquiries.length === 0, 'Search cannot escape the selected customer’s history');
+    for (const invalidUserId of ['', 'invalid-id', 'undefined']) {
+      const invalidHistory = await request(`/api/admin/enquiries?userId=${invalidUserId}`, { method: 'GET', headers: adminHeaders });
+      assert(invalidHistory.status === 400, 'Invalid customer filters are rejected rather than returning every enquiry');
+    }
 
     // -------------------------------------------------------------
     // SECTION C: DETAIL VIEW (10-12)

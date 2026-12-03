@@ -18,12 +18,16 @@ export const listCustomers = async (query = {}, includePrivatePricing = false) =
     limit = 20,
     accountStatus,
     status,
+    showDealerPrices,
     search,
     sortBy = 'createdAt',
     sortOrder = 'desc',
   } = query;
 
   const filter = { role: 'customer' };
+  if (showDealerPrices === true) filter.showDealerPrices = true;
+  // Older customer records without the flag also use regular customer prices.
+  if (showDealerPrices === false) filter.showDealerPrices = { $ne: true };
 
   const targetStatus = accountStatus || status;
   if (targetStatus) {

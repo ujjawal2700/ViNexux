@@ -42,6 +42,8 @@ const AdminCustomerDetailPage = () => {
 
   const [enquiries, setEnquiries] = useState([]);
   const [enquiriesLoading, setEnquiriesLoading] = useState(false);
+  const [enquiriesError, setEnquiriesError] = useState(null);
+  const [enquiriesRetry, setEnquiriesRetry] = useState(0);
 
   const [statusTargetStatus, setStatusTargetStatus] = useState('');
   const [statusConfirmOpen, setStatusConfirmOpen] = useState(false);
@@ -68,31 +70,29 @@ const AdminCustomerDetailPage = () => {
   }, [id]);
 
   useEffect(() => {
-    if (!customer) return;
+    if (!id) return;
+    const controller = new AbortController();
 
     const fetchCustomerEnquiries = async () => {
       setEnquiriesLoading(true);
+      setEnquiries([]);
+      setEnquiriesError(null);
       try {
-        const res = await adminService.getEnquiries({ userId: customer._id, limit: 50 });
-        let list = res.data?.enquiries || res.enquiries || [];
-
-        // Fallback search by email if userId filter yields no results
-        if (list.length === 0 && customer.email) {
-          const emailRes = await adminService.getEnquiries({ search: customer.email, limit: 50 });
-          list = emailRes.data?.enquiries || emailRes.enquiries || [];
-        }
-
-        setEnquiries(list);
+        const res = await adminService.getEnquiries({ userId: id, limit: 50 }, { signal: controller.signal });
+        if (!controller.signal.aborted) setEnquiries(res.data?.enquiries || res.enquiries || []);
       } catch (err) {
+        if (controller.signal.aborted) return;
         console.warn('Failed to load customer enquiries:', err);
         setEnquiries([]);
+        setEnquiriesError(err.response?.data?.message || 'Could not load this customer’s enquiry history.');
       } finally {
-        setEnquiriesLoading(false);
+        if (!controller.signal.aborted) setEnquiriesLoading(false);
       }
     };
 
     fetchCustomerEnquiries();
-  }, [customer]);
+    return () => controller.abort();
+  }, [id, enquiriesRetry]);
 
   const [pricingSaving, setPricingSaving] = useState(false);
   const toggleDealerPrices = async () => {
@@ -253,6 +253,8 @@ const AdminCustomerDetailPage = () => {
             <Skeleton className="h-20 w-full rounded-xl" />
             <Skeleton className="h-20 w-full rounded-xl" />
           </div>
+        ) : enquiriesError ? (
+          <ErrorState title="Unable to load enquiry history" description={enquiriesError} onRetry={() => setEnquiriesRetry(value => value + 1)} />
         ) : enquiries.length === 0 ? (
           <div className="p-6 rounded-2xl bg-card border border-border text-center space-y-2">
             <Package className="w-8 h-8 text-muted-foreground mx-auto opacity-50" />

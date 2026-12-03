@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { getTopLine, updateTopLine } from '../services/cms.service.js';
 import { uploadImage, deleteImage } from '../controllers/upload.controller.js';
 import { PromotionalBanner } from '../models/PromotionalBanner.js';
 import { AppError } from '../utils/AppError.js';
@@ -34,6 +35,8 @@ import {
   editWebsiteSettingsAdmin,
   uploadWebsiteAssetImg,
 } from '../controllers/adminCms.controller.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { ApiResponse } from '../utils/ApiResponse.js';
 import { validate } from '../middlewares/validate.js';
 import { authenticate, authorize } from '../middlewares/auth.middleware.js';
 import { uploadSingle } from '../middlewares/upload.middleware.js';
@@ -49,6 +52,7 @@ import {
   updateTrustBadgeSchema,
   footerContentSchema,
   websiteSettingsSchema,
+  topLineSchema,
   websiteAssetSchema,
 } from '../validators/cms.validator.js';
 
@@ -115,6 +119,15 @@ router.post('/footer-content/images/:kind', (req, res, next) => {
 });
 router.get('/footer-content', fetchFooterContentAdmin);
 router.put('/footer-content', validate(footerContentSchema), editFooterContentAdmin);
+
+// Independently permissioned top-line controls; no access to other site settings.
+router.get('/top-line', asyncHandler(async (_req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  ApiResponse.success(res, 'Top line retrieved.', { topLine: await getTopLine() });
+}));
+router.put('/top-line', validate(topLineSchema), asyncHandler(async (req, res) => {
+  ApiResponse.success(res, 'Top line saved.', { topLine: await updateTopLine(req.body, req.user._id) });
+}));
 
 // --- Website / SEO Settings ---
 router.get('/website-settings', fetchWebsiteSettingsAdmin);
