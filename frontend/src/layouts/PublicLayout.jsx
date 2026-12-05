@@ -1,4 +1,5 @@
 import TopLineAnnouncement from '../components/ui/TopLineAnnouncement';
+import QuickQuoteTab from '../components/quotations/QuickQuoteTab';
 import { responsiveImage } from '../utils/responsiveImage';
 import { productLineKey } from '../../../shared/productVariants.js';
 import PriceGate, { LoginToViewPrices, usePriceVisibility } from '../components/products/PriceGate';
@@ -1738,6 +1739,7 @@ const PublicLayout = () => {
           <Outlet />
         </Suspense>
       </main>
+      <QuickQuoteTab />
 
 
       <ThemeDecorations config={theme.config} placement="footer" />

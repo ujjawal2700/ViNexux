@@ -95,16 +95,30 @@ test('admin quotation settings and follow-up controls manage configurations and 
   await page.screenshot({ path: testInfo.outputPath('admin-quotation.png'), fullPage: true });
 });
 
-test('storefront omits quick quotation promotions while the existing wizard still accepts typed camera counts', async ({ page }) => {
+test('storefront quotation button stays in the corner on desktop and mobile and opens the wizard', async ({ page }, testInfo) => {
   await setup(page);
   await page.goto('/');
-  for (const width of [1280, 390]) {
+  const shortcut = page.getByRole('link', { name: 'Get quick CCTV quotation', exact: true });
+  const suggestion = page.getByRole('complementary', { name: 'Quick CCTV quotation suggestion' });
+  for (const width of [1280, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
-    await expect(page.getByRole('link', { name: 'Get quick CCTV quotation', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Quick CCTV Quote', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('complementary', { name: 'Quick CCTV quotation suggestion' })).toHaveCount(0);
+    await expect(shortcut).toBeVisible();
+    await expect(suggestion).toBeVisible();
+    const bounds = await shortcut.boundingBox();
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
+    expect(width - bounds.x - bounds.width).toBeLessThan(32);
+    expect(900 - bounds.y - bounds.height).toBeLessThan(32);
+    await page.screenshot({ path: testInfo.outputPath(`quotation-shortcut-${width}.png`) });
   }
-  await page.goto('/cctv-quote');
+  await page.getByRole('button', { name: 'Dismiss quotation suggestion' }).click();
+  await expect(suggestion).toHaveCount(0);
+  await expect(shortcut).toBeVisible();
+  await page.reload();
+  await expect(suggestion).toBeVisible();
+  await shortcut.click();
+  await expect(page).toHaveURL('/cctv-quote');
+  await expect(shortcut).toHaveCount(0);
   await page.getByRole('button', { name: /^HD Camera/ }).click();
   await page.getByRole('button', { name: 'Next Step' }).click();
   const count = page.getByLabel('Dome Cameras (indoor)', { exact: true });
