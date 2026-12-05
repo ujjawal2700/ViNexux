@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import contentService from '../../services/contentService';
 import useWebsiteSettings from '../../hooks/useWebsiteSettings';
+import useAuth from '../../hooks/useAuth';
 import { X, ChevronRight, ChevronLeft } from 'lucide-react';
 
 /**
@@ -12,6 +13,7 @@ const PromotionalOfferModal = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { settings } = useWebsiteSettings();
+  const { user } = useAuth();
 
   const [banners, setBanners] = useState([]);
   const [isOpen, setIsOpen] = useState(false);
@@ -176,7 +178,7 @@ const PromotionalOfferModal = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen]);
 
-  if (!isOpen || banners.length === 0) return null;
+  if (!isOpen || banners.length === 0 || (user?.role === 'customer' && !user.email)) return null;
 
   const currentBanner = banners[currentIndex] || banners[0];
 

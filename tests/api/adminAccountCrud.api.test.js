@@ -75,6 +75,15 @@ test('customer creation uses the customer role and has no dealer approval', asyn
   const res = await request.post('/customer').set('x-role', 'admin').send(body);
   expect(res.status).toBe(201); expect(users[0].role).toBe('customer'); expect(profiles).toHaveLength(0);
 });
+test.each([undefined, '', '   '])('admin creates a customer without email (%s)', async email => {
+  const res = await request.post('/customer').set('x-role', 'admin').send({ fullName: 'Phone Customer', phone: '9876543210', email });
+  expect(res.status).toBe(201);
+  expect(users[0]).toMatchObject({ role: 'customer', createdVia: 'admin', isEmailVerified: false });
+  expect(users[0].email).toBeUndefined();
+});
+test('invalid optional email is rejected rather than discarded', async () => {
+  expect((await request.post('/customer').set('x-role', 'admin').send({ fullName: 'Phone Customer', phone: '9876543210', email: 'bad' })).status).toBe(400);
+});
 test('employees and ordinary users cannot mutate accounts, even with write access elsewhere', async () => {
   for (const role of ['employee', 'customer', 'dealer']) {
     for (const method of ['post', 'put', 'delete']) {

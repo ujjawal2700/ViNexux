@@ -68,7 +68,7 @@ const userSchema = new mongoose.Schema(
     },
     email: {
       type: String,
-      required: [function () { return this.role !== 'customer' || this.createdVia !== 'pos'; }, 'Email address is required'],
+      required: [function () { return this.role !== 'customer' || !['pos', 'admin'].includes(this.createdVia); }, 'Email address is required'],
       trim: true,
       lowercase: true,
       match: [/^\S+@\S+\.\S+$/, 'Please enter a valid email address'],
@@ -77,7 +77,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
-    createdVia: { type: String, enum: ['signup', 'pos'], default: 'signup' },
+    createdVia: { type: String, enum: ['signup', 'pos', 'admin'], default: 'signup' },
     posBillingProfile: {
       type: new mongoose.Schema({
         name: { type: String, trim: true, maxlength: 100 }, email: { type: String, trim: true, maxlength: 150 },

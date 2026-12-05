@@ -84,6 +84,17 @@ export const otpRequestRateLimiter = rateLimit({
   },
 });
 
+export const customerEmailRequestRateLimiter = rateLimit({
+  store: new MongoRateLimitStore({ prefix: 'email-completion' }),
+  windowMs: config.otpRequestWindowMinutes * 60000,
+  max: config.otpRequestMax,
+  skip: () => isTest,
+  keyGenerator: req => `email-completion:${req.user._id}`,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Too many email code requests. Please try again later.' },
+});
+
 /**
  * Rate limiter middleware for OTP send and verification endpoints.
  * Limits IP addresses to a max of 15 requests per 15-minute window.

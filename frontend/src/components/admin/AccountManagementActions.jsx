@@ -32,7 +32,7 @@ export default function AccountManagementActions({ role, record, onSaved, layout
   const label = dealer ? 'Dealer' : 'Customer';
   const base = dealer ? '/admin/dealer-accounts' : '/admin/customers';
   const user = dealer ? record?.userId : record;
-  const fields = [...commonFields, ...(dealer ? dealerFields : [])];
+  const fields = [...commonFields.map(([key, title, required]) => [key, title, key === 'email' && !dealer && !user?.email ? false : required]), ...(dealer ? dealerFields : [])];
   const start = () => {
     const values = Object.fromEntries(fields.map(([key]) => [key, (commonFields.some(([name]) => name === key) ? user?.[key] : record?.[key]) || '']));
     if (dealer) values.address = record?.address || user?.address || '';
@@ -107,7 +107,7 @@ export default function AccountManagementActions({ role, record, onSaved, layout
           })}</div>
         </section>}
         </fieldset>
-        {!record && <p className="text-xs text-gray-500">The account holder signs in using the existing OTP login with their email or mobile number.</p>}
+        {!record && <p className="text-xs text-gray-500">The account holder signs in using OTP. Customers without an email address will be asked to add and verify one when they sign in.</p>}
         {error && <p role="alert" className="text-rose-700">{error}</p>}
         <div className="flex justify-end gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={() => setOpen(false)}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? 'Saving…' : record ? 'Save Account' : dealer ? 'Create & Approve Dealer' : 'Create Customer'}</Button></div>
       </form>

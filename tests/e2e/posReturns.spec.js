@@ -87,7 +87,7 @@ test('sale returns searches invoice and product/customer identifiers, returns pa
 
 for (const role of ['customer', 'dealer']) test(`${role} sees returned products, credit notes, refunds and pending amounts on their own invoice`, async ({ page }, testInfo) => {
   await mockApi(page); await seedBrowserSession(page, 'account');
-  const user = { _id: customerId, fullName: 'Invoice Owner', role, dealerStatus: role === 'dealer' ? 'approved' : undefined };
+  const user = { _id: customerId, fullName: 'Invoice Owner', email: 'invoice-owner@example.test', role, dealerStatus: role === 'dealer' ? 'approved' : undefined };
   for (const path of ['**/api/auth/me', '**/api/auth/refresh-token']) await page.route(path, route => route.fulfill({ json: { success: true, data: { user, accessToken: 'owner-token' } } }));
   const sale = posInvoiceFixture(); sale.items[0].returnedQuantity = 1; sale.returnedAmount = 3550; sale.refundDue = 1550;
   sale.returns = [{ creditNoteNumber: 'VI/26-27/CN000001', items: [{ productId: sale.items[0].productId, quantity: 1 }], amount: 3550, reason: 'Camera returned', createdAt: new Date().toISOString() }];

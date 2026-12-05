@@ -13,10 +13,12 @@ import {
   logout,
   getCurrentUser,
   updateProfile,
+  sendCustomerEmailOtp,
+  verifyCustomerEmailOtp,
 } from '../controllers/auth.controller.js';
 import { validate } from '../middlewares/validate.js';
 import { authenticate } from '../middlewares/auth.middleware.js';
-import { authRateLimiter, otpRateLimiter, otpRequestRateLimiter } from '../middlewares/rateLimiter.js';
+import { authRateLimiter, otpRateLimiter, otpRequestRateLimiter, customerEmailRequestRateLimiter } from '../middlewares/rateLimiter.js';
 import {
   signupSchema,
   googleAuthSchema,
@@ -28,6 +30,8 @@ import {
   forceLoginSchema,
   refreshTokenSchema,
   updateProfileSchema,
+  customerEmailSchema,
+  verifyCustomerEmailSchema,
 } from '../validators/auth.validator.js';
 
 const router = Router();
@@ -45,6 +49,8 @@ router.post('/force-login', authRateLimiter, validate(forceLoginSchema), forceLo
 router.post('/refresh-token', authRateLimiter, validate(refreshTokenSchema), refreshToken);
 
 // Protected Authentication Endpoints
+router.post('/email/send-otp', authenticate, validate(customerEmailSchema), customerEmailRequestRateLimiter, sendCustomerEmailOtp);
+router.post('/email/verify-otp', authenticate, otpRateLimiter, validate(verifyCustomerEmailSchema), verifyCustomerEmailOtp);
 router.post('/logout', authenticate, logout);
 router.get('/me', authenticate, getCurrentUser);
 router.put('/profile', authenticate, validate(updateProfileSchema), updateProfile);

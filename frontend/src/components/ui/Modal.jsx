@@ -27,6 +27,7 @@ export const Modal = ({
   footer,
   size = 'md',
   closeOnOutsideClick = true,
+  showCloseButton = true,
   className = '',
 }) => {
   const { inStorefront, themeStyle } = useThemeScope();
@@ -73,14 +74,14 @@ export const Modal = ({
                   </DialogPrimitive.Description>
                 )}
               </div>
-              <DialogPrimitive.Close asChild>
+              {showCloseButton && <DialogPrimitive.Close asChild>
                 <button
                   className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
                   title="Close modal"
                 >
                   <X className="w-4 h-4" />
                 </button>
-              </DialogPrimitive.Close>
+              </DialogPrimitive.Close>}
             </div>
           )}
 

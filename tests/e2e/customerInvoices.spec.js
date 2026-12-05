@@ -19,7 +19,7 @@ test('shared invoice asks for the purchase phone and verifies OTP before showing
     return route.fulfill({ json: { success: true, data: { mockOtpEnabled: true, mockOtp: '123456', resendAvailableInSeconds: 0 } } });
   });
   await page.route('**/api/auth/verify-otp', route => route.fulfill({ json: { success: true, data: {
-    accessToken: 'e2e-access', refreshToken: 'customer-refresh', user: { _id: '507f1f77bcf86cd799439011', name: 'Invoice Customer', role: 'customer', phone: '9876543210' },
+    accessToken: 'e2e-access', refreshToken: 'customer-refresh', user: { _id: '507f1f77bcf86cd799439011', name: 'Invoice Customer', role: 'customer', phone: '9876543210', email: 'invoice@example.test' },
     session: { expiresAt: new Date(Date.now() + 86400000).toISOString() },
   } } }));
   const localLink = publicInvoiceUrl(token, { origin: baseURL.replace('127.0.0.1', 'localhost') });

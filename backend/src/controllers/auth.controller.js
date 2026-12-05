@@ -3,6 +3,14 @@ import { authService } from '../services/auth.service.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { HTTP_STATUS } from '../constants/httpStatusCodes.js';
+import { customerEmailService } from '../services/customerEmail.service.js';
+
+export const sendCustomerEmailOtp = asyncHandler(async (req, res) => {
+  return ApiResponse.success(res, 'Email verification code sent.', await customerEmailService.send(req.user, req.body.identifier));
+});
+export const verifyCustomerEmailOtp = asyncHandler(async (req, res) => {
+  return ApiResponse.success(res, 'Email address verified.', await customerEmailService.verify(req.user, req.body.identifier, req.body.otp));
+});
 
 export const signup = asyncHandler(async (req, res) => {
   const {

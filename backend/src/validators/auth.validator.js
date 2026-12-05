@@ -10,6 +10,13 @@ const contactIdentifier = z.string().trim().min(3).max(254).refine(
   { message: 'Enter a valid email address or 10-digit Indian mobile number' }
 );
 
+export const customerEmailSchema = {
+  body: z.object({ identifier: z.string().trim().email().max(254).toLowerCase() }).strict(),
+};
+export const verifyCustomerEmailSchema = {
+  body: customerEmailSchema.body.extend({ otp: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit email code') }),
+};
+
 export const signupSchema = {
   body: z
     .object({

@@ -439,6 +439,17 @@ export const AuthProvider = ({ children }) => {
     return response;
   };
 
+  // Store the verified address from the server without requiring another login.
+  const verifyCustomerEmail = async (email, otp) => {
+    const response = await authService.verifyCustomerEmailOtp(email, otp);
+    if (response.success && response.data?.user) {
+      const updated = { ...user, ...response.data.user };
+      setUser(updated);
+      setStoredUser(updated, 'customer');
+    }
+    return response;
+  };
+
   // Computed authentication flags:
   // isAuthenticated is TRUE ONLY for Customers/Dealers on the storefront.
   // isAdminAuthenticated is TRUE ONLY for Administrators in the Admin panel.
@@ -464,6 +475,7 @@ export const AuthProvider = ({ children }) => {
     googleLogin,
     sendOtp,
     verifyOtp,
+    verifyCustomerEmail,
     verifyResetOtp,
     resetPassword,
     forceLogin,

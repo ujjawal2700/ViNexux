@@ -1,6 +1,14 @@
 import apiClient from '../api/axios';
 
 export const authService = {
+  sendCustomerEmailOtp: async (email) => {
+    const response = await apiClient.post('/auth/email/send-otp', { identifier: email }, { portal: 'customer' });
+    return response.data;
+  },
+  verifyCustomerEmailOtp: async (email, otp) => {
+    const response = await apiClient.post('/auth/email/verify-otp', { identifier: email, otp }, { portal: 'customer' });
+    return response.data;
+  },
   // Signup customer / user
   signup: async (signupData) => {
     const response = await apiClient.post('/auth/signup', signupData);

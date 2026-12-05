@@ -45,7 +45,10 @@ const customerDiscount = z.number().finite().min(0).max(100).refine(value => Mat
 const requiredGstin = z.string().trim().toUpperCase().regex(/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, 'Enter a valid GSTIN.');
 const dealerBusinessBody = z.object(Object.fromEntries(Object.entries(createDealerProfileSchema.body.omit({ kycDocuments: true }).shape).map(([key, schema]) => [key, key === 'companyName' ? schema : z.preprocess(value => typeof value === 'string' && !value.trim() ? undefined : value, schema)]))).extend({ gstin: requiredGstin }).strict();
 const dealerEnrollmentBody = dealerBusinessBody.extend(contact).strict();
-export const accountBody = role => z.object({ ...contact, ...(role === 'dealer' ? business : { customerDiscountPercent: customerDiscount, showDealerPrices: z.boolean().optional() }) }).strict();
+export const accountBody = role => z.object({ ...contact, ...(role === 'dealer' ? business : {
+  email: z.preprocess(value => typeof value === 'string' && !value.trim() ? undefined : value, contact.email.optional()),
+  customerDiscountPercent: customerDiscount, showDealerPrices: z.boolean().optional(),
+}) }).strict();
 const idParams = z.object({ id: z.string().regex(/^[a-f\d]{24}$/i, 'Invalid account ID') });
 export const superAdminAccountsOnly = (req, res, next) => isSuperAdmin(req.user) ? next() : next(new AppError('Only super admins can create, edit, convert or delete accounts.', 403, 'FORBIDDEN'));
 
@@ -69,15 +72,17 @@ export async function saveAccount({ id, role, data, actorId, converting = false,
   try {
     await session.withTransaction(async () => {
       const creating = !id;
-      const user = creating ? new User({ role, createdBy: actorId }) : await resolveUser(id, converting ? 'customer' : role, session);
+      const user = creating ? new User({ role, createdBy: actorId, createdVia: 'admin' }) : await resolveUser(id, converting ? 'customer' : role, session);
       if (converting && (user.accountStatus !== 'active' || user.status === 'blocked')) throw new AppError('Activate this customer account before converting it to a dealer.', 409, 'CONFLICT');
       // Provision password access without displaying or transmitting a default password.
       // Customers/dealers sign in through the existing OTP flow.
       if (creating) user.passwordHash = await bcrypt.hash(randomBytes(32).toString('hex'), 10);
       const previousIdentifiers = [user.email, user.phone].filter(Boolean);
-      const changedEmail = !creating && !converting && user.email !== data.email;
+      const nextEmail = data.email || user.email;
+      const changedEmail = !creating && !converting && user.email !== nextEmail;
       const changedPhone = !creating && !converting && user.phone !== data.phone;
       if (!converting) Object.assign(user, Object.fromEntries(Object.keys(contact).map(key => [key, data[key]])), { name: data.fullName, status: data.accountStatus });
+      if (!converting) user.email = nextEmail;
       if (changedEmail) { user.isEmailVerified = false; user.googleId = undefined; }
       if (changedPhone) user.isPhoneVerified = false;
       if (converting) { user.role = 'dealer'; user.customerDiscountPercent = undefined; user.showDealerPrices = false; }

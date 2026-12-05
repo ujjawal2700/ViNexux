@@ -54,7 +54,7 @@ export default function CustomerPushPrompt() {
   const { user, isLoading } = useAuth();
   const { pathname } = useLocation();
   const accountId = user?._id || user?.id;
-  if (isLoading || !accountId || pathname.startsWith('/admin') || pathname === '/account/notifications'
+  if (isLoading || !accountId || (user.role === 'customer' && !user.email) || pathname.startsWith('/admin') || pathname === '/account/notifications'
     || !isFirebaseConfigured || typeof Notification === 'undefined' || !('serviceWorker' in navigator)) return null;
   return <Prompt key={accountId} accountId={accountId} />;
 }

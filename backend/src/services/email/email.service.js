@@ -43,6 +43,7 @@ export const emailService = {
    */
   async sendOtpEmail({ email, otp, purpose = 'login' }) {
     const subjectMap = {
+      'email-link': 'Vinexus — Verify Your Email Address',
       signup: 'Welcome to Vinexus — Verify Your Account OTP',
       login: 'Vinexus Verification Code',
       'phone-change': 'Vinexus Account Security Code',
@@ -56,7 +57,7 @@ export const emailService = {
       <div style="font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px;">
         <h2 style="color: #6b21a8; text-align: center;">Vinexus</h2>
         <p>Hello,</p>
-        <p>Your verification code for <strong>${purpose}</strong> is:</p>
+        <p>Your verification code for <strong>${purpose === 'email-link' ? 'email verification' : purpose}</strong> is:</p>
         <div style="background-color: #f3e8ff; border-radius: 6px; padding: 15px; text-align: center; margin: 20px 0;">
           <span style="font-size: 28px; font-weight: bold; letter-spacing: 5px; color: #581c87;">${otp}</span>
         </div>

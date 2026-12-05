@@ -9,7 +9,7 @@ for (const portal of ['customer', 'admin']) test(`${portal} OTP submits automati
   await page.route('**/api/auth/verify-otp', route => {
     const body = route.request().postDataJSON(); attempts.push(body);
     if (attempts.length === 1) return route.fulfill({ status: 400, json: { success: false, message: 'Invalid or expired verification code' } });
-    return route.fulfill({ json: { success: true, data: { accessToken: 'e2e-access', refreshToken: portal === 'admin' ? 'admin-refresh' : 'customer-refresh', user: { _id: id, name: 'Login User', role: portal, phone: '9876543210' }, session: { expiresAt: new Date(Date.now() + 86400000).toISOString() } } } });
+    return route.fulfill({ json: { success: true, data: { accessToken: 'e2e-access', refreshToken: portal === 'admin' ? 'admin-refresh' : 'customer-refresh', user: { _id: id, name: 'Login User', role: portal, phone: '9876543210', email: `${portal}@example.test` }, session: { expiresAt: new Date(Date.now() + 86400000).toISOString() } } } });
   });
   await page.goto(portal === 'admin' ? '/admin/login' : '/login');
   if (portal === 'admin') {
@@ -33,7 +33,7 @@ for (const portal of ['customer', 'admin']) test(`${portal} OTP submits automati
 test('customer OTP accepts operating-system autofill without clicking Verify', async ({ page }) => {
   await mockApi(page); await seedBrowserSession(page, 'storefront');
   await page.route('**/api/auth/send-otp', route => route.fulfill({ json: { success: true, data: { mockOtpEnabled: true } } }));
-  await page.route('**/api/auth/verify-otp', route => route.fulfill({ json: { success: true, data: { accessToken: 'e2e-access', refreshToken: 'customer-refresh', user: { _id: id, role: 'customer', phone: '9876543210' } } } }));
+  await page.route('**/api/auth/verify-otp', route => route.fulfill({ json: { success: true, data: { accessToken: 'e2e-access', refreshToken: 'customer-refresh', user: { _id: id, role: 'customer', phone: '9876543210', email: 'customer@example.test' } } } }));
   await page.goto('/login'); await page.getByPlaceholder('Email ID Or 9876543210').fill('9876543210');
   await page.getByRole('button', { name: 'Get OTP' }).click();
   await page.getByLabel('OTP digit 1', { exact: true }).fill('123456');

@@ -857,6 +857,7 @@ export const authService = {
         role: user.role,
         ...await accessProfile(user),
         isPhoneVerified: user.isPhoneVerified,
+        isEmailVerified: user.isEmailVerified,
         accountStatus: user.accountStatus,
         dealerStatus,
         kycStatus: dealerStatus,
@@ -964,6 +965,8 @@ export const authService = {
         ...await accessProfile(user),
         accountStatus: user.accountStatus,
         status: user.status,
+        isPhoneVerified: user.isPhoneVerified,
+        isEmailVerified: user.isEmailVerified,
         dealerStatus: user.dealerStatus,
         dealerProfileId: user.dealerProfileId,
       },
@@ -1021,6 +1024,7 @@ export const authService = {
         role: user.role,
         ...await accessProfile(user),
         isPhoneVerified: user.isPhoneVerified,
+        isEmailVerified: user.isEmailVerified,
         accountStatus: user.accountStatus,
         dealerStatus,
         kycStatus: dealerStatus,
@@ -1064,6 +1068,9 @@ export const authService = {
 
     // Update Email (check for duplicates if changed)
     if (email && email.trim().toLowerCase() !== user.email) {
+      if (user.role === 'customer' && !user.email) {
+        throw new AppError('Verify your email address using the email verification prompt first.', 403, 'EMAIL_VERIFICATION_REQUIRED');
+      }
       const normalizedEmail = email.trim().toLowerCase();
       const existingUser = await User.findOne({ email: normalizedEmail, _id: { $ne: userId } });
       if (existingUser) {
@@ -1134,6 +1141,7 @@ export const authService = {
         role: user.role,
         ...await accessProfile(user),
         isPhoneVerified: user.isPhoneVerified,
+        isEmailVerified: user.isEmailVerified,
         accountStatus: user.accountStatus,
         dealerStatus,
         kycStatus: dealerStatus,

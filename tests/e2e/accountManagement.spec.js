@@ -41,7 +41,7 @@ for (const dealer of [false, true]) {
     await page.getByRole('button', { name: `Create ${dealer ? 'Dealer' : 'Customer'}`, exact: true }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Full name *', { exact: true }).fill('New Owner');
-    await dialog.getByLabel('Email address *', { exact: true }).fill('owner@example.com');
+    await dialog.getByLabel(dealer ? 'Email address *' : 'Email address (optional)', { exact: true }).fill('owner@example.com');
     await dialog.getByLabel('Mobile number *', { exact: true }).fill('9876543210');
     if (dealer) {
       await expect(dialog.getByLabel('GSTIN *', { exact: true })).toHaveAttribute('required', '');

@@ -7,6 +7,7 @@ import { useLocation } from 'react-router-dom';
 import useWebsiteSettings from './hooks/useWebsiteSettings';
 import PushNotificationBridge from './components/ui/PushNotificationBridge';
 import CustomerPushPrompt from './components/ui/CustomerPushPrompt';
+import CustomerEmailPrompt from './components/auth/CustomerEmailPrompt';
 import { SeasonalThemeProvider, StorefrontOverlayScope } from './context/SeasonalThemeContext';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
@@ -51,6 +52,7 @@ function App() {
             <MicrosoftClarity />
             <AppRoutes />
             <StorefrontOverlayScope>
+              <CustomerEmailPrompt />
               <StorageConsentBanner />
               <PromotionalOfferModal />
             </StorefrontOverlayScope>
