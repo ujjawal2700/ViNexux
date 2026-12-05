@@ -302,6 +302,11 @@ export const VerifyOtpPage = () => {
           </div>
           <span>{mockOtpEnabled ? `Mock mode is enabled. Use code ${mockOtp || '123456'}.` : `Check your ${portal === 'admin' || !identifier.includes('@') ? 'SMS' : 'email'} for the 6-digit code`}</span>
         </div>
+        {portal !== 'admin' && identifier.includes('@') && (
+          <p className="mb-4 text-xs leading-relaxed text-gray-500">
+            Haven’t received the OTP? Check your Spam or Junk folder, then try resending the code.
+          </p>
+        )}
 
         {/* Error Alert Notice */}
         {error && (

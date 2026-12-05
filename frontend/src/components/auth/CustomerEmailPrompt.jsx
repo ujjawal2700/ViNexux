@@ -47,6 +47,7 @@ function EmailForm() {
         <input type="email" autoComplete="email" autoFocus required maxLength={254} value={email} disabled={busy} onChange={event => setEmail(event.target.value)} className="mt-1 block w-full rounded-lg border border-gray-300 p-3" />
       </label> : <>
         <p role="status" className="text-sm text-gray-600">Enter the 6-digit code sent to <strong>{sentEmail}</strong>.</p>
+        <p className="text-xs leading-relaxed text-gray-500">Haven’t received the OTP? Check your Spam or Junk folder, then try resending the code.</p>
         <label className="block text-sm font-medium">Email verification code
           <input autoFocus autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" required maxLength={6} value={otp} disabled={busy} onChange={event => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))} className="mt-1 block w-full rounded-lg border border-gray-300 p-3 tracking-widest" />
         </label>
