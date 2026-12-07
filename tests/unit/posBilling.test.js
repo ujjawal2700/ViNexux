@@ -67,8 +67,10 @@ describe('POS calculation and input validation', () => {
   });
   test('date filters use IST inclusive days and escape regular expressions', () => {
     const filter = posService.buildFilter({ from: '2026-10-13', to: '2026-10-13', search: 'a.*b' });
-    expect(filter.createdAt.$gte.toISOString()).toBe('2026-10-12T18:30:00.000Z');
-    expect(filter.createdAt.$lt.toISOString()).toBe('2026-10-13T18:30:00.000Z');
+    expect(filter.$expr.$and[0].$gte[1]).toBe('2026-10-13');
+    expect(filter.$expr.$and[1].$lte[1]).toBe('2026-10-13');
+    expect(filter.$expr.$and[0].$gte[0].$ifNull[0]).toBe('$invoiceDate');
+    expect(filter.$expr.$and[0].$gte[0].$ifNull[1].$dateToString.timezone).toBe('Asia/Kolkata');
     expect(filter.$or[0].invoiceNumber.test('axxxb')).toBe(false);
   });
 });

@@ -1,3 +1,4 @@
+import { posDocumentDate } from '../../../shared/posDates.js';
 import { returnReportRows } from './posReturnReport.service.js';
 import ExcelJS from 'exceljs';
 
@@ -34,7 +35,7 @@ export async function generatePosExport(sales) {
   // Excel has no timezone. Store a typed date representing the IST wall clock.
   const localDate = value => new Date(new Date(value).getTime() + 330 * 60000);
   for (const sale of sales) {
-    orders.addRow({ ...sale, ...sale.customer, date: localDate(sale.createdAt), net: sale.status === 'voided' ? 0 : sale.total - sale.returnedAmount });
+    orders.addRow({ ...sale, ...sale.customer, date: localDate(posDocumentDate(sale)), net: sale.status === 'voided' ? 0 : sale.total - sale.returnedAmount });
     sale.items.forEach(item => items.addRow({ ...item, invoiceNumber: sale.invoiceNumber, serials: item.serialNumbers.join(', ') }));
     for (const [type, entries] of [['Payment', sale.payments], ['Refund', sale.refunds || []]]) entries.forEach(p => payments.addRow({ ...p, customerName: sale.customer.name, phone: sale.customer.phone, gstin: sale.customer.gstin || '', invoiceNumber: sale.invoiceNumber, date: localDate(p.createdAt), type }));
     returnReportRows(sale).forEach(row => returns.addRow({ ...row, date: localDate(row.createdAt) }));

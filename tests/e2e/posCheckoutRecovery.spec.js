@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { mockApi, seedBrowserSession } from './mockApi.js';
-import { posInput } from '../helpers/posFixture.js';
+import { generatePosInvoice } from '../../backend/src/services/posInvoice.service.js';
+import { posInvoiceFixture, posInput } from '../helpers/posFixture.js';
 import { calculatePosBill, POS_SELLER_DEFAULTS } from '../../shared/posBilling.js';
 
 const setup = async (page, { missingHsn = false, creationError = null, preflightError = null } = {}) => {
@@ -20,6 +21,7 @@ const setup = async (page, { missingHsn = false, creationError = null, preflight
       else lookups++;
       return respond({ found: true, customer, needsVerification: false });
     }
+    if (path.endsWith('/sales/preview')) return route.fulfill({ contentType: 'application/pdf', body: await generatePosInvoice({ ...posInvoiceFixture(), preview: true }) });
     if (path.endsWith('/sales/validate')) {
       preflights++;
       if (preflightError) return route.fulfill({ status: 409, json: { success: false, message: 'Review quantity', details: [preflightError] } });
@@ -53,6 +55,7 @@ const saveCustomer = async page => {
 test('checkout supports partial receipts and only Cash, UPI and Bank', async ({ page }) => {
   const state = await setup(page); await saveCustomer(page);
   await page.getByRole('button', { name: /Proceed to payment/ }).click();
+  await page.getByRole('dialog', { name: 'Choose invoice date', exact: true }).getByRole('button', { name: 'Continue to payment', exact: true }).click();
   const dialog = page.getByRole('dialog');
   const amount = dialog.getByLabel('Amount received now', { exact: true });
   await expect(amount).toHaveValue('100');
@@ -61,7 +64,8 @@ test('checkout supports partial receipts and only Cash, UPI and Bank', async ({ 
   expect(await dialog.getByLabel('Payment method', { exact: true }).locator('option').allTextContents()).toEqual(['Cash', 'UPI', 'Bank']);
   await expect(dialog.getByText(/Credit sale|pay later|split tender|Cash received/)).toHaveCount(0);
   await dialog.getByLabel('Payment method', { exact: true }).selectOption('upi');
-  await dialog.getByRole('button', { name: /Complete sale & generate Tax Invoice/ }).click();
+  await dialog.getByRole('button', { name: /Preview tax invoice/ }).click();
+  await page.getByRole('dialog', { name: 'Preview tax invoice', exact: true }).getByRole('button', { name: 'Create Tax Invoice', exact: true }).click();
   await expect(dialog.getByRole('heading', { name: 'VI/26-27/000001' })).toBeVisible();
   expect(state.payload().payments).toHaveLength(1); expect(state.payload().payments[0]).toMatchObject({ method: 'upi', amount: 40 });
   expect(state.preflights()).toBe(1);
@@ -100,19 +104,80 @@ test('stock is checked before payment and points to the affected product quantit
   expect(state.preflights()).toBe(1); expect(state.creates()).toBe(0);
 });
 
+test('preview allows edits and creates only after confirmation with refreshed details', async ({ page }) => {
+  const state = await setup(page);
+  await saveCustomer(page); await page.getByRole('button', { name: /Proceed to payment/ }).click();
+  await page.getByRole('dialog', { name: 'Choose invoice date', exact: true }).getByRole('button', { name: 'Continue to payment', exact: true }).click();
+  const preview = page.getByRole('dialog', { name: 'Preview tax invoice', exact: true });
+  await page.getByRole('dialog').getByRole('button', { name: 'Preview tax invoice', exact: true }).click();
+  await expect(preview.getByTitle('Tax invoice PDF preview')).toBeVisible();
+  expect(state.creates()).toBe(0);
+  await preview.getByRole('button', { name: 'Back to payment', exact: true }).click();
+  await page.getByRole('dialog').getByLabel('Amount received now', { exact: true }).fill('25');
+  await page.getByRole('dialog').getByRole('button', { name: 'Preview tax invoice', exact: true }).click();
+  await preview.getByRole('button', { name: 'Edit bill', exact: true }).click();
+  expect(state.creates()).toBe(0);
+  await page.getByLabel('Unit price (₹)', { exact: true }).fill('150');
+  await page.getByRole('button', { name: /Proceed to payment/ }).click();
+  await page.getByRole('dialog', { name: 'Choose invoice date', exact: true }).getByRole('button', { name: 'Continue to payment', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Preview tax invoice', exact: true }).click();
+  expect(state.creates()).toBe(0);
+  await preview.getByRole('button', { name: 'Create Tax Invoice', exact: true }).click();
+  await expect.poll(() => state.creates()).toBe(1);
+  expect(state.payload().items[0].unitPrice).toBe(150);
+});
+
+test('same-name customers show phone and address, autofill the chosen account, and require an editable invoice date', async ({ page }) => {
+  const state = await setup(page);
+  const customers = [
+    { ...posInput().customer, name: 'Alex Kumar', phone: '9876543210', address: 'First Street' },
+    { ...posInput().customer, name: 'Alex Kumar', phone: '9876543211', address: 'Second Street' },
+  ];
+  await page.route('**/api/admin/pos/customers?**', route => route.fulfill({ json: { success: true, data: customers } }));
+  await page.route('**/api/admin/pos/customer?**', route => route.request().method() !== 'GET' ? route.fallback() : route.fulfill({ json: { success: true, data: { found: true, needsVerification: false, customer: customers.find(customer => customer.phone === new URL(route.request().url()).searchParams.get('phone')) } } }));
+  await page.getByRole('button', { name: /Add customer details/ }).click();
+  let dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Customer name *', { exact: true }).fill('Alex');
+  const matches = dialog.getByRole('listbox', { name: 'Matching customers' });
+  await expect(matches).toContainText('9876543210'); await expect(matches).toContainText('9876543211');
+  await expect(matches).toContainText('First Street'); await expect(matches).toContainText('Second Street');
+  await matches.getByRole('button', { name: /9876543211/ }).click();
+  await expect(dialog.getByLabel('Phone *', { exact: true })).toHaveValue('9876543211');
+  await expect(dialog.getByLabel('Full street address *')).toHaveValue('Second Street');
+  await expect(dialog.getByText('Existing customer.', { exact: false })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Save details', exact: true }).click();
+  await page.getByRole('button', { name: /Proceed to payment/ }).click();
+  dialog = page.getByRole('dialog', { name: 'Choose invoice date', exact: true });
+  const date = dialog.getByLabel('Invoice date *', { exact: true });
+  await date.fill(''); await expect(dialog.getByRole('button', { name: 'Continue to payment' })).toBeDisabled();
+  await date.fill('2099-12-31'); await dialog.getByRole('button', { name: 'Continue to payment' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Back to bill', exact: true }).click();
+  await page.getByRole('button', { name: /Proceed to payment/ }).click();
+  await expect(date).toHaveValue('2099-12-31');
+  await date.fill('2026-11-01'); await dialog.getByRole('button', { name: 'Continue to payment' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Preview tax invoice', exact: true }).click();
+  expect(state.creates()).toBe(0);
+  await page.getByRole('dialog', { name: 'Preview tax invoice', exact: true }).getByRole('button', { name: 'Create Tax Invoice', exact: true }).click();
+  await expect.poll(() => state.creates()).toBe(1);
+  expect(state.payload()).toMatchObject({ invoiceDate: '2026-11-01', customer: { name: 'Alex Kumar', phone: '9876543211', address: 'Second Street' } });
+});
+
 test('a later server address error can be corrected inside the payment dialog', async ({ page }) => {
   const state = await setup(page, { creationError: { path: 'customer.pincode', message: 'Enter a 6-digit PIN code.' } });
   await saveCustomer(page); await page.getByRole('button', { name: /Proceed to payment/ }).click();
+  await page.getByRole('dialog', { name: 'Choose invoice date', exact: true }).getByRole('button', { name: 'Continue to payment', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('button', { name: /Complete sale & generate Tax Invoice/ }).click();
+  await dialog.getByRole('button', { name: /Preview tax invoice/ }).click();
+  await page.getByRole('dialog', { name: 'Preview tax invoice', exact: true }).getByRole('button', { name: 'Create Tax Invoice', exact: true }).click();
   await expect(dialog.getByRole('heading', { name: 'Complete Tax Invoice', exact: true })).toBeVisible();
   await expect(dialog.getByRole('heading', { name: 'Correct customer details here' })).toBeVisible();
   await expect(dialog.getByRole('alert').first()).toContainText('Customer → PIN code');
-  await expect(dialog.getByRole('button', { name: /Complete sale & generate Tax Invoice/ })).toBeDisabled();
+  await expect(dialog.getByRole('button', { name: /Preview tax invoice/ })).toBeDisabled();
   await dialog.getByLabel('PIN code (optional)', { exact: true }).fill('324099');
   await dialog.getByRole('button', { name: 'Save corrections', exact: true }).click();
   await expect(dialog.getByRole('heading', { name: 'Correct customer details here' })).toHaveCount(0);
-  await dialog.getByRole('button', { name: /Complete sale & generate Tax Invoice/ }).click();
+  await dialog.getByRole('button', { name: /Preview tax invoice/ }).click();
+  await page.getByRole('dialog', { name: 'Preview tax invoice', exact: true }).getByRole('button', { name: 'Create Tax Invoice', exact: true }).click();
   await expect(dialog.getByRole('heading', { name: 'VI/26-27/000001' })).toBeVisible();
   expect(state.payload().customer.pincode).toBe('324099');
   expect(state.lookups()).toBe(1);

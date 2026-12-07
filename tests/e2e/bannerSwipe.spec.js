@@ -13,6 +13,9 @@ for (const effect of ['left-to-right', 'right-to-left', 'top-to-bottom', 'bottom
     const tile = page.locator('.bento-banner-tile-1');
     await expect(tile.locator('img').first()).toBeVisible();
     await expect(tile.locator('.is-entering')).toHaveCount(0);
+    // The assertions seek through animation frames explicitly. Pause from the
+    // start so a busy browser cannot finish the swipe before inspection.
+    await page.addStyleTag({ content: '.bento-banner-slide.is-entering, .bento-banner-slide.is-leaving { animation-play-state: paused !important; }' });
     await tile.getByRole('button', { name: 'Next image in section 1', exact: true }).click();
     const frames = await tile.evaluate(el => {
       const incoming = el.querySelector('.is-entering');

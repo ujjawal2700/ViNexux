@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { createHash } from 'node:crypto';
 import { User } from '../models/User.js';
+import { DealerProfile } from '../models/DealerProfile.js';
 import { PosSale } from '../models/PosSale.js';
 import { LedgerAccount, LedgerEntry } from '../models/LedgerEntry.js';
 import { invoiceOwnerFilter } from './customerInvoice.service.js';
@@ -12,16 +13,21 @@ const fail = (message, status = 409) => { throw new AppError(message, status, 'L
 const effectiveDocument = { $or: [{ documentType: { $ne: 'delivery-note' } }, { invoiceId: null }] };
 const amount = field => ({ $ifNull: [field, 0] });
 const literalRegex = text => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-const userFields = 'fullName email phone role accountStatus isPhoneVerified';
-const selectedDocuments = 'customerId customer documentType invoiceId deliveryNoteIds invoiceNumber dueDate createdAt updatedAt total returnedAmount balanceDue refundDue paidAmount paymentStatus status payments refunds returns voidedAt +revisions';
+const userFields = 'fullName email phone role accountStatus isPhoneVerified posBillingProfile.name';
+const selectedDocuments = 'invoiceDate customerId customer documentType invoiceId deliveryNoteIds invoiceNumber dueDate createdAt updatedAt total returnedAmount balanceDue refundDue paidAmount paymentStatus status payments refunds returns voidedAt +revisions';
 
 export function ledgerListPipeline(query) {
   const match = { role: query.role === 'all' ? { $in: ['customer', 'dealer'] } : query.role };
-  if (query.search) match.$or = ['fullName', 'email', 'phone'].map(key => ({ [key]: literalRegex(query.search) }));
   const today = ledgerDay();
   const phone = { $ifNull: ['$phone', ''] };
   const tail = { $substrCP: [phone, { $max: [0, { $subtract: [{ $strLenCP: phone }, 10] }] }, 10] };
-  const stages = [{ $match: match }, { $lookup: {
+  const stages = [{ $match: match }, { $lookup: { from: 'dealerprofiles', localField: '_id', foreignField: 'userId', as: 'dealer' } },
+    { $set: { name: { $cond: [{ $eq: ['$role', 'dealer'] }, { $let: {
+      vars: { billing: { $trim: { input: { $ifNull: ['$posBillingProfile.name', ''] } } }, company: { $trim: { input: { $ifNull: [{ $arrayElemAt: ['$dealer.companyName', 0] }, ''] } } } },
+      in: { $cond: [{ $ne: ['$$billing', ''] }, '$$billing', { $cond: [{ $ne: ['$$company', ''] }, '$$company', '$fullName'] }] },
+    } }, '$fullName'] } } },
+    ...(query.search ? [{ $match: { $or: ['name', 'fullName', 'email', 'phone'].map(key => ({ [key]: literalRegex(query.search) })) } }] : []),
+    { $lookup: {
     from: 'possales', let: { id: '$_id', phone: tail, verified: '$isPhoneVerified' }, pipeline: [
       { $match: { $and: [effectiveDocument, { $expr: { $or: [
         { $eq: ['$customerId', '$$id'] },
@@ -39,7 +45,7 @@ export function ledgerListPipeline(query) {
   ], as: 'adjustments' } }, { $lookup: { from: 'ledgerentries', let: { id: '$_id' }, pipeline: [
     { $match: { $expr: { $eq: ['$userId', '$$id'] } } }, { $sort: { createdAt: -1 } }, { $limit: 1 }, { $project: { createdAt: 1 } },
   ], as: 'latestEntry' } }, { $set: { docs: { $arrayElemAt: ['$docs', 0] }, adjustments: { $arrayElemAt: ['$adjustments', 0] } } },
-  { $project: { name: '$fullName', email: 1, phone: 1, role: 1, accountStatus: 1,
+  { $project: { name: 1, email: 1, phone: 1, role: 1, accountStatus: 1,
     documentDue: amount('$docs.documentDue'), refundDue: amount('$docs.refundDue'), paid: amount('$docs.paid'), documentCount: amount('$docs.documentCount'), accountMovement: amount('$adjustments.delta'),
     balance: { $round: [{ $subtract: [{ $add: [amount('$docs.documentDue'), amount('$adjustments.delta')] }, amount('$docs.refundDue')] }, 2] },
     overdue: { $round: [{ $max: [0, { $subtract: [{ $add: [amount('$docs.overdue'), amount('$adjustments.overdue')] }, { $add: [amount('$docs.refundDue'), amount('$adjustments.credits')] }] }] }, 2] },
@@ -72,19 +78,20 @@ export async function listLedgerBills(userId, query) {
   const filters = [invoiceOwnerFilter(user)];
   const formattedDate = format => ({ $dateToString: { date: '$createdAt', format, timezone: 'Asia/Kolkata', onNull: '' } });
   if (query.date) filters.push({ $or: [
+    { invoiceDate: query.date },
     { deliveryNoteDate: query.date },
     { $expr: { $eq: [formattedDate('%Y-%m-%d'), query.date] } },
   ] });
   for (const term of query.search.split(/\s+/).filter(Boolean)) {
     const regex = literalRegex(term);
     filters.push({ $or: [
-      ...['invoiceNumber', 'deliveryNoteNumber', 'items.productName', 'items.sku', 'items.modelNumber', 'items.variantName', 'deliveryNoteDate', 'dueDate'].map(field => ({ [field]: regex })),
+      ...['invoiceNumber', 'deliveryNoteNumber', 'items.productName', 'items.sku', 'items.modelNumber', 'items.variantName', 'invoiceDate', 'deliveryNoteDate', 'dueDate'].map(field => ({ [field]: regex })),
       ...['%Y-%m-%d', '%d/%m/%Y', '%d-%m-%Y', '%d.%m.%Y', '%d %b %Y', '%d %B %Y'].map(format => ({ $expr: { $regexMatch: { input: formattedDate(format), regex } } })),
     ] });
   }
   const filter = { $and: filters };
   const [bills, total] = await Promise.all([
-    PosSale.find(filter).select('invoiceNumber documentType invoiceId deliveryNoteDate createdAt dueDate total paidAmount balanceDue status items.productName items.sku items.modelNumber items.variantName')
+    PosSale.find(filter).select('invoiceDate invoiceNumber documentType invoiceId deliveryNoteDate createdAt dueDate total paidAmount balanceDue status items.productName items.sku items.modelNumber items.variantName')
       .sort({ createdAt: -1, _id: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).lean(),
     PosSale.countDocuments(filter),
   ]);
@@ -139,6 +146,10 @@ function statementEvents(context) {
 }
 export async function getLedgerAccount(userId, query, exporting = false) {
   const context = await ledgerContext(userId);
+  const dealer = context.user.role === 'dealer' ? await DealerProfile.findOne({ userId }).select('companyName').lean() : null;
+  context.user.name = context.user.role === 'dealer'
+    ? context.user.posBillingProfile?.name?.trim() || dealer?.companyName?.trim() || context.user.fullName
+    : context.user.fullName;
   const allEvents = statementEvents(context);
   const from = query.from ? new Date(`${query.from}T00:00:00+05:30`) : null;
   const to = query.to ? new Date(new Date(`${query.to}T00:00:00+05:30`).getTime() + 86400000) : null;

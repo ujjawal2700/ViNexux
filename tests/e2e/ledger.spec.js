@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { mockApi, seedBrowserSession } from './mockApi.js';
 const id = '507f1f77bcf86cd799439011';
-const account = { _id: id, fullName: 'Ledger Customer', name: 'Ledger Customer', email: 'ledger@example.test', phone: '9876543210', role: 'customer', accountStatus: 'active' };
-async function setup(page, { balance = 200, stale = false, readOnly = false, historyCount = 0, bills = [] } = {}) {
+const baseAccount = { _id: id, fullName: 'Ledger Customer', name: 'Ledger Customer', email: 'ledger@example.test', phone: '9876543210', role: 'customer', accountStatus: 'active' };
+async function setup(page, { balance = 200, stale = false, readOnly = false, historyCount = 0, bills = [], dealer = false } = {}) {
+  const account = dealer ? { ...baseAccount, role: 'dealer', fullName: 'Dealer Contact', name: 'Zenith Billing Firm' } : baseAccount;
   await mockApi(page); await seedBrowserSession(page, 'admin');
   if (readOnly) await page.route('**/api/admin/access/self', route => route.fulfill({ json: { success: true, data: { access: { role: 'admin', isEmployee: true, accessRoleActive: true, permissions: { ledger: { read: true, write: false } } } } } }));
   const state = { balance, posts: [], bills, billQueries: [], listQueries: [], statementQueries: [], exports: [], events: Array.from({ length: historyCount }, (_, index) => ({ _id: `old-${index}`, entryId: `old-${index}`, type: 'debit', effect: 0, debit: 0, credit: 0, balance, reason: `Historical movement ${index + 1}`, description: 'Historical movement', createdAt: new Date(Date.UTC(2026, 9, 1, 0, index)).toISOString() })), stale };
@@ -36,7 +37,7 @@ async function setup(page, { balance = 200, stale = false, readOnly = false, his
       state.listQueries.push(q); return reply({ accounts: [{ ...match, balance: state.balance, documentDue: Math.max(0, state.balance), overdue: Math.max(0, state.balance) }], summary: { count: 1, outstanding: Math.max(0, state.balance), credit: Math.max(0, -state.balance), overdue: Math.max(0, state.balance) }, total: 1, pages: 1 });
     }
     state.statementQueries.push(q);
-    const selectedUser = url.pathname.endsWith('507f1f77bcf86cd799439012') ? { ...account, _id: '507f1f77bcf86cd799439012', fullName: 'Second Dealer', role: 'dealer' } : account;
+    const selectedUser = url.pathname.endsWith('507f1f77bcf86cd799439012') ? { ...account, _id: '507f1f77bcf86cd799439012', name: 'Second Dealer', fullName: 'Second Dealer', role: 'dealer' } : account;
     const filtered = state.events.filter(event => (!q.from || event.createdAt >= `${q.from}T00:00:00+05:30`) && (!q.to || new Date(event.createdAt) < new Date(`${q.to}T23:59:59+05:30`)));
     const ordered = q.sortOrder === 'asc' ? filtered : [...filtered].reverse();
     const page = Number(q.page || 1), limit = Number(q.limit || 50);
@@ -45,6 +46,15 @@ async function setup(page, { balance = 200, stale = false, readOnly = false, his
   return state;
 }
 const save = async (page, note) => { await page.getByLabel('Reason / notes', { exact: true }).fill(note); await page.getByRole('button', { name: 'Save ledger entry', exact: true }).click(); await expect(page.getByRole('dialog')).toHaveCount(0); await expect(page.getByText('Ledger updated. The entry is saved in the account history.')).toBeVisible(); };
+
+test('dealer ledger list, account heading and search show the billing firm instead of the contact', async ({ page }) => {
+  await setup(page, { dealer: true }); await page.goto('/admin/ledger');
+  await page.getByRole('link', { name: 'Zenith Billing Firm', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Zenith Billing Firm', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dealer Contact', exact: true })).toHaveCount(0);
+  await page.getByLabel('Search ledger users', { exact: true }).fill('Zenith');
+  await expect(page.getByRole('list', { name: 'Matching ledger users' })).toContainText('Zenith Billing Firm');
+});
 
 test('ledger filters accounts, records and reverses movements, clears balances, and exports statements on mobile', async ({ page }, testInfo) => {
   const state = await setup(page); await page.goto('/admin/ledger');

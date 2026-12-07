@@ -6,6 +6,7 @@ import { writeFile } from 'node:fs/promises';
 import ExcelJS from 'exceljs';
 import { config } from '../src/config/env.js';
 import { User } from '../src/models/User.js';
+import { DealerProfile } from '../src/models/DealerProfile.js';
 import { PosSale } from '../src/models/PosSale.js';
 import { LedgerAccount, LedgerEntry } from '../src/models/LedgerEntry.js';
 import { createLedgerEntry, getLedgerAccount, listLedgerAccounts, listLedgerBills } from '../src/services/ledger.service.js';
@@ -39,6 +40,21 @@ beforeEach(async () => {
   user = await User.create({ fullName: 'Ledger Customer', email: 'ledger@example.test', phone: '9876543210', role: 'customer', accountStatus: 'active', isPhoneVerified: true });
 });
 after(async () => { await mongoose.disconnect(); });
+test('dealer ledger uses the billing firm, supports firm search and sorting, and falls back to company or contact name', async () => {
+  const dealer = await User.create({ fullName: 'Asha Contact', email: 'firm@example.test', role: 'dealer', accountStatus: 'active', posBillingProfile: { name: 'Zenith Billing Firm' } });
+  await DealerProfile.create({ userId: dealer._id, companyName: 'Registered Company' });
+  const find = search => listLedgerAccounts(listing({ search, sortBy: 'name', sortOrder: 'asc' }));
+  assert.equal((await find('Zenith')).accounts[0].name, 'Zenith Billing Firm');
+  assert.equal((await current(dealer._id)).user.name, 'Zenith Billing Firm');
+  assert.equal((await find('Asha')).accounts[0].name, 'Zenith Billing Firm');
+  assert.equal((await current()).user.name, user.fullName, 'B2C keeps the customer name');
+  await User.updateOne({ _id: dealer._id }, { $unset: { 'posBillingProfile.name': '' } });
+  assert.equal((await find('Registered')).accounts[0].name, 'Registered Company');
+  assert.equal((await current(dealer._id)).user.name, 'Registered Company');
+  await DealerProfile.deleteOne({ userId: dealer._id });
+  assert.equal((await find('Asha')).accounts[0].name, 'Asha Contact');
+  assert.equal((await current(dealer._id)).user.name, 'Asha Contact');
+});
 test('live bill dues, customer/dealer filters, account credits, overdue ageing and list totals agree', async () => {
   await bill(150); await bill(50, { dueDate: '2099-01-01' });
   await action('debit', { amount: 25, dueDate: '2026-10-10' }); await action('credit', { amount: 40 });

@@ -14,6 +14,7 @@ const id = '507f1f77bcf86cd799439012';
 const entry = { _id: id, actor: { id: '507f1f77bcf86cd799439011', name: 'Asha Singh', email: 'asha@example.test', roleName: 'Catalog editor' }, entity: 'Product', operation: 'updateOne', status: 'applied', section: 'products', createdAt: '2026-11-07T07:30:00Z', attempted: { password: 'do-not-return' }, documents: [{ id, before: { name: 'Ethernet Cable', modelNumber: 'CAT6' }, after: { name: 'Ethernet Cable', modelNumber: 'CAT6' }, changes: [{ field: 'standardPrice', before: 150, after: 175 }, { field: 'passwordHash', before: 'private-one', after: 'private-two' }] }] };
 let request, rows, chain, limit, skip;
 beforeEach(() => {
+  jest.useFakeTimers({ now: new Date('2026-11-08T12:00:00Z'), doNotFake: ['nextTick', 'setImmediate', 'clearImmediate', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance', 'hrtime'] });
   rows = [entry]; limit = 25; skip = 0;
   chain = { select: jest.fn(() => chain), sort: jest.fn(() => chain), skip: jest.fn(n => { skip = n; return chain; }), limit: jest.fn(n => { limit = n; return chain; }), lean: jest.fn(async () => rows.slice(skip, skip + limit)) };
   jest.spyOn(AuditLog, 'find').mockReturnValue(chain);
@@ -21,7 +22,7 @@ beforeEach(() => {
   jest.spyOn(AuditLog, 'countDocuments').mockImplementation(async () => rows.length);
   const app = express(); app.use(express.json()); app.use('/admin/access', router); app.use(errorHandler); request = supertest(app);
 });
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => { jest.restoreAllMocks(); jest.useRealTimers(); });
 const binary = (res, callback) => { const chunks = []; res.on('data', chunk => chunks.push(chunk)); res.on('end', () => callback(null, Buffer.concat(chunks))); };
 test('list and details give human-readable product and field names without exposing raw snapshots or secrets', async () => {
   for (const path of ['/logs', `/logs/${id}`]) {

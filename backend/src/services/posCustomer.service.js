@@ -33,6 +33,41 @@ export const customerBillingDetails = user => {
 };
 
 export const posCustomerService = {
+  async search(text, billType = 'b2c') {
+    if (text.trim().length < 2) return [];
+    const regex = new RegExp(text.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    const users = await User.aggregate([
+      { $match: { role: billType === 'b2b' ? { $in: ['customer', 'dealer'] } : 'customer', accountStatus: { $ne: 'blocked' }, status: { $ne: 'blocked' }, phone: { $type: 'string', $ne: '' } } },
+      { $lookup: { from: 'dealerprofiles', localField: '_id', foreignField: 'userId', as: 'dealer' } },
+      { $match: { $or: ['fullName', 'name', 'phone', 'posBillingProfile.name', 'dealer.companyName'].map(field => ({ [field]: regex })) } },
+      { $sort: { fullName: 1, _id: 1 } }, { $limit: 12 },
+    ]);
+    const customers = users.map(user => {
+      const customer = customerBillingDetails(user), billing = user.posBillingProfile || {}, dealer = user.dealer?.[0];
+      if (user.role !== 'dealer') return customer;
+      const state = billing.state || dealer?.state || customer.state;
+      return { ...customer, name: billing.name || dealer?.companyName || customer.name,
+        address: billing.address || dealer?.address || customer.address, city: billing.city || dealer?.city || customer.city,
+        state, stateCode: INDIA_GST_STATE_CODES[state] || billing.stateCode || '', pincode: billing.pincode ?? dealer?.pincode ?? customer.pincode };
+    });
+    // Keep customers from older invoices which predate the shared directory.
+    if (customers.length < 12) {
+      const legacy = await PosSale.aggregate([
+        { $match: { customerId: null, ...(billType !== 'b2b' ? { billType: { $ne: 'b2b' } } : {}), $or: [{ 'customer.name': regex }, { 'customer.phone': regex }] } },
+        { $sort: { createdAt: -1 } }, { $group: { _id: '$customer.phone', customer: { $first: '$customer' } } }, { $limit: 24 },
+      ]);
+      const phones = legacy.map(row => normalizePhoneNumber(row.customer.phone)).filter(isValidIndianPhone);
+      const registered = phones.length ? await User.find({ phone: { $in: phones.flatMap(aliases) } }).select('phone').lean() : [];
+      const seen = new Set([...customers.map(row => row.phone), ...registered.map(row => normalizePhoneNumber(row.phone))]);
+      for (const row of legacy) {
+        const phone = normalizePhoneNumber(row.customer.phone);
+        if (!isValidIndianPhone(phone) || seen.has(phone)) continue;
+        customers.push({ ...row.customer, phone }); seen.add(phone);
+        if (customers.length === 12) break;
+      }
+    }
+    return customers;
+  },
   async findKnown(phone, session = null, billType = 'b2c') {
     const user = await User.findOne({ phone: { $in: aliases(phone) } }).select('+customerDiscountPercent').session(session);
     checkUser(user, billType);

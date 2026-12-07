@@ -1,5 +1,6 @@
 import { INDIA_GST_STATE_CODES } from '../../../shared/indiaGstStates.js';
 import { z } from 'zod';
+import { todayInIndia } from '../../../shared/posDates.js';
 
 const text = (max = 200) => z.string().trim().max(max).default('');
 const phone = z.string().trim().regex(/^\+?[\d\s()-]{10,20}$/, 'Enter a valid phone number with country code.');
@@ -25,6 +26,7 @@ export const additionalChargesSchema = z.array(z.object({ label: z.string().trim
 const salePaymentSchema = paymentSchema.extend({ amount });
 export const invoiceNumberSchema = z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-9/-]{0,63}$/, 'Use 1 to 64 letters, numbers, slashes or hyphens for the invoice number.');
 export const posSaleSchema = z.object({
+  invoiceDate: date.default(todayInIndia),
   invoiceNumber: invoiceNumberSchema.optional(),
   documentType: z.enum(['invoice', 'delivery-note']).default('invoice'),
   dueDate: date.optional(),

@@ -20,6 +20,14 @@ try {
   // the test window so MongoDB monitoring does not observe the fake clock.
   await mongoose.connect('mongodb://127.0.0.1:27019/?replicaSet=vinexusAccessTest', { dbName, heartbeatFrequencyMS: 120000 }); connected = true;
   await Promise.all(Object.values(mongoose.models).map(model => model.init()));
+  // MongoDB's TTL worker uses the server clock, outside Node's fake Date.
+  // Disable TTL only in this disposable database so historical schedule
+  // fixtures survive while the application still enforces every expiry.
+  for (const model of Object.values(mongoose.models)) {
+    for (const index of await model.collection.indexes()) {
+      if (index.expireAfterSeconds !== undefined) await model.collection.dropIndex(index.name);
+    }
+  }
   mock.timers.enable({ apis: ['Date'], now: new Date('2026-11-30T07:59:00+05:30') });
   const clock = time => mock.timers.setTime(new Date(time).getTime());
   const request = supertest(app), initialPassword = 'InitialOffice123!';

@@ -1,7 +1,6 @@
 import { deliveryNoteService } from '../services/deliveryNote.service.js';
 import { isSuperAdmin, canAdmin } from '../../../shared/adminAccess.js';
 import { AppError } from '../utils/AppError.js';
-import { activeVariants, hasVariants, selectedVariantProduct, productLineKey } from '../../../shared/productVariants.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { authenticate, authorize } from '../middlewares/auth.middleware.js';
@@ -9,13 +8,13 @@ import { validate } from '../middlewares/validate.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { posService } from '../services/pos.service.js';
+import { posCatalogRows, posCatalogService } from '../services/posCatalog.service.js';
 import { posCustomerService } from '../services/posCustomer.service.js';
 import { generatePosInvoice } from '../services/posInvoice.service.js';
 import { generatePosRegisterPdf } from '../services/posRegisterPdf.service.js';
 import { generatePosExport } from '../services/posExport.service.js';
 import { Product } from '../models/Product.js';
 import { Enquiry } from '../models/Enquiry.js';
-import { PosSale } from '../models/PosSale.js';
 import { additionalChargesSchema, billDiscountSchema, posCreateSaleSchema, posSaleSchema, posSellerSchema, posListSchema, paymentSchema, returnSchema, customerSchema, invoiceEditSchema, deliveryNoteInvoiceSchema } from '../validators/pos.validator.js';
 
 export const requireReturnSuperAdmin = (req, res, next) => isSuperAdmin(req.user) ? next() : next(new AppError('Only super admins can edit invoices or record sale returns and refunds.', 403, 'FORBIDDEN'));
@@ -44,21 +43,22 @@ router.put('/customer', validate({ body: customerSchema, query: customerQuery })
 
 router.get('/settings', asyncHandler(async (_req, res) => reply(res, await posService.getSettings())));
 router.put('/settings', validate({ body: posSellerSchema }), asyncHandler(async (req, res) => reply(res, await posService.updateSettings(req.body, req.user._id))));
+router.get('/products/scan', validate({ query: z.object({ code: z.string().trim().min(1).max(150).regex(/^[^\x00-\x1f\x7f]+$/) }) }), asyncHandler(async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  reply(res, await posCatalogService.scan(req.query.code));
+}));
 router.get('/products', validate(searchSchema), asyncHandler(async (req, res) => {
   const filter = { isActive: true };
   if (req.query.search) filter.$or = ['name', 'sku', 'modelNumber', 'variants.name', 'variants.sku'].map(key => ({ [key]: escapedRegex(req.query.search) }));
   const products = await Product.find(filter).select('name sku modelNumber hsnCode standardPrice dealerPrice stockQuantity images specifications variants').sort({ name: 1 }).limit(40).lean();
-  reply(res, products.flatMap(product => hasVariants(product) ? activeVariants(product).map(option => ({ ...selectedVariantProduct(product, option._id), dealerPrice: option.dealerPrice > 0 ? option.dealerPrice : option.standardPrice, lineKey: productLineKey(product._id, option._id) })) : [product]));
+  reply(res, posCatalogRows(products));
 }));
-router.get('/customers', validate(searchSchema), asyncHandler(async (req, res) => {
-  if (req.query.search.length < 2) return reply(res, []);
-  const regex = escapedRegex(req.query.search);
-  const records = await PosSale.aggregate([{ $match: { $or: [{ 'customer.name': regex }, { 'customer.phone': regex }] } },
-    { $sort: { createdAt: -1 } }, { $group: { _id: '$customer.phone', customer: { $first: '$customer' } } }, { $limit: 8 }]);
-  reply(res, records.map(r => r.customer));
+router.get('/customers', validate({ query: z.object({ search: z.string().trim().max(150).default(''), billType: z.enum(['b2b', 'b2c']).default('b2c') }) }), asyncHandler(async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  reply(res, await posCustomerService.search(req.query.search, req.query.billType));
 }));
 router.get('/held', asyncHandler(async (req, res) => reply(res, await posService.listHeld(req.user._id))));
-router.post('/held', validate({ body: z.object({ label: z.string().trim().min(1).max(100), draft: z.object({ documentType: z.enum(['invoice', 'delivery-note']).default('invoice'), dueDate: z.string().optional(), deliveryNoteDate: z.string().optional(), dispatchDetails: z.object({ date: z.string() }).optional(), sourceEnquiryId: z.string().regex(/^[a-f\d]{24}$/i).optional(), billType: z.enum(['b2b', 'b2c']).default('b2c'), requestId: z.string().uuid(), customer: z.record(z.unknown()), shipping: z.record(z.unknown()).optional(), delivery: z.record(z.unknown()), items: z.array(z.record(z.unknown())).max(100), taxMode: z.enum(['inclusive', 'exclusive']), roundOff: z.boolean(), notes: z.string().max(1000).default(''), additionalCharges: additionalChargesSchema.default([]), billDiscount: billDiscountSchema.default({}), showBillDiscountOnInvoice: z.boolean().default(false) }) }) }),
+router.post('/held', validate({ body: z.object({ label: z.string().trim().min(1).max(100), draft: z.object({ documentType: z.enum(['invoice', 'delivery-note']).default('invoice'), invoiceDate: z.string().optional(), dueDate: z.string().optional(), deliveryNoteDate: z.string().optional(), dispatchDetails: z.object({ date: z.string() }).optional(), sourceEnquiryId: z.string().regex(/^[a-f\d]{24}$/i).optional(), billType: z.enum(['b2b', 'b2c']).default('b2c'), requestId: z.string().uuid(), customer: z.record(z.unknown()), shipping: z.record(z.unknown()).optional(), delivery: z.record(z.unknown()), items: z.array(z.record(z.unknown())).max(100), taxMode: z.enum(['inclusive', 'exclusive']), roundOff: z.boolean(), notes: z.string().max(1000).default(''), additionalCharges: additionalChargesSchema.default([]), billDiscount: billDiscountSchema.default({}), showBillDiscountOnInvoice: z.boolean().default(false) }) }) }),
   asyncHandler(async (req, res) => reply(res, await posService.holdBill(req.body.draft, req.body.label, req.user._id))));
 router.delete('/held/:id', validate(idSchema), asyncHandler(async (req, res) => reply(res, await posService.removeHeld(req.params.id, req.user._id))));
 router.get('/account-balances/:id', requireReturnSuperAdmin, validate(idSchema), asyncHandler(async (req, res) => { res.set('Cache-Control', 'private, no-store'); reply(res, await deliveryNoteService.balance(req.params.id)); }));
@@ -77,6 +77,11 @@ router.get('/sales/export', validate({ query: posListSchema }), asyncHandler(asy
 }));
 router.get('/sales', validate({ query: posListSchema }), asyncHandler(async (req, res) => reply(res, await posService.listSales(req.query))));
 router.post('/sales/validate', validate({ body: posSaleSchema }), requireOrderAccess, asyncHandler(async (req, res) => reply(res, await posService.validateSale(req.body, req.user._id))));
+router.post('/sales/preview', validate({ body: posCreateSaleSchema }), requireOrderAccess, asyncHandler(async (req, res) => {
+  const preview = await posService.previewSale(req.body, req.user._id);
+  res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': 'inline; filename="invoice-preview.pdf"', 'Cache-Control': 'private, no-store' });
+  res.send(await generatePosInvoice(preview));
+}));
 router.post('/sales', validate({ body: posCreateSaleSchema }), requireOrderAccess, asyncHandler(async (req, res) => reply(res, await posService.createSale(req.body, req.user._id), 'Sale completed and stock updated.')));
 router.get('/sales/:id', validate(idSchema), asyncHandler(async (req, res) => reply(res, await posService.getSale(req.params.id))));
 router.put('/sales/:id', requireReturnSuperAdmin, validate({ ...idSchema, body: invoiceEditSchema }), asyncHandler(async (req, res) => reply(res, await posService.editSale(req.params.id, req.body, req.user._id), 'Invoice details updated.')));

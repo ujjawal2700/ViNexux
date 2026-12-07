@@ -526,8 +526,12 @@ isActive,
       product.$where = { ...(product.$where || {}), updatedAt: product.updatedAt };
       if (JSON.stringify((product.variants || []).map(row => row.stockQuantity)) !== JSON.stringify(updateData.variants.map(row => row.stockQuantity))) product.stockUpdatedAt = new Date();
       updateData.variants = normalizeVariants(updateData.variants, product.variants || []);
-      const summary = variantSummary(updateData.variants);
-      Object.assign(updateData, { stockQuantity: summary.stockQuantity, standardPrice: summary.standardPrice, dealerPrice: summary.dealerPrice });
+      // An empty variants list is also sent by the single-product editor.
+      // Keep its explicitly entered prices and stock instead of empty totals.
+      if (updateData.variants.length) {
+        const summary = variantSummary(updateData.variants);
+        Object.assign(updateData, { stockQuantity: summary.stockQuantity, standardPrice: summary.standardPrice, dealerPrice: summary.dealerPrice });
+      }
     }
     if (hasVariants(product) && updateData.variants === undefined && ['stockQuantity', 'standardPrice', 'dealerPrice'].some(key => updateData[key] !== undefined && updateData[key] !== product[key])) {
       throw new AppError('Edit prices and stock on the individual variants for this product.', 400, ERROR_CODES.VALIDATION_ERROR);

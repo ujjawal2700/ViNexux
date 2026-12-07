@@ -9,7 +9,8 @@ export const posService = {
   accountBalance: userId => read(`/account-balances/${userId}`),
   enquiryDraft: async id => (await api.get(`/admin/enquiries/${id}/pos-draft`, { skipGlobalLoader: true })).data.data,
   products: search => read('/products', { params: { search }, skipGlobalLoader: true }),
-  customers: search => read('/customers', { params: { search }, skipGlobalLoader: true }),
+  scanProduct: code => read('/products/scan', { params: { code }, skipGlobalLoader: true }),
+  customers: (search, billType = 'b2c') => read('/customers', { params: { search, billType }, skipGlobalLoader: true }),
   lookupCustomer: (phone, billType = 'b2c') => read('/customer', { params: { phone, billType }, skipGlobalLoader: true }),
   sendCustomerOtp: (phone, billType = 'b2c') => post('/customer/otp', { phone, billType }),
   verifyCustomerOtp: (phone, otp) => post('/customer/verify', { phone, otp }),
@@ -21,6 +22,15 @@ export const posService = {
   editSale: async (id, data) => (await api.put(`/admin/pos/sales/${id}`, data)).data.data,
   createSale: data => post('/sales', data),
   validateSale: data => post('/sales/validate', data),
+  previewSale: async data => {
+    try { return await api.post('/admin/pos/sales/preview', data, { responseType: 'blob' }); }
+    catch (error) {
+      if (error.response?.data instanceof Blob) {
+        try { error.response.data = JSON.parse(await error.response.data.text()); } catch { /* Keep the original response on non-JSON errors. */ }
+      }
+      throw error;
+    }
+  },
   payment: (id, data) => post(`/sales/${id}/payments`, data),
   refund: (id, data) => post(`/sales/${id}/refunds`, data),
   returnItems: (id, data) => post(`/sales/${id}/returns`, data),

@@ -1,3 +1,4 @@
+import { posDocumentDate } from '../../../../shared/posDates.js';
 import { posDocumentLabel } from '../../../../shared/posDocumentLabels.js';
 import PosReturnHistory from '../../components/invoices/PosReturnHistory';
 import React, { useEffect, useState } from 'react';
@@ -101,7 +102,7 @@ export default function InvoicesPage({ embedded = false }) {
         <h2 className="font-semibold">No invoices yet</h2><p className="mt-2 text-sm text-gray-500">Invoices from your store purchases will appear here.</p></div>
         : <div className="space-y-4">{cards.map(invoice => <article key={invoice._id} className={`rounded-xl border bg-white p-5 sm:p-6 ${invoice._id === data.selected?._id ? 'border-primary ring-1 ring-primary' : 'border-gray-200'}`}>
           <div className="flex flex-wrap items-start justify-between gap-4"><div><h2 className="font-bold text-gray-900">{invoice.documentType === 'delivery-note' ? `Delivery note ${invoice.invoiceNumber}` : invoice.invoiceNumber}</h2>
-            <p className="mt-1 text-xs font-semibold text-gray-600">{posDocumentLabel(invoice)}</p><p className="mt-1 text-xs text-gray-500">{date(invoice.createdAt)} · In-store purchase</p></div>
+            <p className="mt-1 text-xs font-semibold text-gray-600">{posDocumentLabel(invoice)}</p><p className="mt-1 text-xs text-gray-500">{date(posDocumentDate(invoice))} · In-store purchase</p></div>
             <div className="text-right"><p className="text-lg font-bold">{currency(invoice.total)}</p><p className={`mt-1 text-xs font-semibold ${invoice.status === 'voided' ? 'text-rose-600' : 'text-emerald-700'}`}>{invoice.status === 'voided' ? 'Voided' : invoice.items.some(item => item.returnedQuantity > 0) || invoice.returnedAmount > 0 ? 'Return recorded' : 'Completed'}</p></div></div>
           {invoice.revisionNumber > 0 && <p className="mt-3 text-xs font-semibold text-slate-500">Updated invoice · Revision {invoice.revisionNumber}{invoice.updatedAt ? ` · ${date(invoice.updatedAt)}` : ''}</p>}
           {!invoice.invoiceId && invoice.balanceDue > 0 && <p className="mt-3 text-sm font-semibold text-amber-700">Payment pending: {currency(invoice.balanceDue)}</p>}

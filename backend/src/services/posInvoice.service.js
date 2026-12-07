@@ -1,4 +1,5 @@
 import { posDocumentLabel } from '../../../shared/posDocumentLabels.js';
+import { posDocumentDate } from '../../../shared/posDates.js';
 import PDFDocument from 'pdfkit';
 import { fileURLToPath } from 'node:url';
 import { amountInWords, money } from '../../../shared/posBilling.js';
@@ -11,7 +12,7 @@ const date = value => new Date(value).toLocaleDateString('en-GB', { day: '2-digi
 // with repeated item headers; the totals / declarations remain on the last page.
 export async function generatePosInvoice(sale) {
   const deliveryNote = sale.documentType === 'delivery-note';
-  const documentTitle = posDocumentLabel(sale);
+  const documentTitle = `${posDocumentLabel(sale)}${sale.preview ? ' - PREVIEW (not issued)' : ''}`;
   const doc = new PDFDocument({ size: 'A4', margin: 0, bufferPages: true, info: { Title: `${documentTitle} ${sale.invoiceNumber}`, Author: sale.seller.name } });
   doc.registerFont('regular', `${assets}LiberationSans-Regular.ttf`);
   doc.registerFont('bold', `${assets}LiberationSans-Bold.ttf`);
@@ -26,11 +27,8 @@ export async function generatePosInvoice(sale) {
   const box = (x, y, w, h) => doc.lineWidth(0.4).rect(x, y, w, h).stroke();
   const seller = sale.seller;
   const metaRows = [
-    [deliveryNote ? 'Delivery Note No.' : 'Bill No.', sale.invoiceNumber, 'Dated', date(deliveryNote ? sale.deliveryNoteDate || sale.dispatchDetails?.date || sale.createdAt : sale.createdAt)],
+    [deliveryNote ? 'Delivery Note No.' : 'Bill No.', sale.invoiceNumber, 'Dated', date(posDocumentDate(sale))],
     ['Delivery Note Reference', sale.delivery?.deliveryNote, 'Mode/Terms of Payment', sale.delivery?.paymentTerms || sale.payments.map(p => p.method.toUpperCase()).join(' / ') || 'Credit'],
-    [deliveryNote && sale.linkedInvoiceNumber ? 'Linked Bill' : 'Net Received', deliveryNote && sale.linkedInvoiceNumber ? sale.linkedInvoiceNumber : format(sale.paidAmount), deliveryNote && sale.linkedInvoiceNumber ? 'Linked bill balance' : 'Outstanding Balance', format(deliveryNote && sale.linkedInvoiceNumber ? sale.linkedInvoiceBalance : sale.balanceDue)],
-    ['Returns / Credit', format(sale.returnedAmount), 'Net document value', format(sale.status === 'voided' ? 0 : sale.total - (sale.returnedAmount || 0))],
-    ['Payment Due Date', sale.dueDate || '-', 'Refund Due', format(sale.refundDue)],
   ];
   const customerLines = (person, buyer) => [person.name, [person.address, person.city, person.pincode].filter(Boolean).join(', '),
     `GSTIN/UIN : ${person.gstin || '-'}`, `State Name : ${person.state}, Code : ${person.stateCode}`,

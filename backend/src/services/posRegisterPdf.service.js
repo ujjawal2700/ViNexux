@@ -1,3 +1,4 @@
+import { posDocumentDate } from '../../../shared/posDates.js';
 import { returnReportRows } from './posReturnReport.service.js';
 import PDFDocument from 'pdfkit';
 import { fileURLToPath } from 'node:url';
@@ -89,7 +90,7 @@ export async function generatePosRegisterPdf(sales, filters = {}) {
   }
   pageHeader(true);
   sales.forEach((sale, index) => row([
-    `${sale.invoiceNumber}\n${posBillLabel(sale)}\n${date(sale.createdAt)}`,
+    `${sale.invoiceNumber}\n${posBillLabel(sale)}\n${date(posDocumentDate(sale))}`,
     `${sale.customer?.name || '-'}\n${sale.customer?.phone || '-'}\nGSTIN: ${sale.customer?.gstin || '-'}`,
     sale.totalQuantity ?? sale.items?.reduce((sum, item) => sum + item.quantity, 0) ?? 0,
     amount(sale.subtotal), amount(sale.cgst), amount(sale.sgst), amount(sale.igst),

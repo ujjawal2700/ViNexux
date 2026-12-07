@@ -19,6 +19,7 @@ const configure = async page => {
     }
     if (path.endsWith('/customer/otp')) { otpRequests++; return response({ mockOtp: '123456', resendAvailableInSeconds: 0 }); }
     if (path.endsWith('/customer/verify')) return response({ verified: true });
+    if (path.endsWith('/sales/preview')) return route.fulfill({ contentType: 'application/pdf', body: await generatePosInvoice({ ...posInvoiceFixture(), preview: true }) });
     if (path.endsWith('/sales/validate')) { const body = request.postDataJSON(); return response({ ready: true, seller: POS_SELLER_DEFAULTS, ...calculatePosBill(body.items, body) }); }
     if (path.endsWith('/settings')) return response(POS_SELLER_DEFAULTS);
     if (path.endsWith('/products')) return response([{ _id: '507f1f77bcf86cd799439022', name: 'TRUEVIEW 3MP 4G Camera', sku: 'CAM-001', modelNumber: 'T-18120', stockQuantity: 8,
@@ -66,8 +67,10 @@ test('POS completes a counter sale with customer details, serials, invoice and E
   await page.getByLabel('Serial numbers (comma separated)').fill('CAM-SERIAL-001');
   await page.screenshot({ path: '/private/tmp/vinexus-pos-checkout.png', fullPage: true });
   await page.getByRole('button', { name: /Proceed to payment/ }).click();
+  await page.getByRole('dialog', { name: 'Choose invoice date', exact: true }).getByRole('button', { name: 'Continue to payment', exact: true }).click();
   await expect(dialog.getByText('₹3,550.00', { exact: true }).first()).toBeVisible();
-  await dialog.getByRole('button', { name: /Complete sale & generate Tax Invoice/ }).click();
+  await dialog.getByRole('button', { name: /Preview tax invoice/ }).click();
+  await page.getByRole('dialog', { name: 'Preview tax invoice', exact: true }).getByRole('button', { name: 'Create Tax Invoice', exact: true }).click();
   await expect(dialog.getByRole('heading', { name: 'VI/26-27/000001' })).toBeVisible();
   expect(state.saleRequests()).toBe(1);
   expect(state.customers().get('9876543210').name).toBe('Retail Customer');
@@ -187,17 +190,22 @@ test('B2B dealer phone autofills business details and completes billing without 
   await dialog.getByRole('button', { name: 'Save details' }).click();
   await expect(dialog).toHaveCount(0); expect(saved).toBe(true);
   await page.getByRole('button', { name: /Proceed to payment/ }).click();
-  await dialog.getByRole('button', { name: /Complete sale & generate Tax Invoice/ }).click();
+  await page.getByRole('dialog', { name: 'Choose invoice date', exact: true }).getByRole('button', { name: 'Continue to payment', exact: true }).click();
+  await dialog.getByRole('button', { name: /Preview tax invoice/ }).click();
   const numbering = page.getByRole('dialog', { name: 'Dealer Tax Invoice number', exact: true });
   await expect(numbering).toBeVisible();
   expect(state.saleRequests()).toBe(0);
-  await expect(numbering.getByRole('button', { name: 'Create Tax Invoice', exact: true })).toBeDisabled();
+  await expect(numbering.getByRole('button', { name: 'Preview tax invoice', exact: true })).toBeDisabled();
   await numbering.getByLabel('Invoice number *', { exact: true }).fill('dealer/2026/001');
   await numbering.getByRole('button', { name: 'Back', exact: true }).click();
   expect(state.saleRequests()).toBe(0);
-  await dialog.getByRole('button', { name: 'Complete sale & generate Tax Invoice', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Preview tax invoice', exact: true }).click();
   await numbering.getByLabel('Invoice number *', { exact: true }).fill('dealer/2026/001');
-  await numbering.getByRole('button', { name: 'Create Tax Invoice', exact: true }).click();
+  await numbering.getByRole('button', { name: 'Preview tax invoice', exact: true }).click();
+  const preview = page.getByRole('dialog', { name: 'Preview tax invoice', exact: true });
+  await expect(preview.getByTitle('Tax invoice PDF preview')).toBeVisible();
+  expect(state.saleRequests()).toBe(0);
+  await preview.getByRole('button', { name: 'Create Tax Invoice', exact: true }).click();
   await expect(dialog.getByRole('heading', { name: 'DEALER/2026/001' })).toBeVisible();
   expect(state.sale()).toMatchObject({ billType: 'b2b', invoiceNumber: 'DEALER/2026/001', customer: dealer });
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
@@ -245,7 +253,9 @@ test('POS charges and total discounts update totals, survive holding, and persis
   await dialog.getByRole('button', { name: 'Verify OTP', exact: true }).click();
   await dialog.getByRole('button', { name: 'Save details' }).click();
   await page.getByRole('button', { name: /Proceed to payment/ }).click();
-  await dialog.getByRole('button', { name: /Complete sale & generate Tax Invoice/ }).click();
+  await page.getByRole('dialog', { name: 'Choose invoice date', exact: true }).getByRole('button', { name: 'Continue to payment', exact: true }).click();
+  await dialog.getByRole('button', { name: /Preview tax invoice/ }).click();
+  await page.getByRole('dialog', { name: 'Preview tax invoice', exact: true }).getByRole('button', { name: 'Create Tax Invoice', exact: true }).click();
   await expect.poll(() => state.sale()?.total).toBe(3800);
   expect(state.sale().additionalCharges).toHaveLength(2);
   expect(state.sale().billDiscountAmount).toBe(100);
@@ -311,7 +321,9 @@ test('selected customers get dealer rates for existing and new POS lines while b
   await product.click();
   await expect(page.getByLabel('Unit price (₹)', { exact: true })).toHaveValue('3000');
   await page.getByRole('button', { name: /Proceed to payment/ }).click();
-  await dialog.getByRole('button', { name: /Complete sale & generate Tax Invoice/ }).click();
+  await page.getByRole('dialog', { name: 'Choose invoice date', exact: true }).getByRole('button', { name: 'Continue to payment', exact: true }).click();
+  await dialog.getByRole('button', { name: /Preview tax invoice/ }).click();
+  await page.getByRole('dialog', { name: 'Preview tax invoice', exact: true }).getByRole('button', { name: 'Create Tax Invoice', exact: true }).click();
   await expect.poll(() => state.sale()?.billType).toBe('b2c');
   expect(state.sale().items[0].unitPrice).toBe(3000);
   expect(state.sale().invoiceNumber).toBe('VI/26-27/000001');
@@ -356,6 +368,7 @@ test('saving a known customer keeps checkout ready when a later lookup would be 
   await expect(dialog).toHaveCount(0);
   await page.clock.runFor(500);
   await page.getByRole('button', { name: /Proceed to payment/ }).click();
+  await page.getByRole('dialog', { name: 'Choose invoice date', exact: true }).getByRole('button', { name: 'Continue to payment', exact: true }).click();
   await expect(dialog.getByLabel('Amount received now', { exact: true })).toBeVisible();
   expect(lookups).toBe(1);
 });

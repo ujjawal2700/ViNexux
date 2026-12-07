@@ -74,6 +74,16 @@ describe('Incomplete product drafts', () => {
     expect(product.save).not.toHaveBeenCalled();
   });
 
+  test('an empty variants list preserves single-product draft prices and stock', async () => {
+    const product = Product.hydrate({ _id: id, name: '', sku: `__DRAFT__${id}`, modelNumber: `__DRAFT__${id}`, isActive: false,
+      standardPrice: 2450.5, dealerPrice: 2100, stockQuantity: 17, variants: [], updatedAt: new Date() });
+    jest.spyOn(Product, 'findById').mockResolvedValue(product);
+    jest.spyOn(product, 'save').mockImplementation(async () => { await product.validate(); return product; });
+    await productService.updateProduct(id, { isActive: false, variants: [] });
+    expect(product.toObject()).toMatchObject({ standardPrice: 2450.5, dealerPrice: 2100, stockQuantity: 17 });
+    expect(product.save).toHaveBeenCalled();
+  });
+
   test('a completed draft can be published and retain its New Arrivals selection', async () => {
     invalidateCategoryCache();
     const product = Product.hydrate({ _id: id, name: 'Camera', sku: 'CAM-1', modelNumber: 'CAM-1',

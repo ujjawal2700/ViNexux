@@ -25,7 +25,7 @@ export default function LedgerAccountSearch({ disabled = false }) {
   return <section className="space-y-3 rounded-xl border border-border bg-card p-4" aria-label="Find another ledger user">
     <form onSubmit={event => { event.preventDefault(); if (query && !disabled) navigate(`/admin/ledger?search=${encodeURIComponent(query)}`); }} className="flex flex-wrap items-end gap-3">
       <label className="min-w-0 flex-1 text-xs font-semibold text-muted-foreground" htmlFor="ledger-user-search">Search ledger users
-        <div className="relative mt-1"><Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4" /><input id="ledger-user-search" type="search" maxLength={150} placeholder="Search by user name, email or phone" value={search} disabled={disabled} onChange={event => { setSearch(event.target.value); setAccounts([]); setError(''); setLoading(event.target.value.trim().length >= 2); }} className="block w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-sm text-foreground" /></div>
+        <div className="relative mt-1"><Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4" /><input id="ledger-user-search" type="search" maxLength={150} placeholder="Search by name, firm, email or phone" value={search} disabled={disabled} onChange={event => { setSearch(event.target.value); setAccounts([]); setError(''); setLoading(event.target.value.trim().length >= 2); }} className="block w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-sm text-foreground" /></div>
       </label>
       <button type="submit" disabled={disabled || !query} className="rounded-lg border border-border px-3 py-2 text-sm font-semibold disabled:opacity-50">View matching accounts</button>
     </form>

@@ -47,6 +47,40 @@ test('admin can save an existing product as an incomplete draft', async ({ page 
   await expect(page.getByRole('button', { name: 'Save Draft', exact: true }).first()).toBeVisible();
 });
 
+test('draft editor sends and restores entered retail price, dealer price and stock', async ({ page }) => {
+  await mockApi(page); await seedBrowserSession(page, 'admin');
+  let product, writes = [];
+  await page.route('**/api/admin/products**', route => {
+    if (['POST', 'PUT'].includes(route.request().method())) {
+      const body = route.request().postDataJSON(); writes.push(body);
+      product = { ...product, ...body, _id: id };
+    }
+    return route.fulfill({ json: { success: true, data: product || {} } });
+  });
+  await page.goto('/admin/products/new');
+  await page.locator('#field-stockQuantity input').fill('17');
+  await page.getByRole('button', { name: /^Pricing & Media/ }).click();
+  await page.locator('#field-standardPrice input').fill('2450.50');
+  await page.locator('#field-dealerPrice input').fill('2100');
+  await page.getByRole('button', { name: 'Save Draft', exact: true }).first().click();
+  await expect.poll(() => writes.length).toBe(2);
+  for (const body of writes) expect(body).toMatchObject({ standardPrice: 2450.5, dealerPrice: 2100, stockQuantity: 17, variants: [], isActive: false });
+  await expect(page).toHaveURL(/\/admin\/products(?:\?.*)?$/);
+  await page.goto(`/admin/products/${id}`);
+  await expect(page.locator('#field-stockQuantity input')).toHaveValue('17');
+  await page.getByRole('button', { name: /^Pricing & Media/ }).click();
+  await expect(page.locator('#field-standardPrice input')).toHaveValue('2450.5');
+  await expect(page.locator('#field-dealerPrice input')).toHaveValue('2100');
+  await page.locator('#field-standardPrice input').fill('3150.75');
+  await page.getByRole('button', { name: 'Save Draft', exact: true }).first().click();
+  await expect.poll(() => writes.at(-1)).toMatchObject({ standardPrice: 3150.75, isActive: false });
+  await page.reload();
+  await expect(page.locator('#field-stockQuantity input')).toHaveValue('17');
+  await page.getByRole('button', { name: /^Pricing & Media/ }).click();
+  await expect(page.locator('#field-standardPrice input')).toHaveValue('3150.75');
+  await expect(page.locator('#field-dealerPrice input')).toHaveValue('2100');
+});
+
 test('new arrival checkbox saves immediately and survives catalog reload', async ({ page }) => {
   await mockApi(page); await seedBrowserSession(page, 'admin');
   const product = { _id: id, name: 'Selected Camera', sku: 'CAM-1', isActive: true, images: [] };

@@ -1,4 +1,5 @@
 import { normalizePhoneNumber } from '../utils/phone.util.js';
+import { todayInIndia } from '../../../shared/posDates.js';
 import { calculatePosReturn } from '../../../shared/posReturns.js';
 import { adminArrivalService } from './adminArrival.service.js';
 import { resolveVariant, variantStockChange, productLineKey } from '../utils/productVariants.js';
@@ -45,8 +46,8 @@ const transact = async operation => {
   if (result?.$session) result.$session(null);
   return result;
 };
-const nextNumber = async (prefix, session, kind = '') => {
-  const year = financialYear();
+const nextNumber = async (prefix, session, kind = '', invoiceDate) => {
+  const year = financialYear(invoiceDate ? new Date(`${invoiceDate}T12:00:00+05:30`) : new Date());
   const counter = await PosCounter.findOneAndUpdate({ _id: `${prefix}/${kind}/${year}` }, { $inc: { sequence: 1 } }, { upsert: true, new: true, session });
   return `${prefix}/${year}/${kind}${String(counter.sequence).padStart(6, '0')}`;
 };
@@ -65,7 +66,7 @@ export async function allocateInvoiceNumber(input, prefix, session) {
   }
   // Skip custom dealer numbers which overlap the standard invoice series.
   let number;
-  do { number = await nextNumber(prefix, session); } while (await PosSale.exists({ invoiceNumber: number }).session(session));
+  do { number = await nextNumber(prefix, session, '', input.documentType === 'delivery-note' ? input.deliveryNoteDate : input.invoiceDate); } while (await PosSale.exists({ invoiceNumber: number }).session(session));
   return number;
 }
 const restock = async (productId, quantity, session, variantId) => {
@@ -129,7 +130,27 @@ export const posService = {
     if (issues.length) fail('Review the product quantities before payment.', 409, issues);
     return { ready: true, ...bill, seller };
   },
+  async previewSale(input, adminId) {
+    input = { invoiceDate: todayInIndia(), ...input };
+    const ready = await this.validateSale(input, adminId);
+    const products = await Product.find({ _id: { $in: input.items.map(item => item.productId) }, isActive: true }).select('name sku model modelNumber variants').lean();
+    const byId = new Map(products.map(product => [String(product._id), product]));
+    const lines = input.items.map(item => {
+      const product = resolveVariant(byId.get(item.productId), item.variantId);
+      if (!product) fail('A product is unavailable. Refresh the bill.', 409);
+      return { ...item, productName: product.name, sku: product.sku, model: product.model || '', modelNumber: product.modelNumber, variantName: product.variant || '', returnedQuantity: 0 };
+    });
+    const interstate = input.customer.stateCode !== ready.seller.stateCode;
+    const customer = { ...input.customer, phone: normalizePhoneNumber(input.customer.phone) };
+    const preview = { ...input, ...calculatePosBill(lines, { ...input, interstate }), customer, seller: ready.seller,
+      shipping: input.shipping || customer, interstate, invoiceNumber: input.invoiceNumber || 'Assigned on creation',
+      createdAt: new Date(), status: 'completed', returnedAmount: 0, refunds: [],
+      payments: input.payments.filter(payment => payment.amount > 0), preview: true };
+    syncPayment(preview);
+    return preview;
+  },
   async createSale(input, adminId) {
+    input = { invoiceDate: todayInIndia(), ...input };
     const existing = await PosSale.findOne({ requestId: input.requestId }).select('+shareToken');
     if (existing) return existing;
     const seller = await this.getSettings();
@@ -332,9 +353,11 @@ export const posService = {
     if (query.status && query.status !== 'all') filter.status = query.status;
     if (query.paymentStatus && query.paymentStatus !== 'all') filter.paymentStatus = query.paymentStatus;
     if (query.from || query.to) {
-      filter.createdAt = {};
-      if (query.from) filter.createdAt.$gte = new Date(`${query.from}T00:00:00+05:30`);
-      if (query.to) filter.createdAt.$lt = new Date(new Date(`${query.to}T00:00:00+05:30`).getTime() + 86400000);
+      const day = { $ifNull: [query.documentType === 'delivery-note' ? '$deliveryNoteDate' : '$invoiceDate', { $dateToString: { date: '$createdAt', format: '%Y-%m-%d', timezone: 'Asia/Kolkata' } }] };
+      filter.$expr = { $and: [
+        ...(query.from ? [{ $gte: [day, query.from] }] : []),
+        ...(query.to ? [{ $lte: [day, query.to] }] : []),
+      ] };
       if (query.from && query.to && query.from > query.to) fail('Start date must be before the end date.');
     }
     if (query.search) {

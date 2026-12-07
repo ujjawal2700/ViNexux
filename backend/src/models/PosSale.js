@@ -11,6 +11,7 @@ const saleSchema = new mongoose.Schema({
   deliveryNoteNumber: String, deliveryNoteIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'PosSale' }],
   invoiceId: { type: mongoose.Schema.Types.ObjectId, ref: 'PosSale' },
   conversionRequestId: String, deliveryNoteDate: String, dispatchDetails: Object, dueDate: String,
+  invoiceDate: String,
   invoiceNumber: { type: String, required: true, unique: true }, requestId: { type: String, required: true, unique: true },
   shareToken: { type: String, required: true, unique: true, select: false },
   seller: { type: Object, required: true }, customer: { type: Object, required: true }, shipping: Object, delivery: Object,

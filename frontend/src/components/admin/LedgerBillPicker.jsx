@@ -4,7 +4,7 @@ import { ledgerMoney } from '../../../../shared/ledger.js';
 import Pagination from '../ui/Pagination';
 
 const field = 'mt-1 block w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground';
-const billDate = bill => bill.deliveryNoteDate || new Date(bill.createdAt).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric' });
+const billDate = bill => bill.deliveryNoteDate || bill.invoiceDate || new Date(bill.createdAt).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric' });
 const status = bill => bill.status === 'voided' ? 'Voided' : bill.documentType === 'delivery-note' && bill.invoiceId ? 'Converted to invoice' : bill.balanceDue > 0 ? `Due ${ledgerMoney(bill.balanceDue)}` : 'Paid';
 
 export default function LedgerBillPicker({ userId, selected, onChange }) {

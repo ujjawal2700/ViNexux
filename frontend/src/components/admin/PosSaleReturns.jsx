@@ -1,3 +1,4 @@
+import { posDocumentDate } from '../../../../shared/posDates.js';
 import { useEffect, useState } from 'react';
 import { Search, RotateCcw, ChevronLeft, ChevronRight, Receipt, UserRound, Phone, ArrowUpRight, Package, Wallet } from 'lucide-react';
 import posService from '../../services/posService';
@@ -39,7 +40,7 @@ export default function PosSaleReturns({ onSelect, version, busy }) {
           const statusClass = invoice.status === 'voided' ? 'border-slate-200 bg-slate-100 text-slate-500' : returnedCount ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-emerald-200 bg-emerald-50 text-emerald-700';
           return <article key={invoice._id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 p-4 sm:px-5">
-              <div className="flex min-w-0 items-center gap-3"><div className="rounded-xl border border-primary/10 bg-primary/5 p-2.5 text-primary"><Receipt size={19} /></div><div className="min-w-0"><h3 className="break-all text-sm font-bold tracking-tight">{invoice.invoiceNumber}</h3><p className="mt-1 text-xs text-slate-400">{date(invoice.createdAt)}</p></div></div>
+              <div className="flex min-w-0 items-center gap-3"><div className="rounded-xl border border-primary/10 bg-primary/5 p-2.5 text-primary"><Receipt size={19} /></div><div className="min-w-0"><h3 className="break-all text-sm font-bold tracking-tight">{invoice.invoiceNumber}</h3><p className="mt-1 text-xs text-slate-400">{date(posDocumentDate(invoice))}</p></div></div>
               <span className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold ${statusClass}`}>{stateLabel}</span>
             </div>
             <div className="space-y-4 p-4 sm:p-5">

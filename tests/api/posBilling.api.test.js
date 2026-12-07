@@ -27,6 +27,21 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 describe('POS API access and output contracts', () => {
+  test('invoice preview is protected, validated and returns a PDF without creating a sale', async () => {
+    const fixture = { ...posInvoiceFixture(), preview: true, invoiceNumber: 'Assigned on creation' };
+    const preview = jest.spyOn(posService, 'previewSale').mockResolvedValue(fixture);
+    const create = jest.spyOn(posService, 'createSale');
+    const path = '/api/admin/pos/sales/preview';
+    expect((await request.post(path).send(posInput())).status).toBe(401);
+    expect((await request.post(path).auth(customerToken, { type: 'bearer' }).send(posInput())).status).toBe(403);
+    expect((await request.post(path).auth(adminToken, { type: 'bearer' }).send({ ...posInput(), billType: 'b2b' })).status).toBe(400);
+    for (const input of [posInput(), posInput({ billType: 'b2b', invoiceNumber: 'FIRM/001' })]) {
+      const result = await request.post(path).auth(adminToken, { type: 'bearer' }).send(input);
+      expect(result.status).toBe(200); expect(result.body.subarray(0, 5).toString()).toBe('%PDF-');
+      expect(result.headers['cache-control']).toBe('private, no-store');
+    }
+    expect(preview).toHaveBeenCalledTimes(2); expect(create).not.toHaveBeenCalled();
+  });
   test('customer history requires authentication and passes the server account to its ownership filter', async () => {
     const list = jest.spyOn(customerInvoiceService, 'list').mockResolvedValue({ invoices: [], total: 0, page: 1, pages: 0 });
     expect((await request.get('/api/pos/my-invoices')).status).toBe(401);
