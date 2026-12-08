@@ -1,5 +1,6 @@
 import { normalizePhoneNumber } from '../utils/phone.util.js';
 import { todayInIndia } from '../../../shared/posDates.js';
+import { validateSalePayments } from '../../../shared/posPayments.js';
 import { calculatePosReturn } from '../../../shared/posReturns.js';
 import { adminArrivalService } from './adminArrival.service.js';
 import { resolveVariant, variantStockChange, productLineKey } from '../utils/productVariants.js';
@@ -25,9 +26,8 @@ const checkedBill = (input, seller) => {
   const interstate = input.customer.stateCode !== seller.stateCode;
   const bill = calculatePosBill(input.items, { ...input, interstate });
   if (bill.total > 100000000 || !Number.isSafeInteger(toPaise(bill.total))) fail('Invoice total exceeds the supported billing limit.', 400, [{ path: 'items', message: 'Reduce the bill total to the supported limit.' }]);
-  if (input.payments?.length !== 1 || !['cash', 'upi', 'bank'].includes(input.payments[0].method) || !Number.isFinite(input.payments[0].amount) || input.payments[0].amount < 0 || toPaise(input.payments[0].amount) > toPaise(bill.total)) {
-    fail('Enter the amount received using Cash, UPI or Bank, between zero and the document total.', 400, [{ path: 'payments.0.amount', message: 'Payment cannot exceed the calculated document total.' }]);
-  }
+  const paymentIssues = validateSalePayments(input.payments, bill.total);
+  if (paymentIssues.length) fail('Enter payments between zero and the document total using Pending, Cash, UPI or Bank.', 400, paymentIssues);
   return { bill, interstate };
 };
 const plain = doc => doc.toObject ? doc.toObject() : doc;
@@ -206,6 +206,7 @@ export const posService = {
     return transact(async session => {
       const sale = await findSale(id, session);
       if (input.editRequestId && sale.revisions?.some(revision => revision.requestId === input.editRequestId)) return sale;
+      if (input.billType && input.billType !== (sale.billType || 'b2c')) fail('The invoice bill type cannot be changed. Start a new bill using the correct customer type.', 409);
       if (sale.status !== 'completed') fail('Voided invoices cannot be edited.', 409);
       if (new Date(sale.updatedAt || sale.createdAt).getTime() !== new Date(input.expectedUpdatedAt).getTime()) fail('This invoice changed while you were editing. Reopen it and try again.', 409);
       if (normalizePhoneNumber(input.customer.phone) !== normalizePhoneNumber(sale.customer.phone)) fail('The invoice owner phone cannot be changed.');
@@ -214,7 +215,7 @@ export const posService = {
       if (!input.items && (input.customer.state !== sale.customer.state || input.customer.stateCode !== sale.customer.stateCode)) fail('Include the complete bill to change its tax state.');
       const issues = [...validatePosCustomer(input.customer), ...(input.shipping ? validatePosCustomer(input.shipping, 'shipping') : [])];
       if (issues.length) fail('Correct the invoice contact details.', 400, issues);
-      const before = JSON.parse(JSON.stringify(Object.fromEntries(['customer', 'shipping', 'items', 'total', 'subtotal', 'taxTotal', 'taxGroups', 'taxMode', 'interstate', 'roundOff', 'billType', 'delivery', 'notes', 'dueDate', 'deliveryNoteDate', 'additionalCharges', 'billDiscount', 'showBillDiscountOnInvoice', 'billDiscountAmount'].map(key => [key, sale[key]]))));
+      const before = JSON.parse(JSON.stringify(Object.fromEntries(['customer', 'shipping', 'items', 'total', 'subtotal', 'taxTotal', 'taxGroups', 'taxMode', 'interstate', 'roundOff', 'billType', 'delivery', 'notes', 'dueDate', 'deliveryNoteDate', 'freight', 'additionalCharges', 'billDiscount', 'showBillDiscountOnInvoice', 'billDiscountAmount'].map(key => [key, sale[key]]))));
       if (input.items) {
         if (sale.documentType === 'delivery-note' && input.billType && input.billType !== sale.billType) fail('The delivery-note bill type cannot change after dispatch.');
         const sourceOrder = sale.documentType === 'delivery-note' && sale.sourceEnquiryId ? await sourceBillOrder({ ...input, documentType: 'delivery-note', sourceEnquiryId: sale.sourceEnquiryId }, session, sale._id) : null;
@@ -244,7 +245,7 @@ export const posService = {
         }
         const interstate = input.customer.stateCode !== sale.seller.stateCode;
         const taxMode = input.taxMode ?? sale.taxMode, roundOff = input.roundOff ?? sale.roundOff;
-        const adjustments = { additionalCharges: input.additionalCharges ?? sale.additionalCharges ?? [], billDiscount: input.billDiscount ?? sale.billDiscount ?? { type: 'amount', value: 0 }, showBillDiscountOnInvoice: input.showBillDiscountOnInvoice ?? sale.showBillDiscountOnInvoice ?? false };
+        const adjustments = { freight: input.freight ?? sale.freight ?? { amount: 0, gstRate: null }, additionalCharges: input.additionalCharges ?? sale.additionalCharges ?? [], billDiscount: input.billDiscount ?? sale.billDiscount ?? { type: 'amount', value: 0 }, showBillDiscountOnInvoice: input.showBillDiscountOnInvoice ?? sale.showBillDiscountOnInvoice ?? false };
         const adjustmentIssues = validatePosAdjustments({ items: lines, taxMode, interstate, ...adjustments });
         if (adjustmentIssues.length) fail('Correct the additional charges or total discount.', 400, adjustmentIssues);
         const bill = calculatePosBill(lines, { taxMode, roundOff, interstate, ...adjustments });

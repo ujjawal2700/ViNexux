@@ -20,8 +20,8 @@ export default function TopLineAnnouncement({ config, statusContent = 'You are n
   const showMessage = settings.enabled && settings.text.trim();
   const scrolling = showMessage && settings.animation === 'scroll';
   const speed = { slow: 1.6, normal: 1, fast: 0.65 }[settings.textSpeed] || 1;
-  return <div role="region" aria-label="Top line announcement" className={`top-line-announcement${scrolling ? ' top-line-announcement--scrolling' : ''}`}>
-    <DotEffects config={settings} />
+  return <div role="region" aria-label="Top line announcement" className={`top-line-announcement${!showMessage ? ' top-line-announcement--status-only' : ''}${scrolling ? ' top-line-announcement--scrolling' : ''}`}>
+    <DotEffects config={{ ...settings, enabled: Boolean(showMessage) }} />
     <div className="top-line-announcement__status" aria-label="Login status">{statusContent}</div>
     <div className="top-line-announcement__custom" aria-label="Custom announcement">
       <div className="top-line-announcement__viewport">

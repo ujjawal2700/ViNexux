@@ -99,6 +99,14 @@ export async function generatePosRegisterPdf(sales, filters = {}) {
     `${sale.status === 'voided' ? 'Voided' : sale.paymentStatus === 'paid' ? 'Paid' : sale.paymentStatus === 'partial' ? 'Part paid' : 'Unpaid'}${sale.returnedAmount > 0 ? `\nReturned\n${amount(sale.returnedAmount)}` : ''}`,
   ], false, index));
   if (!sales.length) text('No sales match the selected filters.', left + 6, y + 18, width - 12, { size: 10 });
+  const freightSales = sales.filter(sale => sale.freight?.amount > 0);
+  if (freightSales.length) {
+    reportTitle = 'Freight charges and GST';
+    headers = ['Invoice / date', 'Customer / GSTIN', 'HSN / GST rate', 'Taxable freight', 'CGST', 'SGST', 'IGST', 'Freight total after discount'];
+    widths = fitColumns([160, 200, 120, 130, 90, 90, 90, 150]);
+    doc.addPage(); pageHeader(false);
+    freightSales.forEach((sale, index) => row([`${sale.invoiceNumber}\n${date(posDocumentDate(sale))}`, `${sale.customer?.name || '-'}\nGSTIN: ${sale.customer?.gstin || '-'}`, `996511\n${sale.freight.gstRate}%`, ...['taxable', 'cgst', 'sgst', 'igst', 'netAmount'].map(field => amount(sale.freight[field]))], false, index));
+  }
   const returnRows = sales.flatMap(returnReportRows);
   if (returnRows.length) {
     reportTitle = 'Returns and refund details';
@@ -108,7 +116,7 @@ export async function generatePosRegisterPdf(sales, filters = {}) {
     returnRows.forEach((entry, index) => row([
       `${entry.invoiceNumber}\n${entry.creditNoteNumber}\n${date(entry.createdAt)}`,
       `${entry.customerName}\n${entry.phone}\nGSTIN: ${entry.gstin || '-'}`,
-      entry.items, `${amount(entry.amount)}\n${entry.reason}`, entry.linkedRefunds, entry.otherRefunds,
+      entry.items, `${amount(entry.amount)}\nTaxable: ${amount(entry.taxable)}\nCGST: ${amount(entry.cgst)}\nSGST: ${amount(entry.sgst)}\nIGST: ${amount(entry.igst)}\nCredit adjustment: ${amount(entry.adjustment)}\n${entry.reason}`, entry.linkedRefunds, entry.otherRefunds,
       `${entry.refundStatus}\nRefunded: ${amount(entry.invoiceRefunded)}\nStill due: ${amount(entry.refundDue)}`,
     ], false, index));
   }

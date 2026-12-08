@@ -23,7 +23,12 @@ const deliverySchema = z.object(Object.fromEntries([
 export const paymentSchema = z.object({ method: z.enum(['cash', 'upi', 'bank']), amount: amount.refine(n => n > 0), reference: text(), requestId: z.string().uuid() });
 export const billDiscountSchema = z.object({ type: z.enum(['amount', 'percent']).default('amount'), value: amount.default(0) }).refine(discount => discount.type !== 'percent' || discount.value <= 100, { message: 'Discount cannot exceed 100%.', path: ['value'] });
 export const additionalChargesSchema = z.array(z.object({ label: z.string().trim().min(1).max(100), amount })).max(20);
-const salePaymentSchema = paymentSchema.extend({ amount });
+export const freightSchema = z.object({ taxMode: z.enum(['exclusive', 'inclusive']).optional(), amount: amount.default(0), gstRate: z.number().finite().min(0).max(100).nullable().default(null) }).superRefine((freight, ctx) => {
+  if (freight.amount > 0 && freight.gstRate === null) ctx.addIssue({ code: 'custom', path: ['gstRate'], message: 'Enter the GST rate for freight charges.' });
+});
+const salePaymentSchema = paymentSchema.extend({ method: z.enum(['pending', 'cash', 'upi', 'bank']), amount }).superRefine((payment, ctx) => {
+  if (payment.method === 'pending' && payment.amount !== 0) ctx.addIssue({ code: 'custom', path: ['amount'], message: 'Pending payment must have zero received.' });
+});
 export const invoiceNumberSchema = z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-9/-]{0,63}$/, 'Use 1 to 64 letters, numbers, slashes or hyphens for the invoice number.');
 export const posSaleSchema = z.object({
   invoiceDate: date.default(todayInIndia),
@@ -37,14 +42,17 @@ export const posSaleSchema = z.object({
   requestId: z.string().uuid(), customer: customerSchema, shipping: customerSchema.optional(),
   delivery: deliverySchema.default({}), notes: text(1000),
   additionalCharges: additionalChargesSchema.default([]), billDiscount: billDiscountSchema.default({}), showBillDiscountOnInvoice: z.boolean().default(false),
+  freight: freightSchema.default({}),
   items: z.array(z.object({ productId: z.string().regex(/^[a-f\d]{24}$/i), variantId: z.string().regex(/^[a-f\d]{24}$/i).nullable().optional(), quantity: z.number().int().min(1).max(10000),
-    unitPrice: amount, showDiscountOnInvoice: z.boolean().default(false), discountPercent: z.number().finite().min(0).max(100).default(0),
+    unitPrice: amount, discountPercent: z.number().finite().min(0).max(100).default(0),
     gstRate: z.number().finite().min(0).max(100), hsn: z.string().trim().regex(/^\d{4,8}$/, 'Enter a 4 to 8 digit HSN/SAC.'),
     unit: z.string().trim().min(1).max(10).default('NOS'), serialNumbers: z.array(z.string().trim().min(1).max(100)).max(100).default([]),
   })).min(1).max(100),
   taxMode: z.enum(['inclusive', 'exclusive']).default('inclusive'), roundOff: z.boolean().default(true),
-  payments: z.array(salePaymentSchema).length(1, 'Choose Cash, UPI or Bank for the full invoice amount.'),
+  payments: z.array(salePaymentSchema).min(1).max(20),
 }).superRefine((sale, ctx) => {
+  if (sale.payments.length > 1 && sale.payments.some(payment => payment.method === 'pending')) ctx.addIssue({ code: 'custom', path: ['payments'], message: 'Pending cannot be combined with received payments.' });
+  if (new Set(sale.payments.map(payment => payment.requestId)).size !== sale.payments.length) ctx.addIssue({ code: 'custom', path: ['payments'], message: 'Payment request IDs must be unique.' });
   const ids = sale.items.map(item => `${item.productId}:${item.variantId || ''}`);
   if (new Set(ids).size !== ids.length) ctx.addIssue({ code: 'custom', path: ['items'], message: 'Combine duplicate products into one line.' });
   const serials = sale.items.flatMap(item => item.serialNumbers);
@@ -81,6 +89,7 @@ export const invoiceEditSchema = z.object({
   expectedUpdatedAt: z.string().datetime(), editRequestId: z.string().uuid().optional(),
   customer: customerSchema, shipping: customerSchema.optional(), notes: text(1000),
   additionalCharges: additionalChargesSchema.optional(), billDiscount: billDiscountSchema.optional(), showBillDiscountOnInvoice: z.boolean().optional(),
+  freight: freightSchema.optional(),
   items: editableBill.items.optional(), taxMode: editableBill.taxMode.optional(), roundOff: z.boolean().optional(),
   billType: z.enum(['b2b', 'b2c']).optional(), delivery: deliverySchema.optional(),
   settlement: z.object({ method: z.enum(['cash', 'upi', 'bank']), reference: text() }).strict().optional(),
@@ -91,7 +100,7 @@ export const invoiceEditSchema = z.object({
     const serials = edit.items.flatMap(item => item.serialNumbers);
     if (new Set(ids).size !== ids.length) ctx.addIssue({ code: 'custom', path: ['items'], message: 'Combine duplicate products into one line.' });
     if (new Set(serials).size !== serials.length || edit.items.some(item => item.serialNumbers.length > item.quantity)) ctx.addIssue({ code: 'custom', path: ['items'], message: 'Serial numbers must be unique and cannot exceed quantity.' });
-  } else if (edit.settlement || edit.taxMode !== undefined || edit.roundOff !== undefined || edit.billType !== undefined || edit.additionalCharges !== undefined || edit.billDiscount !== undefined || edit.showBillDiscountOnInvoice !== undefined) ctx.addIssue({ code: 'custom', path: ['items'], message: 'Include the complete bill to update financial details.' });
+  } else if (edit.settlement || edit.taxMode !== undefined || edit.roundOff !== undefined || edit.billType !== undefined || edit.freight !== undefined || edit.additionalCharges !== undefined || edit.billDiscount !== undefined || edit.showBillDiscountOnInvoice !== undefined) ctx.addIssue({ code: 'custom', path: ['items'], message: 'Include the complete bill to update financial details.' });
 });
 
 export const deliveryNoteInvoiceSchema = z.object({ requestId: z.string().uuid(),

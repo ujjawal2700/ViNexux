@@ -1,3 +1,4 @@
+import { choosePosTestCustomer } from './posTestCustomer.js';
 import { test, expect } from '@playwright/test';
 import { mockApi, seedBrowserSession } from './mockApi.js';
 import { presetConfig } from '../../shared/seasonalThemes.js';
@@ -61,6 +62,7 @@ test('POS keeps the unfinished bill and its retry key when refreshing without br
   let nativeDialogs = 0;
   page.on('dialog', async dialog => { nativeDialogs++; await dialog.dismiss(); });
   await page.goto('/admin/pos');
+  await choosePosTestCustomer(page);
   await page.getByRole('button', { name: /E2E Product E2E-001/ }).click();
   await page.getByLabel('Discount (%)', { exact: true }).fill('10');
   const stored = () => page.evaluate(() => JSON.parse(sessionStorage.getItem('vinexus-pos-draft:507f1f77bcf86cd799439011')));

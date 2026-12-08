@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { createScannerInput } from '../utils/scannerInput';
 
-export default function usePosScanner({ enabled, searchInputRef, onScan, onRestoreSearch }) {
+export default function usePosScanner({ enabled, searchInputRef, onScan, onRestoreSearch, captureOutsideSearch = true }) {
   const callbacks = useRef({ onScan, onRestoreSearch });
   useEffect(() => { callbacks.current = { onScan, onRestoreSearch }; });
   useEffect(() => {
@@ -16,6 +16,7 @@ export default function usePosScanner({ enabled, searchInputRef, onScan, onResto
     const reset = () => { clearTimeout(timer); scanner.reset(); originalSearch = undefined; };
     const handleKey = event => {
       const editable = event.target?.closest?.('input, textarea, select, [contenteditable="true"], [role="textbox"]');
+      if (!captureOutsideSearch && editable !== searchInputRef.current) { reset(); return; }
       if (event.isComposing || event.repeat || event.ctrlKey || event.metaKey || event.altKey ||
         (editable && editable !== searchInputRef.current) || document.querySelector('[role="dialog"], [role="alertdialog"]')) {
         reset(); return;
@@ -43,5 +44,5 @@ export default function usePosScanner({ enabled, searchInputRef, onScan, onResto
       window.removeEventListener('paste', handlePaste, true);
       window.removeEventListener('blur', reset);
     };
-  }, [enabled, searchInputRef]);
+  }, [enabled, searchInputRef, captureOutsideSearch]);
 }

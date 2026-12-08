@@ -173,3 +173,23 @@ test('custom color and intensity apply to the message while the generic status s
   await expect(bar.locator('.top-line-announcement__text')).toHaveCSS('font-style', 'normal');
   await expect(bar.locator('.top-line-announcement__text')).toHaveCSS('text-decoration-line', 'none');
 });
+
+test('default welcome is centered without a divider until a custom announcement is enabled', async ({ page }, testInfo) => {
+  const state = await setup(page); await seedBrowserSession(page, 'account'); await page.goto('/');
+  const bar = page.getByRole('region', { name: 'Top line announcement', exact: true });
+  const status = bar.locator('.top-line-announcement__status'), custom = bar.locator('.top-line-announcement__custom');
+  for (const setting of [{ ...defaults }, { ...defaults, enabled: true, text: '   ' }, { ...defaults, enabled: false, text: 'Hidden message' }]) {
+    state.saved = setting; await page.reload();
+    await expect(status).toContainText('Welcome back,'); await expect(custom).toBeHidden();
+    await expect(status).toHaveCSS('border-right-width', '0px');
+    const outer = await bar.boundingBox(), inner = await status.boundingBox();
+    expect(Math.abs(inner.width - outer.width)).toBeLessThan(2);
+    expect(Math.abs(inner.x + inner.width / 2 - outer.x - outer.width / 2)).toBeLessThan(2);
+  }
+  await bar.screenshot({ path: testInfo.outputPath('default-centered.png') });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(custom).toBeHidden(); await expect(status).toHaveCSS('border-right-width', '0px');
+  state.saved = { ...defaults, enabled: true, text: 'Custom announcement' }; await page.reload();
+  await expect(custom).toBeVisible(); await expect(status).toHaveCSS('border-right-width', '1px');
+  expect(Math.abs((await status.boundingBox()).width / (await bar.boundingBox()).width - 1 / 3)).toBeLessThan(0.01);
+});

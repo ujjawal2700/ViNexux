@@ -152,8 +152,8 @@ const AdminDashboardPage = () => {
 
       {canVisitAdmin(adminAccess, '/admin/pos') && <StatsCard
         title="POS Billing"
-        value="New sale"
-        subtext="Create a bill, collect payment and print an invoice"
+        value="POS Billing"
+        subtext="F8 · Create a bill, collect payment and print an invoice"
         icon={Receipt}
         color="blue"
         to="/admin/pos"

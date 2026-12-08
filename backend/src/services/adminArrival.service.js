@@ -5,6 +5,8 @@ import { pushService } from './push/push.service.js';
 export const adminArrivalService = {
   // Called only after the source record is committed. Failure never undoes an order.
   async publish(record, kind = 'enquiry') {
+    // Counter invoices are admin-created work, not incoming customer orders.
+    if (kind === 'sale' && record.documentType !== 'delivery-note') return;
     try {
       const sale = kind === 'sale';
       const deliveryNote = sale && record.documentType === 'delivery-note';

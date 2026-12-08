@@ -34,7 +34,7 @@ for (const billType of ['b2c', 'b2b']) test(`WhatsApp Send to billing opens ${bi
   await expect.poll(() => preparations).toBeGreaterThan(0);
   await expect(page.getByRole('combobox', { name: 'Bill type', exact: true })).toHaveValue(billType);
   await expect(page.getByText('WA-123 loaded.', { exact: false })).toBeVisible();
-  await expect(page.getByText('Ordered Camera', { exact: true })).toBeVisible();
+  await expect(page.getByRole('article', { name: 'Item 1: Ordered Camera', exact: true })).toBeVisible();
   await expect(page.getByLabel('Ordered Camera quantity', { exact: true })).toHaveValue('3');
   await expect(page.locator('input[data-pos-field="items.0.unitPrice"]')).toHaveValue('123.45');
   await page.getByRole('button', { name: /WhatsApp buyer/ }).click();
@@ -66,7 +66,7 @@ test('an unfinished POS bill stays intact when replacement is cancelled', async 
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByText('Existing counter sale', { exact: true })).toBeVisible();
+  await expect(page.getByRole('article', { name: 'Item 1: Existing counter sale', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Sample Customer/ })).toBeVisible();
 });
 

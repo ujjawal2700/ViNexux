@@ -7,6 +7,7 @@ import useToast from '../../hooks/useToast';
 import dealerService from '../../services/dealerService';
 import EnquiriesPage from './EnquiriesPage';
 import InvoicesPage from './InvoicesPage';
+import AccountBalanceSummary from '../../components/account/AccountBalanceSummary';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { AddressBookSection } from '../../components/address/AddressBookSection';
@@ -43,13 +44,13 @@ const KYC_DOC_TYPES = [
  * Right Pane: Dynamic content depending on active tab.
  * Brand theme: ViNexus signature Maroon (var(--store-primary)).
  */
-export const ProfilePage = () => {
+export const ProfilePage = ({ children }) => {
   const { user, logout } = useAuth();
   const toast = useToast();
   const confirmLogout = useLogoutConfirmation();
   const navigate = useNavigate();
   const location = useLocation();
-  const activeTab = location.pathname === '/account/enquiries' ? 'enquiries' : location.pathname === '/account/invoices' ? 'invoices' : 'profile';
+  const activeTab = children ? (location.pathname.startsWith('/account/quotations') ? 'quotations' : location.pathname === '/account/kyc' ? 'kyc' : 'become-dealer') : location.pathname === '/account/enquiries' ? 'enquiries' : location.pathname === '/account/invoices' ? 'invoices' : 'profile';
 
   // Modals state
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -152,7 +153,7 @@ export const ProfilePage = () => {
                 <span>My Profile</span>
               </Link>
 
-              <Link to="/account/quotations" className="flex w-full items-center gap-3 rounded-lg border-l-4 border-transparent px-3.5 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50"><FileText className="h-5 w-5 shrink-0" /> My Quotations</Link>
+              <Link to="/account/quotations" aria-current={activeTab === 'quotations' ? 'page' : undefined} className="aria-[current=page]:border-[var(--store-primary)] aria-[current=page]:text-[var(--store-primary)] flex w-full items-center gap-3 rounded-lg border-l-4 border-transparent px-3.5 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50"><FileText className="h-5 w-5 shrink-0" /> My Quotations</Link>
               {/* 2. My Enquiries */}
               <Link
                 to="/account/enquiries"
@@ -174,6 +175,7 @@ export const ProfilePage = () => {
                 <FileText className="w-5 h-5 shrink-0" /><span>My Invoices</span>
               </Link>
               <Link to="/account/notifications" className="block rounded-lg px-3.5 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50">Notification preferences</Link>
+              {isDealer && <Link to="/account/kyc" className="block rounded-lg px-3.5 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50">Manage / Reapply for KYC</Link>}
               {!isDealer && <Link to="/account/become-dealer" className="block rounded-lg bg-[var(--store-primary)]/5 px-3.5 py-3 text-sm font-bold text-[var(--store-primary)]">Become a Dealer</Link>}
               {/* 3. Delete Account (Opens warning confirmation dialog) */}
               <button
@@ -200,8 +202,9 @@ export const ProfilePage = () => {
         </aside>
 
         {/* RIGHT COLUMN: DYNAMIC CONTENT PANE */}
-        <main className="min-w-0 flex-1 w-full space-y-6">
+        <main className="relative isolate min-w-0 flex-1 w-full space-y-6">
           
+          {children}
           {/* ========================================================= */}
           {/* TAB 1: MY PROFILE */}
           {/* ========================================================= */}
@@ -235,6 +238,7 @@ export const ProfilePage = () => {
                 </div>
               </div>
 
+              <AccountBalanceSummary />
               {/* Personal Information Card */}
               <div className="bg-white p-5 sm:p-7 rounded-xl border border-gray-200 shadow-2xs space-y-5">
                 <div className="pb-3 border-b border-gray-100 flex items-center justify-between">
@@ -335,7 +339,7 @@ export const ProfilePage = () => {
                               Reason: "{dealerProfile.rejectionReason || 'Submitted documentation was incomplete or invalid.'}"
                             </p>
                             <Link
-                              to="/account/profile/update"
+                              to="/account/kyc"
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold transition-colors"
                             >
                               <span>Resubmit KYC Documents</span>

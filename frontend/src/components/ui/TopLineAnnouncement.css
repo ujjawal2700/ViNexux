@@ -51,3 +51,8 @@
   .top-line-announcement__copy { display: inline; min-width: 0; padding: 0; }
   .top-line-announcement__copy[aria-hidden="true"], .top-line-dots { display: none; }
 }
+
+/* With no visible custom message, the default status owns the entire bar. */
+.top-line-announcement--status-only { grid-template-columns: minmax(0, 1fr); }
+.top-line-announcement--status-only .top-line-announcement__status { border-right: 0; }
+.top-line-announcement--status-only .top-line-announcement__custom { display: none; }

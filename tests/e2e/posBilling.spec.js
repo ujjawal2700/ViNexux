@@ -3,7 +3,7 @@ import { mockApi, seedBrowserSession } from './mockApi.js';
 import { calculatePosBill, POS_SELLER_DEFAULTS } from '../../shared/posBilling.js';
 import { generatePosInvoice } from '../../backend/src/services/posInvoice.service.js';
 import { generatePosExport } from '../../backend/src/services/posExport.service.js';
-import { posInvoiceFixture } from '../helpers/posFixture.js';
+import { posInput, posInvoiceFixture } from '../helpers/posFixture.js';
 
 const configure = async page => {
   await mockApi(page); await seedBrowserSession(page, 'admin');
@@ -47,10 +47,18 @@ const configure = async page => {
   return { sale: () => saved, saleRequests: () => saleRequests, customers: () => customers, dealerCustomers, otpRequests: () => otpRequests, holds: () => holds };
 };
 
+
+async function chooseTestCustomer(page, state) {
+  const customer = { ...posInput().customer, name: 'Price Test Customer', phone: '9890909000' };
+  state.customers().set(customer.phone, customer);
+  await page.getByRole('button', { name: 'Choose customer', exact: true }).click();
+  await page.getByRole('dialog').getByLabel('Phone *', { exact: true }).fill(customer.phone);
+  await page.getByRole('dialog').getByRole('button', { name: 'Save details', exact: true }).click();
+}
+
 test('POS completes a counter sale with customer details, serials, invoice and Excel export', async ({ page }) => {
   const state = await configure(page);
   await expect(page.getByRole('heading', { name: 'Offline POS Billing' })).toBeVisible();
-  await page.getByRole('button', { name: /TRUEVIEW 3MP 4G Camera CAM-001/ }).click();
   await page.getByRole('button', { name: /Add customer details/ }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Customer name *', { exact: true }).fill('Retail Customer');
@@ -63,8 +71,9 @@ test('POS completes a counter sale with customer details, serials, invoice and E
   await dialog.getByLabel('Verification code', { exact: true }).fill('123456');
   await dialog.getByRole('button', { name: 'Verify OTP', exact: true }).click();
   await dialog.getByRole('button', { name: 'Save details' }).click();
+  await page.getByRole('button', { name: /TRUEVIEW 3MP 4G Camera CAM-001/ }).click();
   await expect(dialog).toHaveCount(0);
-  await page.getByLabel('Serial numbers (comma separated)').fill('CAM-SERIAL-001');
+  await page.getByLabel('Serial numbers', { exact: true }).fill('CAM-SERIAL-001');
   await page.screenshot({ path: '/private/tmp/vinexus-pos-checkout.png', fullPage: true });
   await page.getByRole('button', { name: /Proceed to payment/ }).click();
   await page.getByRole('dialog', { name: 'Choose invoice date', exact: true }).getByRole('button', { name: 'Continue to payment', exact: true }).click();
@@ -101,6 +110,7 @@ test('POS completes a counter sale with customer details, serials, invoice and E
 
 test('POS holds a bill and restores it without issuing an invoice', async ({ page }) => {
   const state = await configure(page);
+  await chooseTestCustomer(page, state);
   await page.getByRole('button', { name: /TRUEVIEW 3MP 4G Camera CAM-001/ }).click();
   await page.getByRole('button', { name: 'Hold bill', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Ready for the next customer' })).toBeVisible();
@@ -114,30 +124,23 @@ test('POS holds a bill and restores it without issuing an invoice', async ({ pag
 test('POS stays usable on narrow screens and surfaces checkout errors inside the dialog', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await configure(page);
-  await page.getByRole('button', { name: /TRUEVIEW 3MP 4G Camera CAM-001/ }).click();
-  await page.getByRole('button', { name: /Proceed to payment/ }).click();
-  await expect(page.getByRole('dialog').getByRole('alert').first()).toContainText('Customer → Name');
+  await expect(page.getByRole('button', { name: /TRUEVIEW 3MP 4G Camera CAM-001/ })).toBeDisabled();
+  await page.getByRole('button', { name: 'Choose customer', exact: true }).click();
+  await expect(page.getByRole('dialog').getByLabel('Customer name *', { exact: true })).toBeVisible();
   const width = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, viewport: innerWidth }));
   expect(width.scroll).toBeLessThanOrEqual(width.viewport);
 });
 
 
-test('POS switches retail and dealer prices for existing items and preserves B2B on hold', async ({ page }) => {
+test('B2B dealer bill retains its type and dealer prices through hold and reload', async ({ page }) => {
   const state = await configure(page);
+  await page.getByLabel('Bill type', { exact: true }).selectOption('b2b');
+  await chooseTestCustomer(page, state);
   await page.getByRole('button', { name: /TRUEVIEW 3MP 4G Camera CAM-001/ }).click();
   const price = page.getByLabel('Unit price (₹)', { exact: true });
-  await expect(price).toHaveValue('3550');
-  await page.getByLabel('Bill type', { exact: true }).selectOption('b2b');
   await expect(price).toHaveValue('3000');
-  await page.getByRole('button', { name: /TRUEVIEW 3MP 4G Camera CAM-001/ }).click();
-  await expect(page.getByLabel('TRUEVIEW 3MP 4G Camera quantity', { exact: true })).toHaveValue('2');
-  await expect(price).toHaveValue('3000');
-  await page.getByLabel('Bill type', { exact: true }).selectOption('b2c');
-  await expect(price).toHaveValue('3550');
-  await page.getByLabel('Bill type', { exact: true }).selectOption('b2b');
   await page.getByRole('button', { name: 'Hold bill', exact: true }).click();
   await expect.poll(() => state.holds()[0]?.draft.billType).toBe('b2b');
-  await expect.poll(() => state.holds()[0]?.draft.items[0].unitPrice).toBe(3000);
   await page.getByRole('button', { name: 'Held (1)', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Resume' }).click();
   await expect(page.getByLabel('Bill type', { exact: true })).toHaveValue('b2b');
@@ -179,7 +182,6 @@ test('B2B dealer phone autofills business details and completes billing without 
     return route.fulfill({ json: { success: true, data: { found: true, needsVerification: false, customer: dealer } } });
   });
   await page.getByRole('combobox', { name: 'Bill type', exact: true }).selectOption('b2b');
-  await page.getByRole('button', { name: /TRUEVIEW 3MP 4G Camera CAM-001/ }).click();
   await page.getByRole('button', { name: /Add customer details/ }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Phone *', { exact: true }).fill(dealer.phone);
@@ -188,6 +190,7 @@ test('B2B dealer phone autofills business details and completes billing without 
   await expect(dialog.getByRole('combobox', { name: 'City *', exact: true })).toHaveValue('Kota');
   await expect(dialog.getByRole('button', { name: 'Send OTP', exact: true })).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Save details' }).click();
+  await page.getByRole('button', { name: /TRUEVIEW 3MP 4G Camera CAM-001/ }).click();
   await expect(dialog).toHaveCount(0); expect(saved).toBe(true);
   await page.getByRole('button', { name: /Proceed to payment/ }).click();
   await page.getByRole('dialog', { name: 'Choose invoice date', exact: true }).getByRole('button', { name: 'Continue to payment', exact: true }).click();
@@ -216,6 +219,17 @@ test('B2B dealer phone autofills business details and completes billing without 
 
 test('POS charges and total discounts update totals, survive holding, and persist on the invoice', async ({ page }, testInfo) => {
   const state = await configure(page);
+  await page.getByRole('button', { name: /Add customer details/ }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Customer name *', { exact: true }).fill('Retail Customer');
+  await dialog.getByLabel('Phone *', { exact: true }).fill('9876543210');
+  await dialog.getByRole('button', { name: 'Use phone number for WhatsApp' }).click();
+  await dialog.getByLabel('Full street address *').fill('116, Main Road');
+  await dialog.getByRole('combobox', { name: 'City *', exact: true }).selectOption('Kota');
+  await dialog.getByRole('button', { name: 'Send OTP', exact: true }).click();
+  await dialog.getByLabel('Verification code', { exact: true }).fill('123456');
+  await dialog.getByRole('button', { name: 'Verify OTP', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save details' }).click();
   await page.getByRole('button', { name: /TRUEVIEW 3MP 4G Camera CAM-001/ }).click();
   const controls = page.getByRole('region', { name: 'Additional charges and total discount' });
   await controls.getByRole('button', { name: 'Add charge', exact: true }).click();
@@ -229,29 +243,17 @@ test('POS charges and total discounts update totals, survive holding, and persis
   await expect(page.locator('dl').filter({ hasText: 'Taxable amount after discount' })).toContainText('₹3,510.00');
   await expect(page.getByRole('group', { name: 'Show total discount on invoice', exact: true }).getByLabel('No', { exact: true })).toBeChecked();
   await page.getByRole('group', { name: 'Show total discount on invoice', exact: true }).getByLabel('Yes', { exact: true }).check();
-  await page.getByRole('group', { name: 'Show discount on invoice for TRUEVIEW 3MP 4G Camera', exact: true }).getByLabel('Yes', { exact: true }).check();
   await page.screenshot({ path: testInfo.outputPath('pos-charges-discount.png'), fullPage: true });
   await page.getByRole('button', { name: 'Hold bill', exact: true }).click();
   await expect.poll(() => state.holds().length).toBe(1);
   expect(state.holds()[0].draft).toMatchObject({ additionalCharges: [{ label: 'Installation', amount: 300 }, { label: 'Delivery', amount: 50 }], billDiscount: { type: 'percent', value: 10 }, showBillDiscountOnInvoice: true });
-  expect(state.holds()[0].draft.items[0].showDiscountOnInvoice).toBe(true);
+  expect(state.holds()[0].draft.items[0].showDiscountOnInvoice).toBeUndefined();
   await page.getByRole('button', { name: 'Held (1)', exact: false }).click();
   await page.getByRole('button', { name: 'Resume', exact: true }).click();
   await expect(page.getByLabel('Charge 1 name', { exact: true })).toHaveValue('Installation');
   await page.getByLabel('Total discount type', { exact: true }).selectOption('amount');
   await page.getByLabel('Total discount', { exact: true }).fill('100');
   await expect(page.locator('dl').filter({ hasText: 'Taxable amount after discount' })).toContainText('₹3,800.00');
-  await page.getByRole('button', { name: /Add customer details/ }).click();
-  const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Customer name *', { exact: true }).fill('Retail Customer');
-  await dialog.getByLabel('Phone *', { exact: true }).fill('9876543210');
-  await dialog.getByRole('button', { name: 'Use phone number for WhatsApp' }).click();
-  await dialog.getByLabel('Full street address *').fill('116, Main Road');
-  await dialog.getByRole('combobox', { name: 'City *', exact: true }).selectOption('Kota');
-  await dialog.getByRole('button', { name: 'Send OTP', exact: true }).click();
-  await dialog.getByLabel('Verification code', { exact: true }).fill('123456');
-  await dialog.getByRole('button', { name: 'Verify OTP', exact: true }).click();
-  await dialog.getByRole('button', { name: 'Save details' }).click();
   await page.getByRole('button', { name: /Proceed to payment/ }).click();
   await page.getByRole('dialog', { name: 'Choose invoice date', exact: true }).getByRole('button', { name: 'Continue to payment', exact: true }).click();
   await dialog.getByRole('button', { name: /Preview tax invoice/ }).click();
@@ -263,7 +265,8 @@ test('POS charges and total discounts update totals, survive holding, and persis
 });
 
 test('POS charge and total-discount inputs allow deleting zero and typing decimals', async ({ page }) => {
-  await configure(page);
+  const state = await configure(page);
+  await chooseTestCustomer(page, state);
   await page.getByRole('button', { name: /TRUEVIEW 3MP 4G Camera CAM-001/ }).click();
   const controls = page.getByRole('region', { name: 'Additional charges and total discount' });
   await controls.getByRole('button', { name: 'Add charge', exact: true }).click();
@@ -307,14 +310,13 @@ test('selected customers get dealer rates for existing and new POS lines while b
   state.customers().set(customer.phone, customer);
   state.dealerCustomers.add(customer.phone);
   const product = page.getByRole('button', { name: /TRUEVIEW 3MP 4G Camera CAM-001/ });
-  await product.click();
-  await expect(page.getByLabel('Unit price (₹)', { exact: true })).toHaveValue('3550');
   await page.getByRole('button', { name: /Add customer details/ }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Phone *', { exact: true }).fill(customer.phone);
   await expect(dialog.getByText('Dealer prices enabled for this customer. Billing remains B2C.')).toBeVisible();
   await expect(dialog.getByLabel('Customer name *', { exact: true })).toHaveValue(customer.name);
   await dialog.getByRole('button', { name: 'Save details' }).click();
+  await product.click();
   await expect(page.getByLabel('Unit price (₹)', { exact: true })).toHaveValue('3000');
   await expect(page.getByLabel('Bill type', { exact: true })).toHaveValue('b2c');
   await page.getByRole('button', { name: /Remove TRUEVIEW/ }).click();
@@ -333,12 +335,12 @@ test('POS refreshes revoked dealer-price access and restores retail rates withou
   const state = await configure(page);
   const customer = { name: 'Special Customer', phone: '9876543210', whatsappNumber: '9876543210', address: 'Main Road', city: 'Kota', state: 'Rajasthan', stateCode: '08', pincode: '324001', email: '', gstin: '' };
   state.customers().set(customer.phone, customer); state.dealerCustomers.add(customer.phone);
-  await page.getByRole('button', { name: /TRUEVIEW 3MP 4G Camera CAM-001/ }).click();
   await page.getByRole('button', { name: /Add customer details/ }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Phone *', { exact: true }).fill(customer.phone);
   await expect(dialog.getByText('Dealer prices enabled for this customer. Billing remains B2C.')).toBeVisible();
   await dialog.getByRole('button', { name: 'Save details' }).click();
+  await page.getByRole('button', { name: /TRUEVIEW 3MP 4G Camera CAM-001/ }).click();
   await expect(page.getByLabel('Unit price (₹)', { exact: true })).toHaveValue('3000');
   state.dealerCustomers.delete(customer.phone);
   await page.getByRole('button', { name: /Special Customer 9876543210/ }).click();
@@ -358,13 +360,13 @@ test('saving a known customer keeps checkout ready when a later lookup would be 
     if (lookups > 1) return; // Keep a redundant lookup pending to exercise checkout readiness.
     return route.fulfill({ json: { success: true, data: { found: true, customer, pricing: { showDealerPrices: true }, needsVerification: false } } });
   });
-  await page.getByRole('button', { name: /TRUEVIEW 3MP 4G Camera CAM-001/ }).click();
   await page.getByRole('button', { name: /Add customer details/ }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Phone *', { exact: true }).fill(customer.phone);
   await expect(dialog.getByLabel('Customer name *', { exact: true })).toHaveValue(customer.name);
   await page.clock.install();
   await dialog.getByRole('button', { name: 'Save details' }).click();
+  await page.getByRole('button', { name: /TRUEVIEW 3MP 4G Camera CAM-001/ }).click();
   await expect(dialog).toHaveCount(0);
   await page.clock.runFor(500);
   await page.getByRole('button', { name: /Proceed to payment/ }).click();

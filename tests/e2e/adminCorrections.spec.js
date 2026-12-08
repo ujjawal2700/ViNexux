@@ -1,3 +1,4 @@
+import { choosePosTestCustomer } from './posTestCustomer.js';
 import { test, expect } from '@playwright/test';
 import { mockApi, seedBrowserSession } from './mockApi.js';
 
@@ -53,6 +54,7 @@ test('stock dialog adds and removes quantities and prevents negative stock', asy
 
 test('POS displays the original subtotal and discount separately from GST and total', async ({ page }) => {
   await mockApi(page); await seedBrowserSession(page, 'admin'); await page.goto('/admin/pos');
+  await choosePosTestCustomer(page);
   await page.getByRole('button', { name: /E2E Product E2E-001/ }).click();
   await page.getByLabel('E2E Product quantity', { exact: true }).fill('2');
   await page.getByLabel('Unit price (₹)', { exact: true }).fill('2900');

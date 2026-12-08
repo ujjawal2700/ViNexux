@@ -40,11 +40,14 @@ describe('POS section validation before payment', () => {
     const input = posInput(); input.shipping = { ...input.customer, pincode: 'bad' };
     expect(validatePosDraft(input).some(issue => issue.path === 'shipping.pincode')).toBe(true);
   });
-  test('the API schema accepts a single allowed method and rejects card/split/credit', () => {
+  test('the API schema accepts split receipts and pending, rejects invalid methods and duplicate receipts', () => {
     for (const method of ['cash', 'upi', 'bank']) {
       const input = posInput(); input.payments[0].method = method; expect(posSaleSchema.safeParse(input).success).toBe(true);
     }
-    for (const payments of [[], [...posInput().payments, ...posInput().payments], [{ ...posInput().payments[0], method: 'card' }]]) expect(posSaleSchema.safeParse(posInput({ payments })).success).toBe(false);
+    const first = posInput().payments[0], second = { ...posInput().payments[0], method: 'upi' };
+    expect(posSaleSchema.safeParse(posInput({ payments: [{ ...first, amount: 3500 }, { ...second, amount: 3600 }] })).success).toBe(true);
+    expect(posSaleSchema.safeParse(posInput({ payments: [{ ...first, method: 'pending', amount: 0 }] })).success).toBe(true);
+    for (const payments of [[], [first, first], [{ ...first, method: 'card' }], [{ ...first, method: 'credit' }], [{ ...first, method: 'pending', amount: 1 }]]) expect(posSaleSchema.safeParse(posInput({ payments })).success).toBe(false);
   });
   test('preflight reads stock and customer status without creating an invoice or changing stock', async () => {
     jest.spyOn(posService, 'getSettings').mockResolvedValue(POS_SELLER_DEFAULTS);

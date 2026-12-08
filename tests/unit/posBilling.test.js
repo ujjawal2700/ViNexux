@@ -207,7 +207,7 @@ describe('POS document outputs', () => {
     const invoice = posInvoiceFixture(); invoice.customer.name = '=HYPERLINK("malicious")';
     const buffer = await generatePosExport([invoice]);
     const workbook = new ExcelJS.Workbook(); await workbook.xlsx.load(buffer);
-    expect(workbook.worksheets.map(s => s.name)).toEqual(['Offline sales', 'Line items', 'Payments and refunds', 'Returns']);
+    expect(workbook.worksheets.map(s => s.name)).toEqual(['Offline sales', 'Line items', 'Payments and refunds', 'Returns', 'Return line items']);
     const sales = workbook.getWorksheet('Offline sales');
     expect(sales.getCell('D2').value).toBe(invoice.customer.name);
     expect(sales.getCell('E2').value).toBe('9876543210'); expect(sales.getCell('R2').value).toBe(7100);

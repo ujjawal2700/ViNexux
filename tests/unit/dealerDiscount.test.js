@@ -17,13 +17,14 @@ test('private percentage is excluded from ordinary queries and new self-service 
   expect(updateDealerProfileSchema.body.parse({ companyName: 'Dealer', dealerDiscountPercent: 99 })).not.toHaveProperty('dealerDiscountPercent');
 });
 test('approval and account edits validate finite percentages with at most two decimals', () => {
-  for (const dealerDiscountPercent of [-1, 101, Infinity, NaN, '3', 3.123]) {
+  for (const dealerDiscountPercent of [-101, 101, Infinity, NaN, '3', 3.123]) {
     expect(adminApproveKycSchema.body.safeParse({ dealerDiscountPercent }).success).toBe(false);
     expect(accountBody('dealer').shape.dealerDiscountPercent.safeParse(dealerDiscountPercent).success).toBe(false);
   }
-  for (const dealerDiscountPercent of [0, 3, 3.25, 100]) expect(adminApproveKycSchema.body.parse({ dealerDiscountPercent })).toEqual({ dealerDiscountPercent });
+  for (const dealerDiscountPercent of [-100, -2, -2.25, 0, 3, 3.25, 100]) expect(adminApproveKycSchema.body.parse({ dealerDiscountPercent })).toEqual({ dealerDiscountPercent });
   expect(applyDealerDiscount(99.99, 3)).toBe(96.99);
   expect(applyDealerDiscount(100, 100)).toBe(0);
+  expect(applyDealerDiscount(100, -2)).toBe(102);
 });
 test('employees cannot inject a discount through KYC approval', async () => {
   const next = jest.fn();

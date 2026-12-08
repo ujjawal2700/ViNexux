@@ -1,3 +1,4 @@
+import { choosePosTestCustomer } from './posTestCustomer.js';
 import { test, expect } from '@playwright/test';
 import { mockApi, seedBrowserSession } from './mockApi.js';
 import { POS_SELLER_DEFAULTS } from '../../shared/posBilling.js';
@@ -72,6 +73,7 @@ test('POS can add two lengths of the same product as independent lines', async (
     return route.fulfill({ json: { success: true, data } });
   });
   await page.goto('/admin/pos');
+  await choosePosTestCustomer(page);
   await page.getByRole('button', { name: /Ethernet cable — 5m CAT6-5M/ }).click();
   await page.getByRole('button', { name: /Ethernet cable — 10m CAT6-10M/ }).click();
   await expect(page.getByLabel('Unit price (₹)', { exact: true })).toHaveCount(2);

@@ -46,14 +46,13 @@ export async function generatePosInvoice(sale) {
   const metadataHeights = metaRows.map(([l1, v1, l2, v2]) => Math.max(21, 4 + height(l1, 103) + height(v1, 103, 8, true), 4 + height(l2, 103) + height(v2, 103, 8, true)));
   const termsHeight = 15 + height(sale.delivery?.terms, 209);
   const topHeight = Math.max(212, sellerHeight + shipHeight + buyerHeight, metadataHeights.reduce((a, b) => a + b, 0) + termsHeight);
-  const showItemDiscounts = sale.items.some(item => item.showDiscountOnInvoice === true);
-  const columns = showItemDiscounts ? [30, 43, 319, 364, 409, 453, 473, 502, 565] : [30, 43, 319, 364, 409, 453, 473, 565];
-  const amountColumn = showItemDiscounts ? 7 : 6;
+  const columns = [30, 43, 319, 364, 409, 453, 473, 565];
+  const amountColumn = 6;
   let tableStart, cursor, pageNumber = 1;
   const tableHeader = y => {
     box(left, y, width, 19);
     for (const x of columns.slice(1, -1)) line(x, y, x, y + 19);
-    ['Sl\nNo.', 'Description of Goods', 'HSN/SAC', 'Quantity', 'Rate', 'per', ...(showItemDiscounts ? ['Disc. %'] : []), 'Amount'].forEach((label, i) => text(label, columns[i] + 1, y + 2, columns[i + 1] - columns[i] - 2, i === 0 ? 5.5 : 7.1, false, 'center'));
+    ['Sl\nNo.', 'Description of Goods', 'HSN/SAC', 'Quantity', 'Rate', 'per', 'Amount'].forEach((label, i) => text(label, columns[i] + 1, y + 2, columns[i + 1] - columns[i] - 2, i === 0 ? 5.5 : 7.1, false, 'center'));
     tableStart = y + 19; cursor = tableStart + 5;
   };
   const closeTable = bottom => {
@@ -100,10 +99,9 @@ export async function generatePosInvoice(sale) {
     text(`${item.quantity} ${item.unit}`, columns[3] + 2, cursor, 41, 8, true, 'right');
     // Hidden discounts are represented by net rates; printed rows reconcile.
     const netRate = item.quantity ? item.taxable / item.quantity : 0;
-    const rate = item.showDiscountOnInvoice ? (item.billDiscountAmount > 0 && item.discountPercent < 100 ? netRate / (1 - (item.discountPercent || 0) / 100) : item.taxableUnitRate ?? netRate) : netRate;
+    const rate = netRate;
     text(format(rate), columns[4] + 2, cursor, 40, 7.5, false, 'right');
     text(item.unit, columns[5] + 1, cursor, 18, 7, false, 'center');
-    if (showItemDiscounts) text(item.showDiscountOnInvoice && item.discountPercent ? item.discountPercent : '', columns[6] + 1, cursor, 27, 7.5, false, 'right');
     text(format(item.taxable), columns[amountColumn] + 2, cursor, right - columns[amountColumn] - 5, 8, true, 'right');
     cursor += rowHeight;
     for (const serial of item.serialNumbers) {
@@ -119,6 +117,16 @@ export async function generatePosInvoice(sale) {
     cursor += 6;
   });
   const taxRows = sale.interstate ? [['IGST', sale.igst]] : [['CGST', sale.cgst], ['SGST', sale.sgst]];
+  if (sale.freight?.amount > 0) {
+    if (cursor + 30 > 752) continuation();
+    text(sale.items.length + 1, columns[0] + 1, cursor, 11, 8, false, 'right');
+    text(`Freight charges (GST: ${sale.freight.gstRate}%)`, columns[1] + 3, cursor, 270, 8.3, true);
+    text('996511', columns[2] + 2, cursor, 41, 7.5, false, 'center');
+    text('1', columns[3] + 2, cursor, 41, 8, true, 'right');
+    text(format(sale.freight.taxable), columns[4] + 2, cursor, 40, 7.5, false, 'right');
+    text(format(sale.freight.taxable), columns[amountColumn] + 2, cursor, right - columns[amountColumn] - 5, 8, true, 'right');
+    cursor += 26;
+  }
   taxRows.push(...(sale.additionalCharges || []).map(charge => [charge.label, charge.netAmount ?? charge.amount]));
   if (sale.showBillDiscountOnInvoice && sale.billDiscountAmount > 0) taxRows.push(['Total discount (included above)', sale.billDiscountAmount]);
   taxRows.push(['Round Off', sale.roundOffAmount]);

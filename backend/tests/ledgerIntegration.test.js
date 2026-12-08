@@ -9,7 +9,7 @@ import { User } from '../src/models/User.js';
 import { DealerProfile } from '../src/models/DealerProfile.js';
 import { PosSale } from '../src/models/PosSale.js';
 import { LedgerAccount, LedgerEntry } from '../src/models/LedgerEntry.js';
-import { createLedgerEntry, getLedgerAccount, listLedgerAccounts, listLedgerBills } from '../src/services/ledger.service.js';
+import { getOwnBalanceSummary, createLedgerEntry, getLedgerAccount, listLedgerAccounts, listLedgerBills } from '../src/services/ledger.service.js';
 import { exportLedgerAccounts, exportLedgerStatement } from '../src/services/ledgerExport.service.js';
 import { ledgerMutation, ledgerStatementQuery, ledgerListQuery, ledgerBillsQuery } from '../src/validators/ledger.validator.js';
 import { syncPayment } from '../src/services/pos.service.js';
@@ -250,4 +250,16 @@ test('bill receipts remain idempotent and concurrent writes cannot overpay a sel
   const original = receipt.requestId === body.requestId ? body : { ...body, requestId: receipt.requestId };
   assert.equal(String((await createLedgerEntry(String(user._id), original, admin._id))._id), String(receipt._id));
   await assert.rejects(createLedgerEntry(String(user._id), { ...original, allocationMode: 'account', billId: undefined }, admin._id), /different ledger action/);
+});
+
+test('customer and dealer balance summaries reconcile with ledger and never include another account or history', async () => {
+  await bill(100);
+  const other = await User.create({ fullName: 'Other Dealer', email: 'other-balance@example.test', role: 'dealer', accountStatus: 'active' });
+  await bill(9999, { customerId: other._id });
+  await action('credit', { amount: 25 });
+  assert.deepEqual(await getOwnBalanceSummary(user._id), { closingBalance: 75, outstanding: 75, creditBalance: 0, overdue: 75 });
+  assert.equal((await getOwnBalanceSummary(other._id)).closingBalance, 9999);
+  await action('set-balance', { targetBalance: -30 });
+  assert.deepEqual(await getOwnBalanceSummary(user._id), { closingBalance: -30, outstanding: 0, creditBalance: 30, overdue: 0 });
+  assert.equal((await getOwnBalanceSummary(other._id)).closingBalance, 9999);
 });

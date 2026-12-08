@@ -158,6 +158,18 @@ test('B2B still rejects admin and blocked dealer numbers', async () => {
   }
 });
 
+test('B2B rejects B2C customers and unknown numbers without sending OTP or creating customer accounts', async () => {
+  const customer = new User({ fullName: 'Retail Only', email: 'retail-only@example.test', phone: '9876543210', role: 'customer', accountStatus: 'active' });
+  users.set(String(customer._id), JSON.parse(JSON.stringify(customer)));
+  for (const phone of [customer.phone, '9876543219']) {
+    await expect(posCustomerService.lookup(phone, posAdminId, 'b2b')).rejects.toMatchObject({ statusCode: 409 });
+    await expect(posCustomerService.sendOtp(phone, posAdminId, 'b2b')).rejects.toMatchObject({ statusCode: 409 });
+    await expect(posCustomerService.save({ ...posInput().customer, phone }, posAdminId, 'b2b')).rejects.toMatchObject({ statusCode: 409 });
+  }
+  expect(proofs.size).toBe(0); expect(users.size).toBe(1);
+  expect((await posCustomerService.lookup(customer.phone, posAdminId, 'b2c')).found).toBe(true);
+});
+
 test('POS lookup and saves expose current dealer-price access without converting the customer', async () => {
   const customer = new User({ fullName: 'Special Customer', email: 'special@example.test', phone: '9876543210', role: 'customer', accountStatus: 'active', showDealerPrices: true, customerDiscountPercent: 5 });
   users.set(String(customer._id), JSON.parse(JSON.stringify(customer)));

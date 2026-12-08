@@ -29,6 +29,7 @@ export const Modal = ({
   closeOnOutsideClick = true,
   showCloseButton = true,
   className = '',
+  onOpenAutoFocus,
 }) => {
   const { inStorefront, themeStyle } = useThemeScope();
   const scrollRef = React.useRef(null);
@@ -45,6 +46,7 @@ export const Modal = ({
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0" />
         <DialogPrimitive.Content
           style={themeStyle}
+          onOpenAutoFocus={onOpenAutoFocus}
           onPointerDownOutside={(e) => {
             if (!closeOnOutsideClick) e.preventDefault();
           }}

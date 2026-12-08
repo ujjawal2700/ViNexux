@@ -8,6 +8,10 @@ import { ERROR_CODES } from '../../constants/errorCodes.js';
  * Decouples service/business logic from underlying email provider implementations.
  */
 export const emailService = {
+  async sendDealerApprovedEmail({ email, companyName }) {
+    return this.sendEmail({ to: email, subject: 'Welcome aboard — your Vinexus dealer account is approved',
+      text: `Hello ${companyName || 'Dealer'},\n\nWelcome aboard! Your dealer account and KYC have been approved by the Vinexus team.\n\nSign in to your existing Vinexus account to access dealer pricing and place enquiries. Your existing account details and history are retained.\n\nThank you for partnering with us.\nVinexus Team` });
+  },
   /**
    * Dispatches an email using the active email provider.
    * 

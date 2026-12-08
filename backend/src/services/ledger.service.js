@@ -249,3 +249,14 @@ export async function createLedgerEntry(userId, input, adminId) {
     return entry;
   });
 }
+
+// Customer access exposes an own-account summary only, never ledger entries.
+export async function getOwnBalanceSummary(userId) {
+  const [account] = await User.aggregate([
+    { $match: { _id: new mongoose.Types.ObjectId(String(userId)) } },
+    ...ledgerListPipeline({ role: 'all', balance: 'all' }),
+  ]);
+  if (!account) fail('Customer or dealer account not found.', 404);
+  return { closingBalance: account.balance, outstanding: money(Math.max(0, account.balance)),
+    creditBalance: money(Math.max(0, -account.balance)), overdue: account.overdue };
+}

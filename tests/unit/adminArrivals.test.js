@@ -61,3 +61,10 @@ test('louder two-tone admin ring supports a hidden panel and deduplicates arriva
     expect(frequency).toHaveBeenCalledWith(1318, 5.33);
   } finally { globalThis.window = previousWindow; globalThis.document = previousDocument; }
 });
+
+test('admin-created POS invoices do not create arrivals or push new-order alerts', async () => {
+  jest.spyOn(AdminArrival, 'create'); jest.spyOn(pushService, 'sendToUser');
+  await adminArrivalService.publish({ _id: id, documentType: 'invoice', invoiceNumber: 'POS-1' }, 'sale');
+  await adminArrivalService.publish({ _id: id, invoiceNumber: 'LEGACY-POS-1' }, 'sale');
+  expect(AdminArrival.create).not.toHaveBeenCalled(); expect(pushService.sendToUser).not.toHaveBeenCalled();
+});

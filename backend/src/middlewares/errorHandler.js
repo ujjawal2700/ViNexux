@@ -9,6 +9,14 @@ export const errorHandler = (err, req, res, next) => {
 
   let errorDetails = Array.isArray(err.details) ? err.details : undefined;
 
+  // Database infrastructure failures should not expose internal hostnames to clients.
+  if (['MongoServerSelectionError', 'MongooseServerSelectionError', 'MongoNetworkError', 'MongoNetworkTimeoutError'].includes(err.name) || ['ENOTFOUND', 'EAI_AGAIN'].includes(err.code)) {
+    statusCode = 503;
+    errorCode = ERROR_CODES.DATABASE_ERROR;
+    message = 'The database is temporarily unavailable. Please try again shortly.';
+    errorDetails = undefined;
+  }
+
   // Handle Zod Error
   if (err.name === 'ZodError') {
     statusCode = HTTP_STATUS.BAD_REQUEST;

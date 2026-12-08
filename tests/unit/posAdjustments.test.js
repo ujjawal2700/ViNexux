@@ -33,7 +33,7 @@ describe('POS additional charges and whole-bill discounts', () => {
   test('server input strips computed charges, validates money and defaults discount visibility to hidden', () => {
     const input = posSaleSchema.parse(posInput({ additionalCharges: [{ label: 'Installation', amount: 300, netAmount: 1 }] }));
     expect(input.additionalCharges).toEqual([{ label: 'Installation', amount: 300 }]);
-    expect(input.showBillDiscountOnInvoice).toBe(false); expect(input.items[0].showDiscountOnInvoice).toBe(false);
+    expect(input.showBillDiscountOnInvoice).toBe(false); expect(input.items[0].showDiscountOnInvoice).toBeUndefined();
     for (const charge of [{ label: '', amount: 1 }, { label: 'Test', amount: -1 }, { label: 'Test', amount: 0.001 }]) expect(posSaleSchema.safeParse(posInput({ additionalCharges: [charge] })).success).toBe(false);
     expect(validatePosAdjustments({ items, ...options, billDiscount: { type: 'amount', value: 1531 } })).toHaveLength(1);
     expect(posSaleSchema.safeParse(posInput({ billDiscount: { type: 'percent', value: 101 } })).success).toBe(false);
@@ -43,7 +43,7 @@ describe('POS additional charges and whole-bill discounts', () => {
     const sale = new PosSale(bill);
     expect(sale.additionalCharges[0].netAmount).toBe(270);
     expect(sale.billDiscountAmount).toBe(153); expect(sale.billDiscount.type).toBe('percent');
-    expect(sale.showBillDiscountOnInvoice).toBe(true); expect(sale.items[0].showDiscountOnInvoice).toBe(true);
+    expect(sale.showBillDiscountOnInvoice).toBe(true); expect(sale.items[0].showDiscountOnInvoice).toBeUndefined();
     expect(invoiceEditSchema.safeParse({ customer: posInput().customer, notes: '', expectedUpdatedAt: new Date().toISOString(), billDiscount: { type: 'amount', value: 1 } }).success).toBe(false);
   });
 });

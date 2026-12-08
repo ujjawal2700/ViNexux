@@ -35,6 +35,8 @@ export const deliveryNoteService = {
         notes.push(note);
       }
       const first = notes[0];
+      const freightRates = new Set(notes.filter(note => note.freight?.amount > 0).map(note => note.freight.gstRate));
+      if (freightRates.size > 1) fail('Invoice notes with different freight GST rates separately.');
       if (notes.some(note => String(note.customerId) !== String(first.customerId) || note.customer.phone !== first.customer.phone || note.customer.gstin !== first.customer.gstin || note.billType !== first.billType || note.taxMode !== first.taxMode || note.interstate !== first.interstate || note.seller.gstin !== first.seller.gstin)) fail('Combine notes for the same customer, GSTIN, seller, bill type and tax treatment.');
       const remainingDocuments = notes.map(note => {
         const total = money(note.total - (note.returnedAmount || 0));
@@ -54,8 +56,14 @@ export const deliveryNoteService = {
         const sum = key => money(remainingItems.reduce((sum, item) => sum + (item[key] || 0), 0));
         const additionalCharges = (note.additionalCharges || []).map(charge => ({ label: charge.label, amount: money(charge.amount * retained), netAmount: money((charge.netAmount ?? charge.amount) * retained), billDiscountAmount: money((charge.billDiscountAmount || 0) * retained) }));
         const additionalChargesTotal = money(additionalCharges.reduce((sum, charge) => sum + charge.netAmount, 0));
-        const subtotal = sum('taxable'), cgst = sum('cgst'), sgst = sum('sgst'), igst = sum('igst'), taxTotal = money(cgst + sgst + igst);
-        return { items: remainingItems, taxGroups: [...groups.values()], itemsTotal: sum('originalAmount'), discountTotal: sum('discountAmount'), subtotal, cgst, sgst, igst, taxTotal,
+        const freight = note.freight || { amount: 0 };
+        if (freight.amount > 0) {
+          const key = `996511:${freight.gstRate}`, group = groups.get(key) || { hsn: '996511', gstRate: freight.gstRate, taxable: 0, cgst: 0, sgst: 0, igst: 0 };
+          for (const field of ['taxable', 'cgst', 'sgst', 'igst']) group[field] = money(group[field] + (freight[field] || 0));
+          groups.set(key, group);
+        }
+        const subtotal = money(sum('taxable') + (freight.taxable || 0)), cgst = money(sum('cgst') + (freight.cgst || 0)), sgst = money(sum('sgst') + (freight.sgst || 0)), igst = money(sum('igst') + (freight.igst || 0)), taxTotal = money(cgst + sgst + igst);
+        return { freight, items: remainingItems, taxGroups: [...groups.values()], itemsTotal: sum('originalAmount'), discountTotal: sum('discountAmount'), subtotal, cgst, sgst, igst, taxTotal,
           additionalCharges, additionalChargesTotal, billDiscountAmount: money((note.billDiscountAmount || 0) * retained),
           totalQuantity: remainingItems.reduce((sum, item) => sum + item.quantity, 0), total, roundOffAmount: money(total - subtotal - taxTotal - additionalChargesTotal), returnedAmount: 0 };
 
@@ -88,6 +96,7 @@ export const deliveryNoteService = {
         seller: first.seller, customer: first.customer, customerId: first.customerId, shipping: first.shipping, billType: first.billType,
         taxMode: first.taxMode, interstate: first.interstate, roundOff: first.roundOff, ...Object.fromEntries(totals.map(field => [field, sum(field)])),
         additionalCharges: remainingDocuments.flatMap(document => document.additionalCharges || []),
+        freight: { taxMode: 'exclusive', amount: money(remainingDocuments.reduce((sum, document) => { const freight = document.freight; return sum + (freight?.taxMode === 'exclusive' ? freight.amount : (freight?.amount || 0) / (1 + (freight?.gstRate || 0) / 100)); }, 0)), hsn: '996511', gstRate: [...freightRates][0] ?? null, ...Object.fromEntries(['netAmount', 'billDiscountAmount', 'taxable', 'cgst', 'sgst', 'igst'].map(field => [field, money(remainingDocuments.reduce((sum, document) => sum + (document.freight?.[field] || 0), 0))])) },
         billDiscount: { type: 'amount', value: sum('billDiscountAmount') }, showBillDiscountOnInvoice: notes.every(note => !note.billDiscountAmount || note.showBillDiscountOnInvoice === true),
         items: [...items.values()], taxGroups: [...groups.values()], payments: transferred('payments'), refunds: transferred('refunds'),
         returns: [],

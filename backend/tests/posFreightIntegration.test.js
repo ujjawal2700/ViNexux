@@ -1,0 +1,35 @@
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import mongoose from 'mongoose';
+import { randomUUID } from 'node:crypto';
+import { User } from '../src/models/User.js';
+import { Product } from '../src/models/Product.js';
+import { PosSale, PosHeldBill } from '../src/models/PosSale.js';
+import { posService } from '../src/services/pos.service.js';
+import { deliveryNoteService } from '../src/services/deliveryNote.service.js';
+import { generatePosInvoice } from '../src/services/posInvoice.service.js';
+import { posInput, posProductId } from '../../tests/helpers/posFixture.js';
+
+before(async () => { await mongoose.connect(process.env.MONGODB_URI); });
+after(async () => { await mongoose.disconnect(); });
+test('GST-exclusive freight survives preview, creation, holding, edits and delivery-note conversion', async () => {
+  const admin = await User.create({ fullName: 'Freight Admin', email: 'freight-admin@example.test', role: 'admin', accountStatus: 'active' });
+  const input = { ...posInput(), freight: { amount: 118, gstRate: 18 } };
+  await User.create({ fullName: input.customer.name, email: 'freight-buyer@example.test', phone: input.customer.phone, role: 'customer', accountStatus: 'active' });
+  await Product.create({ _id: posProductId, name: 'Freight Camera', sku: 'FREIGHT-CAM', standardPrice: 3550, stockQuantity: 10 });
+  const preview = await posService.previewSale(input, admin._id);
+  assert.equal(preview.freight.taxable, 118); assert.equal(preview.total, 7239);
+  assert.equal(await PosSale.countDocuments(), 0);
+  assert.equal((await generatePosInvoice(preview)).subarray(0, 5).toString(), '%PDF-');
+  await posService.holdBill(input, 'Freight draft', admin._id);
+  assert.equal((await PosHeldBill.findOne()).draft.freight.amount, 118);
+  const sale = await posService.createSale(input, admin._id);
+  assert.equal(sale.freight.hsn, '996511'); assert.equal(sale.freight.cgst, 10.62);
+  const edited = await posService.editSale(sale._id, { ...input, freight: { amount: 236, gstRate: 18 }, expectedUpdatedAt: sale.updatedAt.toISOString(), editRequestId: randomUUID() }, admin._id);
+  assert.equal(edited.freight.amount, 236); assert.equal(edited.freight.taxable, 236); assert.equal(edited.total, 7378);
+  const note = await posService.createSale({ ...input, requestId: randomUUID(), documentType: 'delivery-note' }, admin._id);
+  const invoice = await deliveryNoteService.invoice({ noteIds: [String(note._id)], requestId: randomUUID() }, admin._id);
+  assert.equal(invoice.freight.amount, 118); assert.equal(invoice.freight.taxable, 118);
+  assert.equal(invoice.taxGroups.find(group => group.hsn === '996511').cgst, 10.62);
+  assert.equal(invoice.total, note.total);
+});

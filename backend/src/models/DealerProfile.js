@@ -110,7 +110,8 @@ const dealerProfileSchema = new mongoose.Schema(
       default: 'pending',
       required: [true, 'KYC status is required'],
     },
-    dealerDiscountPercent: { type: Number, min: 0, max: 100, select: false },
+    dealerDiscountPercent: { type: Number, min: -100, max: 100, select: false },
+    kycRevocationReason: { type: String, maxlength: 1000 },
     rejectionReason: {
       type: String,
       trim: true,

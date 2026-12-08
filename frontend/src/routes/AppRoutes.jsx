@@ -71,6 +71,7 @@ const AdminBrandsPage = lazyWithRetry(() => import('../pages/admin/AdminBrandsPa
 const AdminProductDetailPage = lazyWithRetry(() => import('../pages/admin/AdminProductDetailPage'));
 const AdminProductSheetPage = lazyWithRetry(() => import('../pages/admin/AdminProductSheetPage'));
 const AdminProductImportPage = lazyWithRetry(() => import('../pages/admin/AdminProductImportPage'));
+const DealerKycPage = lazyWithRetry(() => import('../pages/account/ProfileUpdatePage').then(module => ({ default: module.DealerKycSection })));
 const BecomeDealerPage = lazyWithRetry(() => import('../pages/account/BecomeDealerPage'));
 const AdminDealersPage = lazyWithRetry(() => import('../pages/admin/AdminDealersPage'));
 const AdminDealerDetailPage = lazyWithRetry(() => import('../pages/admin/AdminDealerDetailPage'));
@@ -151,14 +152,17 @@ const AppRoutes = () => {
         <Route path="/account/cart" element={<Navigate to="/cart" replace />} />
         <Route element={<ProtectedRoute loginPath="/login" portal="customer" />}>
           <Route element={<RoleRoute allowedRoles={[ROLES.CUSTOMER, ROLES.DEALER]} portal="customer" />}>
-            <Route path="/account/quotations" element={<QuotationsPage />} />
-            <Route path="/account/quotations/:id" element={<QuotationsPage />} />
+            <Route path="/account/quotations" element={<ProfilePage><QuotationsPage /></ProfilePage>} />
+            <Route path="/account/quotations/:id" element={<ProfilePage><QuotationsPage /></ProfilePage>} />
             <Route path="/account/checkout-enquiry" element={<CheckoutEnquiryPage />} />
             <Route path="/account/enquiries" element={<ProfilePage />} />
             <Route path="/account/invoices" element={<ProfilePage />} />
             <Route path="/account/enquiries/:id" element={<EnquiryDetailPage />} />
             <Route path="/account/notifications" element={<NotificationPreferencesPage />} />
-            <Route path="/account/become-dealer" element={<BecomeDealerPage />} />
+            <Route path="/account/become-dealer" element={<ProfilePage><BecomeDealerPage /></ProfilePage>} />
+            <Route element={<RoleRoute allowedRoles={[ROLES.DEALER]} portal="customer" />}>
+              <Route path="/account/kyc" element={<ProfilePage><DealerKycPage /></ProfilePage>} />
+            </Route>
             <Route path="/account/profile" element={<ProfilePage />} />
             <Route path="/account/profile/update" element={<ProfileUpdatePage />} />
           </Route>
@@ -180,7 +184,7 @@ const AppRoutes = () => {
         <Route path="/dealer/enquiries" element={<Navigate to="/account/enquiries" replace />} />
         <Route path="/dealer/profile" element={<Navigate to="/account/profile" replace />} />
         <Route path="/dealer/profile/update" element={<Navigate to="/account/profile/update" replace />} />
-        <Route path="/dealer/kyc" element={<Navigate to="/account/profile/update" replace />} />
+        <Route path="/dealer/kyc" element={<Navigate to="/account/kyc" replace />} />
         <Route path="/dealer/kyc/status" element={<Navigate to="/account/profile" replace />} />
         <Route path="/dealer/pricing" element={<Navigate to="/" replace />} />
 

@@ -1,3 +1,5 @@
+import { hasRequiredDealerDocuments } from '../../../../shared/dealerDocuments.js';
+import { isDealerKycResubmitted } from '../../../../shared/dealerKyc.js';
 import { getProductImageMimeType } from '../../../../shared/productImageTypes.js';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
@@ -47,7 +49,10 @@ const KYC_DOCUMENT_TYPES = [
 ];
 
 /** Dealer business details, state/city selection, and KYC document management. */
-const DealerKycSection = () => {
+export const DealerKycSection = () => {
+  const { refreshUser } = useAuth();
+  const [isSubmittingKyc, setIsSubmittingKyc] = useState(false);
+  const [submissionNotice, setSubmissionNotice] = useState('');
   const toast = useToast();
 
   const [profile, setProfile] = useState(null);
@@ -250,6 +255,19 @@ const DealerKycSection = () => {
     return <ErrorState title="Profile Error" description={error} onRetry={fetchProfile} />;
   }
 
+  const resubmitKyc = async () => {
+    if (operationRef.current || isSaving || isSubmittingKyc) return;
+    operationRef.current = true; setIsSubmittingKyc(true); setSubmissionNotice('');
+    try {
+      const response = await dealerService.resubmitKyc();
+      setProfile(response.data.profile);
+      setSubmissionNotice('Your KYC has been submitted for admin review. Customer prices apply until approval.');
+      await refreshUser();
+    } catch (error) { toast.error(error.response?.data?.message || 'Could not submit KYC. Please try again.'); }
+    finally { operationRef.current = false; setIsSubmittingKyc(false); }
+  };
+  const awaitingReview = isDealerKycResubmitted(profile);
+  const needsReview = profile?.status === 'rejected' || ['revoked', 'rejected'].includes(profile?.kycReviewAction);
   const kycDocs = profile?.kycDocuments || [];
   const getDoc = (type) => kycDocs.find((d) => d.type === type);
 
@@ -274,6 +292,16 @@ const DealerKycSection = () => {
         </div>
       </div>
 
+      {needsReview && <section aria-label="KYC resubmission" className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+        <h3 className="font-bold">{awaitingReview ? 'KYC application under review' : 'Reapply for KYC verification'}</h3>
+        <p>Reason: {profile.kycRevocationReason || profile.rejectionReason || 'Please review and correct your business details and documents.'}</p>
+        <p>{awaitingReview ? 'Your application is back in the admin verification queue. Customer prices continue until the admin approves it.' : 'Save any corrections below and replace the required documents, then submit your KYC for admin review.'}</p>
+        {submissionNotice && <p role="status">{submissionNotice}</p>}
+        {!awaitingReview && <Button type="button" onClick={resubmitKyc} disabled={isSaving || !!uploadingType || !!deletingType || !hasRequiredDealerDocuments(profile.kycDocuments)} isLoading={isSubmittingKyc}>Submit KYC for review</Button>}
+        {!awaitingReview && !hasRequiredDealerDocuments(profile.kycDocuments) && <p>GST certificate, Aadhaar front photo and Aadhaar back photo are required before submission.</p>}
+      </section>}
+
+      <fieldset disabled={awaitingReview || isSubmittingKyc} className="min-w-0 space-y-8">
       <form onSubmit={handleSubmitProfile} className="space-y-6">
         <Card className="bg-card p-6 rounded-2xl border border-border space-y-6 shadow-sm">
           <CardHeader className="p-0 pb-4 border-b border-border flex items-center justify-between">
@@ -439,6 +467,7 @@ const DealerKycSection = () => {
           })}
         </div>
       </div>
+      </fieldset>
     </div>
   );
 };

@@ -1,3 +1,4 @@
+import DealerDiscountHelp from '../../components/admin/DealerDiscountHelp';
 import { DEALER_DOCUMENT_LABELS } from '../../../../shared/dealerDocuments.js';
 import AccountBalancePanel from '../../components/admin/AccountBalancePanel';
 import useAuth from '../../hooks/useAuth';
@@ -368,8 +369,8 @@ const AdminDealerDetailPage = ({ mode = 'verification' }) => {
       <Modal isOpen={isApproveOpen} onClose={approveLoading ? undefined : () => setIsApproveOpen(false)} title={canReverify ? 'Verify Dealer KYC Again' : 'Approve Dealer KYC'} size="sm">
         <form className="space-y-4" onSubmit={event => { event.preventDefault(); handleApproveConfirm(); }}>
           <p className="text-sm text-muted-foreground">Approve KYC for {profile.companyName} and unlock dealer pricing?</p>
-          {canSetDiscount && <label className="block space-y-2 text-sm font-semibold">Extra global dealer discount (%)
-            <input aria-label="Extra global dealer discount (%)" type="number" min="0" max="100" step="0.01" required value={discountPercent} disabled={approveLoading} onChange={event => setDiscountPercent(event.target.value)} className="block w-full rounded-lg border bg-background p-2" />
+          {canSetDiscount && <label className="block space-y-2 text-sm font-semibold">Extra global dealer discount (%) <DealerDiscountHelp />
+            <input aria-label="Extra global dealer discount (%)" type="number" min="-100" max="100" step="0.01" required value={discountPercent} disabled={approveLoading} onChange={event => setDiscountPercent(event.target.value)} className="block w-full rounded-lg border bg-background p-2" />
             <span className="block text-xs font-normal text-muted-foreground">Private to super admins. Applied to this dealer’s prices across all products. Use 0 for ordinary dealer pricing; edit it later from the dealer profile.</span>
           </label>}
           <div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={approveLoading} onClick={() => setIsApproveOpen(false)}>Cancel</Button><Button type="submit" isLoading={approveLoading}>{canReverify ? 'Verify KYC again' : 'Approve KYC'}</Button></div>

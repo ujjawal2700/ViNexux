@@ -24,10 +24,14 @@ test('super admin sets 3% at verification and can later edit or remove it from t
   await page.getByRole('dialog').getByRole('button', { name: 'Approve KYC', exact: true }).click();
   await expect.poll(() => approvals).toEqual([{ dealerDiscountPercent: 3 }]);
   await expect(page.getByText('Extra global dealer discount: 3%', { exact: true })).toBeVisible();
-  for (const discount of [5, 0]) {
+  for (const discount of [-2, 5, 0]) {
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
     const modal = page.getByRole('dialog');
-    await modal.getByLabel('Extra global dealer discount (%)', { exact: true }).fill(String(discount));
+    const field = modal.getByLabel('Extra global dealer discount (%)', { exact: true });
+    await field.fill(''); await field.pressSequentially(String(discount));
+    await expect(field).toHaveValue(String(discount));
+    await modal.getByLabel('How dealer price adjustments work', { exact: true }).click();
+    await expect(modal).toContainText('₹102');
     await modal.getByRole('button', { name: 'Save Account', exact: true }).click();
     await expect(page.getByText(`Extra global dealer discount: ${discount}%`, { exact: true })).toBeVisible();
     expect(edits.at(-1).dealerDiscountPercent).toBe(discount);

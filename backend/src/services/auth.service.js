@@ -1,3 +1,4 @@
+import { dealerAccessState } from '../../../shared/dealerKyc.js';
 import { employeeWorkService } from './employeeWork.service.js';
 import { optionalAdminLocation } from '../utils/adminLocation.util.js';
 import { AccessRole } from '../models/AccessRole.js';
@@ -839,9 +840,11 @@ export const authService = {
 
     // Check dealer status if role is dealer
     let dealerStatus = null;
+    let dealerAccess = {};
     if (user.role === 'dealer') {
       const dp = await DealerProfile.findOne({ userId: user._id });
-      dealerStatus = dp?.status || 'pending';
+      dealerAccess = dealerAccessState(dp);
+      dealerStatus = dealerAccess.dealerStatus;
     }
 
     return {
@@ -861,6 +864,7 @@ export const authService = {
         accountStatus: user.accountStatus,
         dealerStatus,
         kycStatus: dealerStatus,
+        ...dealerAccess,
       },
       session: {
         sessionId: session.sessionId,
@@ -967,7 +971,7 @@ export const authService = {
         status: user.status,
         isPhoneVerified: user.isPhoneVerified,
         isEmailVerified: user.isEmailVerified,
-        dealerStatus: user.dealerStatus,
+        ...(user.role === 'dealer' ? dealerAccessState(await DealerProfile.findOne({ userId: user._id })) : { dealerStatus: null, kycStatus: null }),
         dealerProfileId: user.dealerProfileId,
       },
       session: {
@@ -1009,9 +1013,11 @@ export const authService = {
     }
 
     let dealerStatus = null;
+    let dealerAccess = {};
     if (user.role === 'dealer') {
       const dp = await DealerProfile.findOne({ userId: user._id });
-      dealerStatus = dp?.status || 'pending';
+      dealerAccess = dealerAccessState(dp);
+      dealerStatus = dealerAccess.dealerStatus;
     }
 
     return {
@@ -1028,6 +1034,7 @@ export const authService = {
         accountStatus: user.accountStatus,
         dealerStatus,
         kycStatus: dealerStatus,
+        ...dealerAccess,
         createdAt: user.createdAt,
       },
       sessionId,
@@ -1116,6 +1123,7 @@ export const authService = {
     // If user is a dealer, update DealerProfile details
     let dealerProfile = null;
     let dealerStatus = null;
+    let dealerAccess = {};
     if (user.role === 'dealer') {
       dealerProfile = await DealerProfile.findOne({ userId: user._id });
       if (dealerProfile) {
@@ -1128,6 +1136,7 @@ export const authService = {
         if (pincode) dealerProfile.pincode = pincode.trim();
         await dealerProfile.save();
         dealerStatus = dealerProfile.status;
+        dealerAccess = dealerAccessState(dealerProfile);
       }
     }
 
@@ -1145,6 +1154,7 @@ export const authService = {
         accountStatus: user.accountStatus,
         dealerStatus,
         kycStatus: dealerStatus,
+        ...dealerAccess,
         address: user.address,
         dob: user.dob,
         dealerProfile,

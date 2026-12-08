@@ -39,7 +39,6 @@ const setup = async (page, { missingHsn = false, creationError = null, preflight
     return respond({});
   });
   await page.goto('/admin/pos');
-  await page.getByRole('button', { name: /Checkout camera CAM-1/ }).click();
   return { creates: () => creates, preflights: () => preflights, lookups: () => lookups, payload: () => lastPayload };
 };
 
@@ -50,6 +49,7 @@ const saveCustomer = async page => {
   await expect(dialog.getByLabel('Customer name *', { exact: true })).toHaveValue('Sample Customer');
   await dialog.getByRole('button', { name: 'Save details', exact: true }).click();
   await expect(dialog).toHaveCount(0);
+  await page.getByRole('button', { name: /Checkout camera CAM-1/ }).click();
 };
 
 test('checkout supports partial receipts and only Cash, UPI and Bank', async ({ page }) => {
@@ -57,11 +57,12 @@ test('checkout supports partial receipts and only Cash, UPI and Bank', async ({ 
   await page.getByRole('button', { name: /Proceed to payment/ }).click();
   await page.getByRole('dialog', { name: 'Choose invoice date', exact: true }).getByRole('button', { name: 'Continue to payment', exact: true }).click();
   const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Payment method', { exact: true }).selectOption('upi');
   const amount = dialog.getByLabel('Amount received now', { exact: true });
   await expect(amount).toHaveValue('100');
   await amount.fill('40');
-  await expect(dialog.getByText('Outstanding after this payment: ₹60.00')).toBeVisible();
-  expect(await dialog.getByLabel('Payment method', { exact: true }).locator('option').allTextContents()).toEqual(['Cash', 'UPI', 'Bank']);
+  await expect(dialog.getByText('Outstanding after these payments: ₹60.00')).toBeVisible();
+  expect(await dialog.getByLabel('Payment method', { exact: true }).locator('option').allTextContents()).toEqual(['Pending / Due', 'Cash', 'UPI', 'Bank']);
   await expect(dialog.getByText(/Credit sale|pay later|split tender|Cash received/)).toHaveCount(0);
   await dialog.getByLabel('Payment method', { exact: true }).selectOption('upi');
   await dialog.getByRole('button', { name: /Preview tax invoice/ }).click();
@@ -113,6 +114,7 @@ test('preview allows edits and creates only after confirmation with refreshed de
   await expect(preview.getByTitle('Tax invoice PDF preview')).toBeVisible();
   expect(state.creates()).toBe(0);
   await preview.getByRole('button', { name: 'Back to payment', exact: true }).click();
+  await page.getByRole('dialog').getByLabel('Payment method', { exact: true }).selectOption('cash');
   await page.getByRole('dialog').getByLabel('Amount received now', { exact: true }).fill('25');
   await page.getByRole('dialog').getByRole('button', { name: 'Preview tax invoice', exact: true }).click();
   await preview.getByRole('button', { name: 'Edit bill', exact: true }).click();
@@ -146,6 +148,7 @@ test('same-name customers show phone and address, autofill the chosen account, a
   await expect(dialog.getByLabel('Full street address *')).toHaveValue('Second Street');
   await expect(dialog.getByText('Existing customer.', { exact: false })).toBeVisible();
   await dialog.getByRole('button', { name: 'Save details', exact: true }).click();
+  await page.getByRole('button', { name: /Checkout camera CAM-1/ }).click();
   await page.getByRole('button', { name: /Proceed to payment/ }).click();
   dialog = page.getByRole('dialog', { name: 'Choose invoice date', exact: true });
   const date = dialog.getByLabel('Invoice date *', { exact: true });

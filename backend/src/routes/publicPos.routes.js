@@ -7,6 +7,7 @@ import { validate } from '../middlewares/validate.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { customerInvoiceService } from '../services/customerInvoice.service.js';
 import { z } from 'zod';
+import { getOwnBalanceSummary } from '../services/ledger.service.js';
 
 const router = Router();
 async function pdfRecord(sale) {
@@ -14,6 +15,11 @@ async function pdfRecord(sale) {
   const invoice = await posService.getSale(sale.invoiceId);
   return { ...(sale.toObject ? sale.toObject() : sale), linkedInvoiceNumber: invoice.invoiceNumber, linkedInvoiceBalance: invoice.balanceDue };
 }
+
+router.get('/my-balance', authenticate, authorize('customer', 'dealer'), asyncHandler(async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  ApiResponse.success(res, 'Your account balance', await getOwnBalanceSummary(req.user._id));
+}));
 
 router.get('/my-invoices', authenticate, authorize('customer', 'dealer'), validate({ query: z.object({
   page: z.coerce.number().int().min(1).max(100000).default(1),

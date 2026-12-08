@@ -158,13 +158,13 @@ const OfficeLocationPicker = ({ value, onChange, disabled = false, required = tr
   const hasLocation = hasCoordinates(value);
 
   return (
-    <div className="space-y-3 text-left">
+    <div className="relative isolate min-w-0 space-y-3 text-left">
       <div>
         <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wide text-gray-800">Location of your office {required ? '*' : '(optional)'}</h3>
         <p className="mt-1 text-xs text-gray-500">Search, use your current location, or click the map to drop a draggable pin.</p>
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-gray-300 bg-white">
+      <div className="relative isolate overflow-hidden rounded-lg border border-gray-300 bg-white">
         <div className="relative z-[500] flex gap-2 border-b border-gray-200 p-2.5">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />

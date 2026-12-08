@@ -1,3 +1,4 @@
+import { posInput } from '../helpers/posFixture.js';
 import { test, expect } from '@playwright/test';
 import { mockApi, seedBrowserSession } from './mockApi.js';
 
@@ -17,7 +18,13 @@ async function setup(page, { lookup } = {}) {
     searches.push(url.searchParams.get('search') || '');
     return route.fulfill({ json: { success: true, data: [camera, recorder] } });
   });
+  const customer = posInput().customer;
+  await page.route('**/api/admin/pos/customer?**', route => route.fulfill({ json: { success: true, data: { customer, found: true, needsVerification: false, pricing: {} } } }));
   await page.goto('/admin/pos');
+  await page.getByRole('button', { name: 'Choose customer', exact: true }).click();
+  await page.getByRole('dialog').getByLabel('Phone *', { exact: true }).fill(customer.phone);
+  await page.getByRole('dialog').getByRole('button', { name: 'Save details', exact: true }).click();
+
   await expect(page.getByRole('button', { name: /Scan Camera CAM-001/ })).toBeVisible();
   return { scans, searches, search: page.getByRole('textbox', { name: 'Search products or scan SKU' }) };
 }
@@ -99,8 +106,9 @@ test('unknown scans show an error and leave search and bill unchanged; the next 
 
 test('scanner input does not hijack customer fields or run behind a dialog', async ({ page }) => {
   const state = await setup(page);
-  await page.getByRole('button', { name: 'Add customer details', exact: false }).click();
+  await page.getByRole('button', { name: /Sample Customer/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Customer & delivery details' });
+  await dialog.getByLabel('Phone *', { exact: true }).fill('');
   await dialog.getByLabel('Phone *', { exact: true }).focus();
   await scan(page, '9876543210', null);
   await expect(dialog.getByLabel('Phone *', { exact: true })).toHaveValue('9876543210');

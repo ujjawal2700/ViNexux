@@ -1,3 +1,4 @@
+import { isDealerKycResubmitted } from '../../../shared/dealerKyc.js';
 import { DEALER_DOCUMENT_TYPES, hasRequiredDealerDocuments } from '../../../shared/dealerDocuments.js';
 import mongoose from 'mongoose';
 import { dealerApplicationSchema } from '../validators/dealer.validator.js';
@@ -11,6 +12,13 @@ import { pushService } from './push/push.service.js';
 import { AppError } from '../utils/AppError.js';
 import { HTTP_STATUS } from '../constants/httpStatusCodes.js';
 import { ERROR_CODES } from '../constants/errorCodes.js';
+
+const prepareRevokedKycCorrection = profile => {
+  if (profile.kycReviewAction !== 'revoked') return;
+  if (isDealerKycResubmitted(profile)) throw new AppError('Your KYC is awaiting admin review. Wait for a decision before changing it.', 409, ERROR_CODES.CONFLICT);
+  if (!profile.kycRevocationReason) profile.kycRevocationReason = profile.rejectionReason;
+  profile.applicationState = 'draft';
+};
 
 const escapeRegex = (string) => {
   return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -114,6 +122,8 @@ export const updateDealerProfileByUserId = async (userId, updateData) => {
       ERROR_CODES.NOT_FOUND
     );
   }
+
+  prepareRevokedKycCorrection(profile);
 
   if (profile.status === 'approved' && updateData.organisationType !== undefined && updateData.organisationType !== profile.organisationType && [profile.organisationType, updateData.organisationType].includes('Installer')) {
     throw new AppError('Ask an admin to change your Installer organisation type.', 403, ERROR_CODES.FORBIDDEN);
@@ -319,16 +329,16 @@ export const approveDealerKyc = async (dealerId, adminId = null, dealerDiscountP
     const user = await User.findById(profile.userId).session(session);
     if (!user || !['customer', 'dealer'].includes(user.role)) throw new AppError('Dealer account not found.', 404, ERROR_CODES.NOT_FOUND);
     if (user.accountStatus === 'blocked' || user.status === 'blocked') throw new AppError('Unblock this account before approving its application.', 409, ERROR_CODES.CONFLICT);
+    const reverifyRevoked = Boolean(adminId) && profile.kycReviewAction === 'revoked' && user.role === 'dealer';
     if (profile.applicationSource === 'customer') {
-      const reverifyRevoked = profile.status === 'rejected' && profile.kycReviewAction === 'revoked' && user.role === 'dealer';
       if (!reverifyRevoked && (profile.applicationState !== 'submitted' || profile.status !== 'pending')) throw new AppError('This application has not been submitted for review.', 409, ERROR_CODES.CONFLICT);
       const data = profile.toObject(); delete data.kycDocuments;
       const fields = Object.keys(dealerApplicationSchema.body.shape);
       dealerApplicationSchema.body.parse(Object.fromEntries(fields.map(key => [key, data[key]])));
 
     }
-    if (!hasRequiredDealerDocuments(profile.kycDocuments)) throw new AppError('GST certificate, Aadhaar front photo and Aadhaar back photo are required before approval.', 400, ERROR_CODES.VALIDATION_ERROR);
-    profile.status = 'approved'; profile.rejectionReason = undefined;
+    if (!reverifyRevoked && !hasRequiredDealerDocuments(profile.kycDocuments)) throw new AppError('GST certificate, Aadhaar front photo and Aadhaar back photo are required before approval.', 400, ERROR_CODES.VALIDATION_ERROR);
+    profile.status = 'approved'; profile.rejectionReason = undefined; profile.kycRevocationReason = undefined;
     if (dealerDiscountPercent !== undefined) profile.dealerDiscountPercent = dealerDiscountPercent;
     if (adminId) {
       profile.kycReviewedBy = adminId; profile.kycReviewedAt = new Date(); profile.kycReviewAction = 'approved';
@@ -348,12 +358,23 @@ export const approveDealerKyc = async (dealerId, adminId = null, dealerDiscountP
     { path: 'kycVerifiedBy', select: 'fullName email role isEmployee' },
   ]);
 
-  // Attempt WhatsApp notification (Isolated operation; does not throw if fails)
-  try {
-    await whatsAppService.sendDealerKycApprovedNotification(updatedProfile);
-  } catch (err) {
-    console.error('[DealerService] WhatsApp KYC approved notification failed silently:', err.message);
-  }
+  // Dispatch only after the approval transaction commits. One failed channel
+  // must not prevent the others or roll back the approved account.
+  const dealerUser = updatedProfile.userId;
+  await Promise.all([
+    ['WhatsApp', () => whatsAppService.sendDealerKycApprovedNotification(updatedProfile)],
+    ...(dealerUser?.email ? [['Email', () => emailService.sendDealerApprovedEmail({ email: dealerUser.email, companyName: updatedProfile.companyName })]] : []),
+    ...(dealerUser?._id ? [['Push', () => pushService.sendToUser(dealerUser._id, {
+      title: 'Welcome aboard! Dealer account approved',
+      body: 'Your dealer account is verified. Sign in to access dealer pricing and start placing enquiries.',
+      data: { type: 'dealer_approved', link: '/account/profile' },
+    })]] : []),
+  ].map(async ([channel, send]) => {
+    try {
+      const result = await send();
+      if (result?.success === false) console.error(`[DealerService] ${channel} approval notification was not delivered.`);
+    } catch (error) { console.error(`[DealerService] ${channel} approval notification failed:`, error.message); }
+  }));
 
   return updatedProfile;
 };
@@ -439,7 +460,10 @@ export const revokeDealerStatus = async (dealerId, reason, adminId = null) => {
 
   if (profile.status !== 'approved') throw new AppError('Only an approved dealer can have KYC access revoked.', 409, ERROR_CODES.CONFLICT);
   profile.status = 'rejected';
+  profile.kycReviewAction = 'revoked';
+  profile.kycReviewedAt = new Date();
   profile.rejectionReason = reason && reason.trim() ? reason.trim() : 'Dealer status revoked by admin';
+  profile.kycRevocationReason = profile.rejectionReason;
   if (adminId) {
     profile.kycReviewedBy = adminId;
     profile.kycReviewedAt = new Date();
@@ -477,6 +501,8 @@ export const uploadKycDocument = async (userId, { type, file }) => {
   if (!profile) {
     throw new AppError('Dealer profile not found for this account. Please create a dealer profile first.', HTTP_STATUS.NOT_FOUND, ERROR_CODES.NOT_FOUND);
   }
+
+  prepareRevokedKycCorrection(profile);
 
   const existingDocIndex = (profile.kycDocuments || []).findIndex((doc) => doc.type === type);
   let oldPublicId = null;
@@ -534,6 +560,8 @@ export const deleteKycDocument = async (userId, type) => {
     throw new AppError('Dealer profile not found for this account', HTTP_STATUS.NOT_FOUND, ERROR_CODES.NOT_FOUND);
   }
 
+  prepareRevokedKycCorrection(profile);
+
   const existingDocIndex = (profile.kycDocuments || []).findIndex((doc) => doc.type === type);
   if (existingDocIndex === -1) {
     throw new AppError(`KYC document of type '${type}' not found on dealer profile`, HTTP_STATUS.NOT_FOUND, ERROR_CODES.NOT_FOUND);
@@ -550,4 +578,25 @@ export const deleteKycDocument = async (userId, type) => {
   await profile.save();
   if (docToDelete.publicId) await storageService.deleteFile(docToDelete.publicId).catch(() => {});
   return await profile.populate('userId', 'fullName email phone role accountStatus isPhoneVerified isEmailVerified');
+};
+
+// Resubmission keeps the same dealer account and requires a fresh admin decision.
+export const resubmitDealerKyc = async userId => {
+  let profile;
+  await mongoose.connection.transaction(async session => {
+    const user = await User.findOne({ _id: userId, role: 'dealer', accountStatus: { $ne: 'blocked' }, status: { $ne: 'blocked' } }).session(session);
+    if (!user) throw new AppError('An active dealer account is required.', 403, ERROR_CODES.FORBIDDEN);
+    profile = await DealerProfile.findOne({ userId }).session(session);
+    if (!profile) throw new AppError('Dealer profile not found.', 404, ERROR_CODES.NOT_FOUND);
+    if (profile.status === 'approved' || !(profile.status === 'rejected' || ['revoked', 'rejected'].includes(profile.kycReviewAction))) throw new AppError('This KYC application is not awaiting resubmission.', 409, ERROR_CODES.CONFLICT);
+    if (isDealerKycResubmitted(profile)) throw new AppError('Your KYC has already been submitted and is awaiting admin review.', 409, ERROR_CODES.CONFLICT);
+    if (!hasRequiredDealerDocuments(profile.kycDocuments)) throw new AppError('Upload your GST certificate, Aadhaar front photo and Aadhaar back photo before submitting.', 400, ERROR_CODES.VALIDATION_ERROR);
+    if (profile.kycReviewAction === 'revoked' && !profile.kycRevocationReason) profile.kycRevocationReason = profile.rejectionReason;
+    profile.status = 'pending';
+    profile.applicationState = 'submitted';
+    profile.applicationSubmittedAt = new Date();
+    await profile.save({ session });
+  });
+  profile.$session(null);
+  return profile;
 };

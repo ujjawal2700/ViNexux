@@ -1,3 +1,4 @@
+import { choosePosTestCustomer } from './posTestCustomer.js';
 import { test, expect } from '@playwright/test';
 import { mockApi, seedBrowserSession } from './mockApi.js';
 import { DEFAULT_WORK_SCHEDULE, employeeWorkWindow } from '../../shared/employeeWorkSchedule.js';
@@ -94,7 +95,7 @@ test('admin restore and idle navigation work without requesting location', async
     navigator.geolocation.watchPosition = (_ok, fail) => { window.locationRequests++; fail({ code: 1 }); return 1; };
   });
   await page.goto('/admin/dashboard');
-  await expect(page.getByRole('button', { name: 'Lock admin panel (F8)' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lock admin panel (F1)' })).toBeVisible();
   expect(refreshes).toBeGreaterThan(0);
   await page.clock.fastForward('06:00');
   await page.getByRole('link', { name: 'Product Catalog', exact: true }).first().click();
@@ -107,8 +108,9 @@ test('revoking optional location preserves an open admin draft', async ({ page, 
   await mockApi(page); await seedBrowserSession(page, 'admin'); await page.goto('/admin/pos');
   await page.getByRole('button', { name: 'Share location (optional)', exact: true }).click();
   await expect(page.getByText(/Audit location enabled/)).toBeVisible();
+  await choosePosTestCustomer(page);
   await page.getByRole('button', { name: /E2E Product E2E-001/ }).click();
-  await page.getByRole('button', { name: /Add customer details/ }).click();
+  await page.getByRole('button', { name: /Sample Customer/ }).click();
   await page.getByRole('dialog').getByLabel('Customer name *', { exact: true }).fill('Keep my office draft');
   await context.clearPermissions();
   await expect(page.getByText(/Location sharing is optional/)).toBeVisible();
@@ -145,7 +147,7 @@ test('a temporary location watch timeout does not reopen the enable-location scr
     navigator.geolocation.watchPosition = (ok, error) => { window.officeWatchError = error; setTimeout(() => ok(fix()), 0); return 1; };
   });
   await page.goto('/admin/dashboard');
-  await expect(page.getByRole('button', { name: 'Lock admin panel (F8)' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lock admin panel (F1)' })).toBeVisible();
   await page.getByRole('button', { name: 'Share location (optional)', exact: true }).click();
   await expect(page.getByText(/Audit location enabled/)).toBeVisible();
   await page.evaluate(() => window.officeWatchError({ code: 3 }));

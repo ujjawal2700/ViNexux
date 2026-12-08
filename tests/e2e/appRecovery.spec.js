@@ -1,3 +1,4 @@
+import { choosePosTestCustomer } from './posTestCustomer.js';
 import { test, expect } from '@playwright/test';
 import { readFile, writeFile } from 'node:fs/promises';
 import { mockApi, seedBrowserSession } from './mockApi.js';
@@ -17,7 +18,7 @@ test('application-level failures use a recovery screen outside auth providers', 
   await page.getByText('Error details', { exact: true }).click();
   await expect(page.getByText('useAuth must be used within an AuthProvider', { exact: true })).toBeVisible();
   await page.unroute(fault); await page.getByRole('button', { name: 'Refresh', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Lock admin panel (F8)' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lock admin panel (F1)' })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('vinexus_admin_refresh_token'))).toBe('admin-refresh');
 });
 
@@ -36,8 +37,9 @@ test('editing the auth provider during development preserves context and the ope
   await mockApi(page); await seedBrowserSession(page, 'admin');
   const errors = []; page.on('pageerror', error => errors.push(error.message));
   await page.goto('/admin/pos');
+  await choosePosTestCustomer(page);
   await page.getByRole('button', { name: /E2E Product E2E-001/ }).click();
-  await page.getByRole('button', { name: /Add customer details/ }).click();
+  await page.getByRole('button', { name: /Sample Customer/ }).click();
   await page.getByRole('dialog').getByLabel('Customer name *', { exact: true }).fill('Preserved hot reload draft');
   const file = new URL('../../frontend/src/context/AuthContext.jsx', import.meta.url);
   const marker = '\n// Auth provider hot-reload regression fixture\n';

@@ -8,6 +8,7 @@ const labels = { name: 'Name', phone: 'Phone', whatsappNumber: 'WhatsApp number'
 
 export function posFieldLabel(path, items = []) {
   const parts = String(path || '').split('.');
+  if (parts[0] === 'freight') return `Freight → ${parts.at(-1) === 'gstRate' ? 'GST rate' : 'Amount'}`;
   if (parts[0] === 'billDiscount') return 'Bill → Total discount';
   if (parts[0] === 'additionalCharges') return `Other charge ${Number(parts[1]) + 1} → ${parts.at(-1) === 'label' ? 'Name' : 'Amount'}`;
   const prefix = parts[0] === 'customer' ? 'Customer' : parts[0] === 'shipping' ? 'Shipping address'

@@ -1,3 +1,4 @@
+import DealerKycNotice from '../components/account/DealerKycNotice';
 import TopLineAnnouncement from '../components/ui/TopLineAnnouncement';
 import QuickQuoteTab from '../components/quotations/QuickQuoteTab';
 import { responsiveImage } from '../utils/responsiveImage';
@@ -897,7 +898,7 @@ const PublicLayout = () => {
               <strong data-clarity-mask="true" className="text-[var(--store-primary)] font-bold uppercase tracking-tight">
                 {user?.fullName || user?.name || user?.contactPerson || 'Customer'}
               </strong>
-              <span className="top-line-announcement__status-extra">{user?.role === 'dealer' && ' (Verified Dealer)'}
+              <span className="top-line-announcement__status-extra">{user?.role === 'dealer' && (user.dealerStatus === 'approved' ? ' (Verified Dealer)' : ' (Dealer)')}
               {', you are now logged in. '}
               {user?.role === 'customer' && <Link to="/account/become-dealer" className="mx-2 font-bold text-[var(--store-primary)] underline">Become a Dealer</Link>}</span>
               <button
@@ -912,6 +913,8 @@ const PublicLayout = () => {
             <span>You are not logged in.</span>
           )
         } />
+
+        <DealerKycNotice />
 
         {/* MOBILE & COMPACT HEADER (< 1024px: covers mobile + 175% zoom + 250% zoom, matching Mega Jaipur) */}
         <div className="lg:hidden bg-[var(--store-primary)] text-white px-3 sm:px-4 pt-2.5 pb-2.5 space-y-2 border-b border-[var(--store-primary-hover,#660019)]">

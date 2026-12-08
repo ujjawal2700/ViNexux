@@ -1,3 +1,4 @@
+import { choosePosTestCustomer } from './posTestCustomer.js';
 import { test, expect } from '@playwright/test';
 import { mockApi, seedBrowserSession } from './mockApi.js';
 
@@ -8,6 +9,7 @@ test.beforeEach(async ({ page }) => {
 
 test('POS zero values can be replaced directly, cleared and edited as decimals', async ({ page }) => {
   await page.goto('/admin/pos');
+  await choosePosTestCustomer(page);
   await page.getByRole('button', { name: /E2E Product E2E-001/ }).click();
   const price = page.getByLabel('Unit price (₹)', { exact: true });
   await price.fill('0');

@@ -9,6 +9,7 @@ import { DealerProfile } from '../src/models/DealerProfile.js';
 import { AccessRole } from '../src/models/AccessRole.js';
 import { generateAccessToken } from '../src/utils/token.util.js';
 import { storageService } from '../src/services/storage/storage.service.js';
+import { pushService } from '../src/services/push/push.service.js';
 import { emailService } from '../src/services/email/email.service.js';
 
 const uri = 'mongodb://127.0.0.1:27019';
@@ -65,7 +66,18 @@ try {
   assert.equal((await auth('get', '/admin/dealers')).body.data.pagination.total, 1);
   assert.equal((await auth('get', '/admin/dealer-accounts')).body.data.pagination.total, 0);
   assert.equal((await auth('get', '/dealers/profile', customerLogin.token)).status, 403, 'No premature dealer access');
-  const approvals = await Promise.all([1, 2].map(() => auth('put', `/admin/dealers/${profileId}/kyc/approve`).send({})));
+  const sentEmails = [], sentPushes = [];
+  const originalWelcome = emailService.sendDealerApprovedEmail, originalPush = pushService.sendToUser;
+  emailService.sendDealerApprovedEmail = async payload => { sentEmails.push(payload); return { success: true }; };
+  pushService.sendToUser = async (userId, payload) => { sentPushes.push({ userId, ...payload }); return { success: true }; };
+  let approvals;
+  try { approvals = await Promise.all([1, 2].map(() => auth('put', `/admin/dealers/${profileId}/kyc/approve`).send({}))); }
+  finally { emailService.sendDealerApprovedEmail = originalWelcome; pushService.sendToUser = originalPush; }
+  assert.equal(sentEmails.length, 1, 'Concurrent approval sends only one welcome email');
+  assert.equal(sentEmails[0].email, customer.email);
+  assert.equal(sentPushes.length, 1, 'Concurrent approval sends only one dealer push');
+  assert.equal(String(sentPushes[0].userId), String(customer._id));
+  assert.equal(sentPushes[0].data.link, '/account/profile');
   assert.deepEqual(approvals.map(response => response.status).sort(), [200, 409], 'Concurrent approvals have a single winner');
   const approved = approvals.find(response => response.status === 200);
   assert.equal((await auth('put', `/admin/dealers/${profileId}/kyc/reject`).send({ rejectionReason: 'Stale review' })).status, 409, 'Stale rejection cannot overwrite an approval');
@@ -122,11 +134,25 @@ try {
   const revoked = await DealerProfile.findById(profileId);
   assert.equal(String(revoked.kycVerifiedBy), String(owner._id), 'Original approval attribution survives revocation');
   assert.equal(revoked.kycReviewAction, 'revoked');
+  const revokedLogin = await login(await User.findById(customer._id));
+  const revokedMe = await auth('get', '/auth/me', revokedLogin.token);
+  assert.equal(revokedMe.body.data.user.dealerStatus, 'rejected');
+  assert.equal(revokedMe.body.data.user.kycReviewAction, 'revoked');
+  assert.equal(revokedMe.body.data.user.kycRejectionReason, 'Test revocation');
+  assert.ok(revokedMe.body.data.user.kycReviewedAt);
+  assert.equal(revokedMe.body.data.user.dealerDiscountPercent, undefined);
   assert.equal((await auth('put', `/admin/dealer-accounts/${profileId}/revoke`).send({ reason: 'Repeated revocation' })).status, 409);
   assert.equal((await auth('put', `/admin/dealer-accounts/${profileId}/status`).send({ accountStatus: 'blocked' })).status, 200);
   assert.equal((await auth('put', `/admin/dealers/${profileId}/kyc/approve`).send({})).status, 409, 'Blocked dealer cannot be reverified');
   assert.equal((await auth('put', `/admin/dealer-accounts/${profileId}/status`).send({ accountStatus: 'active' })).status, 200);
-  const reverified = await auth('put', `/admin/dealers/${profileId}/kyc/approve`).send({ dealerDiscountPercent: 3 });
+  // An admin can restore a previously revoked dealer even when files are missing.
+  await DealerProfile.updateOne({ _id: profileId }, { $set: { kycDocuments: [] } });
+  let pushedAfterEmailFailure = false, reverified;
+  emailService.sendDealerApprovedEmail = async () => { throw new Error('Simulated email outage'); };
+  pushService.sendToUser = async () => { pushedAfterEmailFailure = true; return { success: true }; };
+  try { reverified = await auth('put', `/admin/dealers/${profileId}/kyc/approve`).send({ dealerDiscountPercent: 3 }); }
+  finally { emailService.sendDealerApprovedEmail = originalWelcome; pushService.sendToUser = originalPush; }
+  assert.equal(pushedAfterEmailFailure, true, 'Email outage does not prevent approval push');
   assert.equal(reverified.status, 200, JSON.stringify(reverified.body));
   assert.equal(reverified.body.data.profile.status, 'approved');
   assert.equal(reverified.body.data.profile.dealerDiscountPercent, 3);

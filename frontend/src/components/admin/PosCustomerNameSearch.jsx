@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import posService from '../../services/posService';
 
-export default function PosCustomerNameSearch({ value, onChange, onSelect, billType, disabled, error, fieldClass }) {
+export default function PosCustomerNameSearch({ value, onChange, onSelect, billType, disabled, error, fieldClass, selectedPhone }) {
   const id = useId();
   const [query, setQuery] = useState(''), [results, setResults] = useState([]), [loading, setLoading] = useState(false), [failure, setFailure] = useState('');
   const [active, setActive] = useState(-1);
@@ -28,19 +28,25 @@ export default function PosCustomerNameSearch({ value, onChange, onSelect, billT
       onFocus={() => search(value)} onChange={event => { onChange(event.target.value); search(event.target.value); }}
       onKeyDown={event => {
         if (event.key === 'Escape' && open) { event.preventDefault(); event.stopPropagation(); search(''); }
-        if (['ArrowDown', 'ArrowUp'].includes(event.key) && results.length) { event.preventDefault(); setActive(previous => (previous + (event.key === 'ArrowDown' ? 1 : results.length - 1) + results.length) % results.length); }
+        if (['ArrowDown', 'ArrowUp'].includes(event.key) && results.length) {
+          event.preventDefault();
+          const next = active < 0 ? event.key === 'ArrowDown' ? 0 : results.length - 1 : (active + (event.key === 'ArrowDown' ? 1 : results.length - 1)) % results.length;
+          setActive(next); document.getElementById(`${id}-${next}`)?.scrollIntoView({ block: 'nearest' });
+        }
         if (event.key === 'Enter' && active >= 0 && results[active]) { event.preventDefault(); select(results[active]); }
       }} />
     {error && <span id={`${id}-error`} role="alert" className="block text-xs text-rose-700">{error}</span>}
     {open && <div className="rounded-lg border border-slate-200 bg-white p-2">
       {loading ? <p role="status" className="p-2 text-xs text-slate-500">Searching customers…</p> : failure ? <p role="alert" className="p-2 text-xs text-rose-700">{failure}</p> : !results.length ? <p className="p-2 text-xs text-slate-500">No saved customers found. Enter details below to add a new customer.</p> : null}
       <ul id={`${id}-results`} role="listbox" aria-label="Matching customers" className="max-h-64 overflow-y-auto">
-        {results.map((customer, index) => <li key={`${customer.phone}:${index}`} role="option" id={`${id}-${index}`} aria-selected={active === index}>
-          <button type="button" disabled={disabled} onClick={() => select(customer)} onMouseEnter={() => setActive(index)} className={`w-full rounded p-3 text-left text-xs hover:bg-slate-50 ${active === index ? 'bg-slate-50' : ''}`}>
-            <span className="block font-semibold">{customer.name}</span><span className="mt-1 block text-slate-600">{customer.phone}</span>
-            <span className="mt-1 block text-slate-500">{[customer.address, customer.city, customer.state, customer.pincode].filter(Boolean).join(', ') || 'Address not saved'}</span>
+        {results.map((customer, index) => {
+          const highlighted = active === index || active < 0 && customer.phone === selectedPhone;
+          return <li key={`${customer.phone}:${index}`} role="option" id={`${id}-${index}`} aria-selected={highlighted}>
+          <button type="button" disabled={disabled} onClick={() => select(customer)} onMouseEnter={() => setActive(index)} onFocus={() => setActive(index)} data-highlighted={highlighted} className={`group w-full rounded-lg border-2 p-3 text-left text-xs outline-none transition-colors hover:border-[#800020] hover:bg-[#800020] hover:text-white focus-visible:ring-2 focus-visible:ring-[#800020] focus-visible:ring-offset-2 ${highlighted ? 'border-[#800020] bg-[#800020] text-white' : 'border-transparent bg-white text-slate-900'}`}>
+            <span className="block font-semibold">{customer.name}</span><span className={`mt-1 block group-hover:text-white group-focus-visible:text-white ${highlighted ? 'text-white' : 'text-slate-600'}`}>{customer.phone}</span>
+            <span className={`mt-1 block group-hover:text-white group-focus-visible:text-white ${highlighted ? 'text-white' : 'text-slate-600'}`}>{[customer.address, customer.city, customer.state, customer.pincode].filter(Boolean).join(', ') || 'Address not saved'}</span>
           </button>
-        </li>)}
+        </li>; })}
       </ul>
     </div>}
   </div>;

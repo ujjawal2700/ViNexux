@@ -215,7 +215,7 @@ test('full invoice edit validates line quantities/prices and accepts a settlemen
   const body = { expectedUpdatedAt: '2026-11-24T10:00:00.000Z', editRequestId: '310d5563-49b4-4405-a44b-c350c2d07051', customer: posInput().customer, items: posInput().items, taxMode: 'inclusive', roundOff: true, billType: 'b2c', settlement: { method: 'upi', reference: 'COLLECTED' } };
   const path = `/api/admin/pos/sales/${posInvoiceFixture()._id}`;
   const result = await request.put(path).auth(adminToken, { type: 'bearer' }).send(body);
-  expect(result.status).toBe(200); expect(update).toHaveBeenCalledWith(posInvoiceFixture()._id, expect.objectContaining({ items: body.items.map(item => ({ ...item, showDiscountOnInvoice: false })), settlement: body.settlement }), posAdminId);
+  expect(result.status).toBe(200); expect(update).toHaveBeenCalledWith(posInvoiceFixture()._id, expect.objectContaining({ items: body.items, settlement: body.settlement }), posAdminId);
   for (const items of [[], [{ ...body.items[0], quantity: 0 }], [{ ...body.items[0], unitPrice: -1 }], [body.items[0], body.items[0]]]) expect((await request.put(path).auth(adminToken, { type: 'bearer' }).send({ ...body, items })).status).toBe(400);
   expect((await request.put(path).auth(adminToken, { type: 'bearer' }).send({ ...body, total: 1 })).status).toBe(400);
 });
@@ -255,4 +255,16 @@ test('account balances and delivery note invoicing require super admin access', 
   jest.spyOn(AccessRole, 'findById').mockReturnValue({ lean: async () => ({ isActive: true, permissions: { pos: { read: true, write: true } } }) });
   expect((await request.get(`/api/admin/pos/account-balances/${id}`).auth(adminToken, { type: 'bearer' })).status).toBe(403);
   expect((await request.post('/api/admin/pos/delivery-notes/invoice').auth(adminToken, { type: 'bearer' }).send(body)).status).toBe(403);
+});
+
+
+test('balance endpoint is private, own-account only, and contains no ledger history', async () => {
+  const aggregate = jest.spyOn(User, 'aggregate').mockResolvedValue([{ balance: 125, overdue: 50, email: 'private@example.test', docs: [{ secret: true }] }]);
+  expect((await request.get('/api/pos/my-balance')).status).toBe(401);
+  expect((await request.get('/api/pos/my-balance').set('Authorization', `Bearer ${adminToken}`)).status).toBe(403);
+  const response = await request.get(`/api/pos/my-balance?userId=${posAdminId}`).set('Authorization', `Bearer ${customerToken}`);
+  expect(response.status).toBe(200);
+  expect(response.headers['cache-control']).toContain('no-store');
+  expect(response.body.data).toEqual({ closingBalance: 125, outstanding: 125, creditBalance: 0, overdue: 50 });
+  expect(String(aggregate.mock.calls[0][0][0].$match._id)).toBe('507f1f77bcf86cd799439025');
 });

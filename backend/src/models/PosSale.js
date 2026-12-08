@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 
 const payment = new mongoose.Schema({ method: String, amount: Number, kind: String, reference: String, requestId: String, createdAt: Date, createdBy: mongoose.Schema.Types.ObjectId }, { _id: false });
 const item = new mongoose.Schema({ productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product' }, productName: String,
-  variantId: { type: mongoose.Schema.Types.ObjectId, default: null }, variantName: String, sku: String, model: String, modelName: String, modelNumber: String, quantity: Number, unitPrice: Number, discountPercent: Number, showDiscountOnInvoice: { type: Boolean, default: false }, billDiscountAmount: Number, gstRate: Number,
+  variantId: { type: mongoose.Schema.Types.ObjectId, default: null }, variantName: String, sku: String, model: String, modelName: String, modelNumber: String, quantity: Number, unitPrice: Number, discountPercent: Number, billDiscountAmount: Number, gstRate: Number,
   hsn: String, unit: String, serialNumbers: [String], taxable: Number, cgst: Number, sgst: Number, igst: Number,
   originalAmount: Number, discountAmount: Number, lineTotal: Number, taxableUnitRate: Number, returnedQuantity: { type: Number, default: 0 } }, { _id: false });
 const saleSchema = new mongoose.Schema({
@@ -12,6 +12,7 @@ const saleSchema = new mongoose.Schema({
   invoiceId: { type: mongoose.Schema.Types.ObjectId, ref: 'PosSale' },
   conversionRequestId: String, deliveryNoteDate: String, dispatchDetails: Object, dueDate: String,
   invoiceDate: String,
+  freight: Object,
   invoiceNumber: { type: String, required: true, unique: true }, requestId: { type: String, required: true, unique: true },
   shareToken: { type: String, required: true, unique: true, select: false },
   seller: { type: Object, required: true }, customer: { type: Object, required: true }, shipping: Object, delivery: Object,

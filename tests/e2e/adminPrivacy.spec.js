@@ -36,10 +36,10 @@ const unlock = async (page, pin = '012345') => {
   await guard(page).getByLabel('Privacy PIN', { exact: true }).fill(pin);
 };
 
-test('F8 immediately hides admin details and requires the PIN after Escape, navigation and reload', async ({ page }, testInfo) => {
+test('F1 immediately hides admin details and requires the PIN after Escape, navigation and reload', async ({ page }, testInfo) => {
   const { state } = await setup(page); await page.goto('/admin/dashboard');
-  await expect(page.getByRole('button', { name: 'Lock admin panel (F8)' })).toContainText('F8');
-  await page.keyboard.press('F8');
+  await expect(page.getByRole('button', { name: 'Lock admin panel (F1)' })).toContainText('F1');
+  await page.keyboard.press('F1');
   await expect(guard(page)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Admin Dashboard', exact: true })).toHaveCount(0);
   await page.keyboard.press('Escape'); await expect(guard(page)).toBeVisible();
@@ -61,10 +61,10 @@ test('F8 immediately hides admin details and requires the PIN after Escape, navi
 
 test('lock preserves the current POS draft and works while another dialog is open', async ({ page }) => {
   await setup(page); await page.goto('/admin/pos');
-  await page.getByRole('button', { name: /E2E Product E2E-001/ }).click();
+  await expect(page.getByRole('button', { name: /E2E Product E2E-001/ })).toBeDisabled();
   await page.getByRole('button', { name: /Add customer details/ }).click();
   await page.getByRole('dialog').getByLabel('Customer name *', { exact: true }).fill('Unfinished private customer');
-  await page.keyboard.press('F8'); await expect(guard(page)).toBeVisible();
+  await page.keyboard.press('F1'); await expect(guard(page)).toBeVisible();
   await unlock(page); await expect(guard(page)).toHaveCount(0);
   await expect(page.getByRole('dialog').getByLabel('Customer name *', { exact: true })).toHaveValue('Unfinished private customer');
 });
@@ -73,7 +73,7 @@ test('privacy locking and unlocking synchronize between tabs', async ({ page, co
   const { attach } = await setup(page);
   const other = await context.newPage(); await attach(other);
   await page.goto('/admin/dashboard'); await other.goto('/admin/dashboard');
-  await page.getByRole('button', { name: 'Lock admin panel (F8)' }).click();
+  await page.getByRole('button', { name: 'Lock admin panel (F1)' }).click();
   await expect(guard(other)).toBeVisible();
   await unlock(page); await expect(guard(page)).toHaveCount(0); await expect(guard(other)).toHaveCount(0);
 });
@@ -96,7 +96,7 @@ test('super admin sets and changes a separate six-digit PIN in profile settings'
 for (const fromLock of [false, true]) test(`forgot PIN from ${fromLock ? 'locked panel' : 'profile'} uses password and phone OTP without email`, async ({ page }) => {
   const { state } = await setup(page); await page.goto('/admin/profile');
   const scope = fromLock ? guard(page) : page.getByRole('region', { name: 'Admin privacy lock settings' });
-  if (fromLock) { await expect(page.getByRole('button', { name: 'Lock admin panel (F8)' })).toBeVisible(); await page.keyboard.press('F8'); await expect(guard(page)).toBeVisible(); }
+  if (fromLock) { await expect(page.getByRole('button', { name: 'Lock admin panel (F1)' })).toBeVisible(); await page.keyboard.press('F1'); await expect(guard(page)).toBeVisible(); }
   await scope.getByRole('button', { name: 'Forgot privacy PIN?', exact: true }).click();
   await expect(scope.getByLabel('Super admin email')).toHaveCount(0);
   await scope.getByLabel('Administrator password').fill('Password123!');
@@ -137,7 +137,7 @@ test('admin details remain hidden when initial lock status cannot be verified', 
 test('privacy lock fits a phone screen and supports first-time PIN setup while locked', async ({ page }) => {
   const { state } = await setup(page, { configured: false });
   await page.setViewportSize({ width: 390, height: 844 }); await page.goto('/admin/profile');
-  await page.getByRole('button', { name: 'Lock admin panel (F8)' }).click();
+  await page.getByRole('button', { name: 'Lock admin panel (F1)' }).click();
   await expect(guard(page)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await guard(page).getByLabel('Administrator password').fill('Password123!');
@@ -153,8 +153,8 @@ test('employee accounts do not see super-admin PIN controls', async ({ page }) =
   for (const path of ['**/api/auth/refresh-token', '**/api/auth/me']) await page.route(path, route => route.fulfill({ json: { success: true, data: { accessToken: 'employee-token', user: employee } } }));
   await page.goto('/admin/profile'); await expect(page.getByRole('heading', { name: 'Admin Settings & Profile' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Admin privacy lock settings' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Lock admin panel (F8)' })).toHaveCount(0);
-  await page.keyboard.press('F8'); await expect(guard(page)).toHaveCount(0); expect(state.requests).toHaveLength(0);
+  await expect(page.getByRole('button', { name: 'Lock admin panel (F1)' })).toHaveCount(0);
+  await page.keyboard.press('F1'); await expect(guard(page)).toHaveCount(0); expect(state.requests).toHaveLength(0);
 });
 
 
@@ -190,7 +190,7 @@ test('a late status response cannot relock a successfully unlocked panel', async
   const response = page.waitForResponse('**/api/auth/admin-privacy/status'); release(); await response;
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await expect(guard(page)).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Lock admin panel (F8)' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lock admin panel (F1)' })).toBeVisible();
 });
 
 test('an unlocked admin refresh shows neutral verification without flashing the lock screen', async ({ page }) => {
@@ -204,10 +204,10 @@ test('an unlocked admin refresh shows neutral verification without flashing the 
     await route.fulfill({ json: { success: true, data: { configured: true, locked: false } } });
   });
   await page.goto('/admin/dashboard');
-  await expect(page.getByRole('button', { name: 'Lock admin panel (F8)' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lock admin panel (F1)' })).toBeVisible();
   expect(await page.evaluate(() => window.privacyLockFlashes)).toBe(0);
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Lock admin panel (F8)' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lock admin panel (F1)' })).toBeVisible();
   expect(await page.evaluate(() => window.privacyLockFlashes)).toBe(0);
   await expect(guard(page)).toHaveCount(0);
 });

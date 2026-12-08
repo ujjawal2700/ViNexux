@@ -20,7 +20,9 @@ const aliases = phone => [phone, `91${phone}`, `+91${phone}`];
 const key = (phone, adminId) => `${adminId}:${phone}`;
 const hash = (id, otp) => createHmac('sha256', config.jwtSecret).update(`${id}:${otp}`).digest('hex');
 const checkUser = (user, billType) => {
-  if (user && user.role !== 'customer' && !(billType === 'b2b' && user.role === 'dealer')) fail(user.role === 'dealer' ? 'This phone belongs to a dealer. Select B2B billing to use this number.' : 'This phone belongs to an admin account. Use a customer or dealer phone number.', 409);
+  if (!user && billType === 'b2b') fail('B2B billing requires an existing dealer account. Create the dealer account first, then select it here.', 409);
+  const requiredRole = billType === 'b2b' ? 'dealer' : 'customer';
+  if (user && user.role !== requiredRole) fail(user.role === 'dealer' ? 'This phone belongs to a B2B dealer. Use B2B billing for this account.' : user.role === 'customer' ? 'This phone belongs to a B2C customer. Use B2C billing for this account.' : 'This phone belongs to an admin account. Use a customer or dealer phone number.', 409);
   if (user && (user.accountStatus === 'blocked' || user.status === 'blocked')) fail('This customer account is blocked.', 403);
 };
 export const customerBillingDetails = user => {
@@ -37,7 +39,7 @@ export const posCustomerService = {
     if (text.trim().length < 2) return [];
     const regex = new RegExp(text.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
     const users = await User.aggregate([
-      { $match: { role: billType === 'b2b' ? { $in: ['customer', 'dealer'] } : 'customer', accountStatus: { $ne: 'blocked' }, status: { $ne: 'blocked' }, phone: { $type: 'string', $ne: '' } } },
+      { $match: { role: billType === 'b2b' ? 'dealer' : 'customer', accountStatus: { $ne: 'blocked' }, status: { $ne: 'blocked' }, phone: { $type: 'string', $ne: '' } } },
       { $lookup: { from: 'dealerprofiles', localField: '_id', foreignField: 'userId', as: 'dealer' } },
       { $match: { $or: ['fullName', 'name', 'phone', 'posBillingProfile.name', 'dealer.companyName'].map(field => ({ [field]: regex })) } },
       { $sort: { fullName: 1, _id: 1 } }, { $limit: 12 },
@@ -51,7 +53,7 @@ export const posCustomerService = {
         state, stateCode: INDIA_GST_STATE_CODES[state] || billing.stateCode || '', pincode: billing.pincode ?? dealer?.pincode ?? customer.pincode };
     });
     // Keep customers from older invoices which predate the shared directory.
-    if (customers.length < 12) {
+    if (billType !== 'b2b' && customers.length < 12) {
       const legacy = await PosSale.aggregate([
         { $match: { customerId: null, ...(billType !== 'b2b' ? { billType: { $ne: 'b2b' } } : {}), $or: [{ 'customer.name': regex }, { 'customer.phone': regex }] } },
         { $sort: { createdAt: -1 } }, { $group: { _id: '$customer.phone', customer: { $first: '$customer' } } }, { $limit: 24 },
@@ -86,7 +88,7 @@ export const posCustomerService = {
     if (user) return { user, customer: customerBillingDetails(user) };
     // Preserve returning-customer behavior for POS invoices issued before the
     // shared customer directory was introduced. This never claims OTP proof.
-    const previous = await PosSale.findOne({ 'customer.phone': { $in: aliases(phone) } }).sort({ createdAt: -1 }).session(session).lean();
+    const previous = await PosSale.findOne({ 'customer.phone': { $in: aliases(phone) }, billType: { $ne: 'b2b' } }).sort({ createdAt: -1 }).session(session).lean();
     return previous ? { user: null, customer: { ...previous.customer, phone }, legacy: true } : null;
   },
   async lookup(raw, adminId, billType = 'b2c') {

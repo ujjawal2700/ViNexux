@@ -285,14 +285,14 @@ test('only super admins can edit the private dealer discount and old edit client
   const profile = new DealerProfile({ _id: profileId, userId, companyName: input.companyName, status: 'approved', dealerDiscountPercent: 3 });
   lookup.mockReturnValue({ session: async () => user });
   DealerProfile.findOne.mockReturnValue({ session: async () => profile });
-  for (const dealerDiscountPercent of [-1, 101, 3.123, '3']) {
+  for (const dealerDiscountPercent of [-101, 101, 3.123, '3']) {
     expect((await request.put(`/dealer/${userId}`).set('x-role', 'admin').send({ ...input, dealerDiscountPercent })).status).toBe(400);
   }
   expect((await request.put(`/dealer/${userId}`).set('x-role', 'employee').send({ ...input, dealerDiscountPercent: 99 })).status).toBe(403);
   expect(profile.dealerDiscountPercent).toBe(3);
   expect((await request.put(`/dealer/${userId}`).set('x-role', 'admin').send(input)).status).toBe(200);
   expect(profile.dealerDiscountPercent).toBe(3);
-  for (const dealerDiscountPercent of [5, 0]) {
+  for (const dealerDiscountPercent of [-2, 5, 0]) {
     expect((await request.put(`/dealer/${userId}`).set('x-role', 'admin').send({ ...input, dealerDiscountPercent })).status).toBe(200);
     expect(profile.dealerDiscountPercent).toBe(dealerDiscountPercent);
   }

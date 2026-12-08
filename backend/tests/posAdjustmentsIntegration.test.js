@@ -32,11 +32,11 @@ try {
   const created = data(await api('post', '/sales').send(input));
   const stored = await PosSale.findById(created._id);
   assert.equal(stored.total, 1271); assert.equal(stored.additionalChargesTotal, 315); assert.equal(stored.billDiscountAmount, 141.2);
-  assert.equal(stored.items[0].showDiscountOnInvoice, true); assert.equal(stored.showBillDiscountOnInvoice, true);
+  assert.equal(stored.items[0].showDiscountOnInvoice, undefined); assert.equal(stored.showBillDiscountOnInvoice, true);
   assert.equal((await Product.findById(product._id)).stockQuantity, 99);
   const edit = { expectedUpdatedAt: created.updatedAt, editRequestId: randomUUID(), customer: input.customer, notes: 'Adjusted charges', items: input.items.map(item => ({ ...item, showDiscountOnInvoice: false })), additionalCharges: [{ label: 'Installation', amount: 500 }], billDiscount: { type: 'amount', value: 100 }, showBillDiscountOnInvoice: false };
   const updated = data(await api('put', `/sales/${created._id}`).send(edit));
-  assert.equal(updated.total, 1462); assert.equal(updated.balanceDue, 191); assert.equal(updated.showBillDiscountOnInvoice, false); assert.equal(updated.items[0].showDiscountOnInvoice, false);
+  assert.equal(updated.total, 1462); assert.equal(updated.balanceDue, 191); assert.equal(updated.showBillDiscountOnInvoice, false); assert.equal(updated.items[0].showDiscountOnInvoice, undefined);
   assert.equal(updated.additionalCharges[0].label, 'Installation');
   assert.equal((await Product.findById(product._id)).stockQuantity, 99, 'Price edits do not change stock.');
   const invalid = { ...input, requestId: randomUUID(), billDiscount: { type: 'amount', value: 9999 } };
@@ -50,7 +50,7 @@ try {
   const invoice = data(await api('post', '/delivery-notes/invoice').send({ requestId: randomUUID(), noteIds: [note._id] }));
   assert.equal(invoice.total, note.total - returned.returnedAmount);
   assert.equal(invoice.additionalCharges.length, 2); assert.equal(invoice.additionalChargesTotal, 157.5);
-  assert.equal(invoice.billDiscountAmount, 123.7); assert.equal(invoice.showBillDiscountOnInvoice, true); assert.equal(invoice.items[0].showDiscountOnInvoice, true);
+  assert.equal(invoice.billDiscountAmount, 123.7); assert.equal(invoice.showBillDiscountOnInvoice, true); assert.equal(invoice.items[0].showDiscountOnInvoice, undefined);
   assert.ok(Math.abs(invoice.subtotal + invoice.taxTotal + invoice.additionalChargesTotal + invoice.roundOffAmount - invoice.total) < 0.001);
   console.log('POS adjustments passed: held settings, persistence, invoice edits, stock safety, and conversion after partial return.');
 } finally { await mongoose.disconnect(); }

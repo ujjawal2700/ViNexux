@@ -1,6 +1,7 @@
 import apiClient from '../api/axios';
 
 export const dealerService = {
+  async resubmitKyc() { return (await apiClient.post('/dealers/kyc/resubmit')).data; },
   async getApplication() { return (await apiClient.get('/dealers/application', { skipGlobalLoader: true })).data; },
   async saveApplication(data) { return (await apiClient.put('/dealers/application', data)).data; },
   async uploadApplicationDocument(type, file) {

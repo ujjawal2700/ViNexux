@@ -16,7 +16,7 @@ export const toPaise = value => Math.round((Number(value) + Number.EPSILON) * 10
 
 // All amounts cross the rounding boundary in integer paise. The server
 // recalculates this from validated inputs; browser totals are previews only.
-export function calculatePosBill(items, { taxMode = 'inclusive', interstate = false, roundOff = true, additionalCharges = [], billDiscount = { type: 'amount', value: 0 }, showBillDiscountOnInvoice = false } = {}) {
+export function calculatePosBill(items, { taxMode = 'inclusive', interstate = false, roundOff = true, additionalCharges = [], freight = { amount: 0, gstRate: null }, billDiscount = { type: 'amount', value: 0 }, showBillDiscountOnInvoice = false } = {}) {
   let lines = items.map(item => {
     const originalAmount = toPaise(item.unitPrice) * item.quantity;
     const gross = Math.round(originalAmount * (1 - item.discountPercent / 100));
@@ -31,9 +31,20 @@ export function calculatePosBill(items, { taxMode = 'inclusive', interstate = fa
       taxableUnitRate: taxMode === 'inclusive' ? item.unitPrice / (1 + item.gstRate / 100) : item.unitPrice };
   });
   const base = field => lines.reduce((total, line) => total + toPaise(line[field]), 0);
-  const beforeBillDiscount = { subtotal: base('taxable') / 100, cgst: base('cgst') / 100, sgst: base('sgst') / 100, igst: base('igst') / 100 };
+  const freightRate = Number(freight.gstRate) || 0;
+  // Stored invoices without a mode were GST-inclusive. Keep their snapshots stable.
+  const freightMode = freight.taxMode || (freight.netAmount !== undefined ? 'inclusive' : 'exclusive');
+  const freightBase = toPaise(freight.amount || 0);
+  const freightGross = freightMode === 'inclusive' ? freightBase : freightBase + Math.round(freightBase * freightRate / 100);
+  const freightTax = gross => {
+    const taxable = Math.round(gross / (1 + freightRate / 100)), tax = gross - taxable;
+    const cgst = interstate ? 0 : Math.round(tax / 2);
+    return { taxable: taxable / 100, cgst: cgst / 100, sgst: interstate ? 0 : (tax - cgst) / 100, igst: interstate ? tax / 100 : 0 };
+  };
+  const freightBefore = freightTax(freightGross);
+  const beforeBillDiscount = { subtotal: money(base('taxable') / 100 + freightBefore.taxable), cgst: money(base('cgst') / 100 + freightBefore.cgst), sgst: money(base('sgst') / 100 + freightBefore.sgst), igst: money(base('igst') / 100 + freightBefore.igst) };
   const charges = additionalCharges.map(charge => ({ label: String(charge.label || '').trim(), amount: money(Number(charge.amount) || 0) }));
-  const weights = [...lines.map(line => toPaise(line.lineTotal)), ...charges.map(charge => toPaise(charge.amount))];
+  const weights = [...lines.map(line => toPaise(line.lineTotal)), ...charges.map(charge => toPaise(charge.amount)), freightGross];
   const grossTotal = weights.reduce((sum, value) => sum + value, 0);
   const requestedDiscount = billDiscount.type === 'percent' ? Math.round(grossTotal * (Number(billDiscount.value) || 0) / 100) : toPaise(Number(billDiscount.value) || 0);
   const discount = Math.max(0, Math.min(grossTotal, requestedDiscount));
@@ -54,18 +65,20 @@ export function calculatePosBill(items, { taxMode = 'inclusive', interstate = fa
   });
   const finalCharges = charges.map((charge, index) => ({ ...charge, billDiscountAmount: shares[lines.length + index] / 100, netAmount: (toPaise(charge.amount) - shares[lines.length + index]) / 100 }));
   const sum = key => lines.reduce((total, line) => total + toPaise(line[key]), 0);
-  const subtotal = sum('taxable'), cgst = sum('cgst'), sgst = sum('sgst'), igst = sum('igst');
+  const freightDiscount = shares[lines.length + charges.length] || 0;
+  const finalFreight = { amount: freightBase / 100, taxMode: freightMode, grossAmount: freightGross / 100, gstRate: freight.gstRate ?? null, hsn: '996511', billDiscountAmount: freightDiscount / 100, netAmount: (freightGross - freightDiscount) / 100, ...freightTax(freightGross - freightDiscount) };
+  const subtotal = sum('taxable') + toPaise(finalFreight.taxable), cgst = sum('cgst') + toPaise(finalFreight.cgst), sgst = sum('sgst') + toPaise(finalFreight.sgst), igst = sum('igst') + toPaise(finalFreight.igst);
   const chargesTotal = finalCharges.reduce((sum, charge) => sum + toPaise(charge.netAmount), 0);
   const beforeRounding = subtotal + cgst + sgst + igst + chargesTotal;
   const total = roundOff ? Math.round(beforeRounding / 100) * 100 : beforeRounding;
   const groups = new Map();
-  for (const line of lines) {
+  for (const line of [...lines, ...(freightGross ? [finalFreight] : [])]) {
     const key = `${line.hsn}|${line.gstRate}`;
     const group = groups.get(key) || { hsn: line.hsn, gstRate: line.gstRate, taxable: 0, cgst: 0, sgst: 0, igst: 0 };
     for (const field of ['taxable', 'cgst', 'sgst', 'igst']) group[field] = money(group[field] + line[field]);
     groups.set(key, group);
   }
-  return { additionalCharges: finalCharges, additionalChargesTotal: chargesTotal / 100, billDiscount, billDiscountAmount: discount / 100,
+  return { freight: finalFreight, additionalCharges: finalCharges, additionalChargesTotal: chargesTotal / 100, billDiscount, billDiscountAmount: discount / 100,
     showBillDiscountOnInvoice, beforeBillDiscount, totalBeforeBillDiscount: grossTotal / 100,
     items: lines, taxGroups: [...groups.values()], itemsTotal: sum('originalAmount') / 100,
     discountTotal: sum('discountAmount') / 100, subtotal: subtotal / 100, cgst: cgst / 100,
@@ -105,6 +118,10 @@ export function buildPosWhatsAppLink(sale, invoiceUrl) {
 
 export function validatePosAdjustments(input) {
   const issues = [];
+  if (input.freight) {
+    if (!Number.isFinite(input.freight.amount) || input.freight.amount < 0 || input.freight.amount > 100000000 || Math.abs(input.freight.amount * 100 - Math.round(input.freight.amount * 100)) > 0.00001) issues.push({ path: 'freight.amount', message: 'Enter non-negative freight charges with up to two decimal places.' });
+    if (input.freight.amount > 0 && (!Number.isFinite(input.freight.gstRate) || input.freight.gstRate < 0 || input.freight.gstRate > 100)) issues.push({ path: 'freight.gstRate', message: 'Enter the GST rate for freight charges.' });
+  }
   const charges = input.additionalCharges || [];
   if (!Array.isArray(charges) || charges.length > 20) return [{ path: 'additionalCharges', message: 'Use up to 20 additional charges.' }];
   charges.forEach((charge, index) => {

@@ -36,6 +36,17 @@ const AdminLayoutContent = () => {
   }, [currentAdmin]);
   const location = useLocation();
   const navigate = useNavigate();
+  useEffect(() => {
+    const openPos = event => {
+      if (event.key !== 'F8' || event.repeat || privacy?.locked || document.querySelector('dialog[open]')) return;
+      if (!canVisitAdmin(access, '/admin/pos')) return;
+      event.preventDefault();
+      if (location.pathname !== '/admin/pos') navigate('/admin/pos');
+      else window.dispatchEvent(new Event('pos-open-checkout'));
+    };
+    window.addEventListener('keydown', openPos);
+    return () => window.removeEventListener('keydown', openPos);
+  }, [access, privacy?.locked, location.pathname, navigate]);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try { return localStorage.getItem('vinexus_admin_sidebar_collapsed') === 'true'; } catch { return false; }
@@ -185,7 +196,7 @@ const AdminLayoutContent = () => {
             </div>
           </div>
           <div className="flex items-center gap-3 text-xs text-muted-foreground">
-            {privacy && <button type="button" onClick={privacy.lock} title="Lock admin panel (F8)" aria-label="Lock admin panel (F8)" className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 font-semibold text-foreground"><LockKeyhole size={15} /><span className="hidden sm:inline">Lock panel</span><kbd className="rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] leading-none">F8</kbd></button>}
+            {privacy && <button type="button" onClick={privacy.lock} title="Lock admin panel (F1)" aria-label="Lock admin panel (F1)" className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 font-semibold text-foreground"><LockKeyhole size={15} /><span className="hidden sm:inline">Lock panel</span><kbd className="rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] leading-none">F1</kbd></button>}
             <AdminArrivalAlerts account={access} />
             <button
               type="button"
@@ -205,7 +216,7 @@ const AdminLayoutContent = () => {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto bg-background">
+        <main className={`flex-1 px-4 pb-4 sm:px-6 sm:pb-6 lg:px-8 lg:pb-8 overflow-y-auto bg-background ${location.pathname === "/admin/pos" ? "" : "pt-4 sm:pt-6 lg:pt-8"}`}>
           <Suspense fallback={<RouteFallback />}>
             <ErrorBoundary key={location.pathname} pathname={location.pathname} embedded onBack={() => {
               if (window.history.length > 1) navigate(-1);

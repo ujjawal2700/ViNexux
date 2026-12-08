@@ -13,6 +13,11 @@ export default function PosBillAdjustments({ value, onChange, disabled = false }
   const charges = value.additionalCharges || [], discount = value.billDiscount || { type: 'amount', value: 0 };
   const updateCharge = (index, patch) => onChange({ additionalCharges: charges.map((charge, i) => i === index ? { ...charge, ...patch } : charge) });
   return <section aria-label="Additional charges and total discount" className="mt-4 space-y-4 rounded-lg border border-slate-200 bg-white p-3">
+    <div className="grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-3">
+      <label className="text-xs font-semibold">Freight charges (before GST)<NumberInput data-pos-field="freight.amount" aria-label="Freight charges (before GST)" type="number" min="0" max="100000000" step="0.01" value={value.freight?.amount ?? 0} disabled={disabled} className={inputClass} onChange={event => onChange({ freight: { taxMode: 'exclusive', amount: Number(event.target.value) || 0, gstRate: value.freight?.gstRate ?? null } })} /></label>
+      <label className="text-xs font-semibold">Freight GST rate (%)<NumberInput data-pos-field="freight.gstRate" aria-label="Freight GST rate" type="number" min="0" max="100" step="any" placeholder="Enter GST %" value={value.freight?.gstRate ?? ''} disabled={disabled} className={inputClass} onChange={event => onChange({ freight: { taxMode: 'exclusive', amount: value.freight?.amount || 0, gstRate: event.target.value === '' ? null : Number(event.target.value) } })} /></label>
+      <p className="col-span-2 text-[11px] text-slate-500">HSN 996511 · GST is added to this amount at the selected rate.</p>
+    </div>
     <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Other charges</h3><button type="button" className="text-xs font-semibold text-primary" disabled={disabled || charges.length >= 20} onClick={() => onChange({ additionalCharges: [...charges, { label: '', amount: 0 }] })}>Add charge</button></div>
     <p className="text-xs text-slate-500">Add installation, delivery or other charges. No GST is added to these charges.</p>
     {charges.map((charge, index) => <div key={index} className="grid grid-cols-[1fr_7rem_auto] items-end gap-2">
