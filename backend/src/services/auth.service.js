@@ -126,6 +126,7 @@ export const authService = {
         throw new AppError('This is Not Admin Portal', HTTP_STATUS.FORBIDDEN, ERROR_CODES.FORBIDDEN);
       }
 
+      if (isDealer && user.role === 'installer') throw new AppError('Contact an administrator to change your account role.', 403, ERROR_CODES.FORBIDDEN);
       if (isDealer) {
         const existingDealerProfile = await DealerProfile.findOne({ userId: user._id });
         if (existingDealerProfile) {

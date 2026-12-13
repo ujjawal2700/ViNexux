@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import '../audit/audit.js';
 const schema = new mongoose.Schema({
   quoteNumber: { type: String, required: true, unique: true }, userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  creatorRole: { type: String, enum: ['customer', 'dealer', 'installer', 'admin'], immutable: true },
   requestId: { type: String, required: true }, selection: { type: Object, required: true }, customer: { type: Object, required: true },
   pricing: { type: Object, required: true }, terms: { type: String, required: true }, seller: { type: Object, required: true }, expiresAt: { type: Date, required: true },
   status: { type: String, enum: ['new', 'processing', 'responded', 'closed'], default: 'new' },

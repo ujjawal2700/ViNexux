@@ -251,3 +251,12 @@ test('admin saves variant photos, models and one specification override with the
   expect(updates[0].variants[0]).toMatchObject({ modelNumber: 'CAM-5', model: 'Camera model', images: [{ url: 'https://example.com/new-variant.png', publicId: 'new-variant' }], specifications: [{ key: 'Resolution', value: '5MP' }] });
   expect(JSON.stringify(updates[0])).not.toContain('blob:');
 });
+
+
+test('quotation product links open the selected variant directly', async ({ page }) => {
+  await mockApi(page); await seedBrowserSession(page, 'account');
+  await page.route(`**/api/products/${id}`, route => route.fulfill({ json: { success: true, data: { product } } }));
+  await page.goto(`/products/${id}?variant=${second}`);
+  const configuration = page.getByRole('group', { name: 'Choose Configuration', exact: true });
+  await expect(configuration.getByRole('radio', { name: '10m', exact: true })).toBeChecked();
+});

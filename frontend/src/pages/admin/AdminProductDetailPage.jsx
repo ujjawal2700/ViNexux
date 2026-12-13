@@ -142,6 +142,7 @@ const AdminProductDetailPage = () => {
 
   // Pricing
   const [standardPrice, setStandardPrice] = useState("");
+  const [installerPrice, setInstallerPrice] = useState("");
   const [dealerPrice, setDealerPrice] = useState("");
 
   // Groups (Category Hierarchy)
@@ -267,6 +268,7 @@ const AdminProductDetailPage = () => {
       setStandardPrice(
         prod.standardPrice !== undefined ? String(prod.standardPrice) : "",
       );
+      setInstallerPrice(String(prod.installerPrice || 0));
       setDealerPrice(
         prod.dealerPrice !== undefined ? String(prod.dealerPrice) : "",
       );
@@ -287,6 +289,7 @@ const AdminProductDetailPage = () => {
         warranty: prod.warranty === "1 Year ON-SITE / Direct Replacement Warranty" ? "" : (prod.warranty || ""),
         productUrl: prod.productUrl || "", brandId: String(prod.brandId?._id || prod.brandId || ""),
         standardPrice: prod.standardPrice !== undefined ? String(prod.standardPrice) : "",
+        installerPrice: String(prod.installerPrice || 0),
         dealerPrice: prod.dealerPrice !== undefined ? String(prod.dealerPrice) : "",
         isNewArrival: Boolean(prod.isNewArrival), isTrending: Boolean(prod.isTrending), isLowStock: Boolean(prod.isLowStock), isOnDemand: Boolean(prod.isOnDemand), isActive: prod.isActive !== false,
         categoryId: "", categoryIds: [], specifications: [],
@@ -697,7 +700,7 @@ const AdminProductDetailPage = () => {
     const currentFields = {
       name, sku, description, modelNumber, model, stockQuantity, variant, hsnCode, warranty, warrantyType, productUrl,
       additionalDetails, variants: variants.map(({ _key, ...row }) => row),
-      brandId: selectedBrandId, standardPrice, dealerPrice, isNewArrival, isTrending, isLowStock, isOnDemand, isActive: !savingDraft,
+      brandId: selectedBrandId, standardPrice, dealerPrice, installerPrice, isNewArrival, isTrending, isLowStock, isOnDemand, isActive: !savingDraft,
       categoryId: selectedSubIds[0] || selectedMainIds[0] || selectedHeaderId,
       categoryIds: [selectedHeaderId, ...selectedMainIds, ...selectedSubIds].filter(Boolean),
       specifications: specifications.map(({ key, value }) => ({ key, value })),
@@ -802,6 +805,9 @@ const AdminProductDetailPage = () => {
     }
 
     // 2. Validate Pricing & Media
+    if (!Number.isFinite(Number(installerPrice || 0)) || Number(installerPrice || 0) < 0) {
+      scrollToAndHighlightField('installerPrice', 'variants', 'Enter a non-negative installer price.'); return;
+    }
     const sPrice = Number(standardPrice);
     if (needs("standardPrice") && (standardPrice === "" || !Number.isFinite(sPrice) || sPrice < 0)) {
       scrollToAndHighlightField(
@@ -899,6 +905,7 @@ const AdminProductDetailPage = () => {
         description: description.trim(),
         standardPrice: sPrice,
         dealerPrice: dPrice,
+        installerPrice: Number(installerPrice || 0),
         isActive: isCreateMode ? false : !savingDraft,
         specifications: allSpecs,
         images: imagesList.map((img, i) => ({
@@ -1125,7 +1132,7 @@ const AdminProductDetailPage = () => {
 
   const draftFingerprint = JSON.stringify({ name, description, selectedBrandId, sku, modelNumber, model, stockQuantity,
     isNewArrival, isTrending, isLowStock, isOnDemand, variants, variant, hsnCode, warranty, warrantyType, productUrl, additionalDetails,
-    standardPrice, dealerPrice, selectedHeaderId, selectedMainIds, selectedSubIds, specifications, specKey, specVal,
+    standardPrice, dealerPrice, installerPrice, selectedHeaderId, selectedMainIds, selectedSubIds, specifications, specKey, specVal,
     images: stagedImages.map(image => ({ url: image.url || image.previewUrl, name: image.file?.name, altText: image.altText })) });
   const savedDraftFingerprint = useRef(draftFingerprint);
   const navigationSave = useRef(false);
@@ -1601,7 +1608,7 @@ const AdminProductDetailPage = () => {
 
               <ProductVariantsEditor value={variants} specifications={specifications} disabled={formSubmitting} onChange={next => {
                 setVariants(next); setVariantError('');
-                if (next.length) { const totals = variantSummary(next); setStandardPrice(String(totals.standardPrice)); setDealerPrice(String(totals.dealerPrice)); setStockQuantity(String(totals.stockQuantity)); }
+                if (next.length) { const totals = variantSummary(next); setStandardPrice(String(totals.standardPrice)); setDealerPrice(String(totals.dealerPrice)); setInstallerPrice(String(totals.installerPrice)); setStockQuantity(String(totals.stockQuantity)); }
               }} />
               {variantError && <p role="alert" className="text-sm text-rose-700">{variantError}</p>}
               {/* Clean 2-Column Pricing Grid matching DB Schema */}
@@ -1637,6 +1644,7 @@ const AdminProductDetailPage = () => {
                     )}
                   </div>
 
+                  <div id="field-installerPrice" data-field="installerPrice"><Input label="Installer price (₹)" type="number" min="0" step="0.01" value={installerPrice} disabled={variants.length > 0} onChange={event => setInstallerPrice(event.target.value)} /><p className="mt-1 text-xs text-gray-500">Optional. Leave blank or use 0 to fall back to the standard price.</p></div>
                   <div id="field-dealerPrice" data-field="dealerPrice" className="rounded-xl transition-all">
                     <label className="text-xs font-black uppercase tracking-wider text-emerald-700 block mb-1.5">
                       Wholesale Dealer Price (₹) *

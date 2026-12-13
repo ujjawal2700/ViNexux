@@ -6,15 +6,14 @@ import { config } from '../src/config/env.js';
 import { MongoRateLimitStore } from '../src/utils/mongoRateLimitStore.js';
 
 // Exercise the production middleware with a disposable in-memory store.
-const originalNodeEnv = process.env.NODE_ENV;
-process.env.NODE_ENV = 'production';
 config.otpRequestMax = 2;
 config.otpRequestWindowMinutes = 1;
 const { otpRequestRateLimiter } = await import('../src/middlewares/rateLimiter.js');
-if (originalNodeEnv === undefined) delete process.env.NODE_ENV;
-else process.env.NODE_ENV = originalNodeEnv;
 
 function setup(t) {
+  const originalMode = config.nodeEnv;
+  config.nodeEnv = 'production';
+  t.after(() => { config.nodeEnv = originalMode; });
   const hits = new Map();
   t.mock.method(MongoRateLimitStore.prototype, 'increment', async (key) => {
     const count = (hits.get(key) || 0) + 1;

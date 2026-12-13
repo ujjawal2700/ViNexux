@@ -17,7 +17,7 @@ const userFields = 'fullName email phone role accountStatus isPhoneVerified posB
 const selectedDocuments = 'invoiceDate customerId customer documentType invoiceId deliveryNoteIds invoiceNumber dueDate createdAt updatedAt total returnedAmount balanceDue refundDue paidAmount paymentStatus status payments refunds returns voidedAt +revisions';
 
 export function ledgerListPipeline(query) {
-  const match = { role: query.role === 'all' ? { $in: ['customer', 'dealer'] } : query.role };
+  const match = { role: query.role === 'all' ? { $in: ['customer', 'dealer', 'installer'] } : query.role };
   const today = ledgerDay();
   const phone = { $ifNull: ['$phone', ''] };
   const tail = { $substrCP: [phone, { $max: [0, { $subtract: [{ $strLenCP: phone }, 10] }] }, 10] };
@@ -74,7 +74,7 @@ export async function listLedgerAccounts(query, exporting = false) {
 // Always apply the account ownership filter before search or pagination.
 export async function listLedgerBills(userId, query) {
   const user = await User.findById(userId).select(userFields).lean();
-  if (!user || !['customer', 'dealer'].includes(user.role)) fail('Customer or dealer account not found.', 404);
+  if (!user || !['customer', 'dealer', 'installer'].includes(user.role)) fail('Customer, dealer or installer account not found.', 404);
   const filters = [invoiceOwnerFilter(user)];
   const formattedDate = format => ({ $dateToString: { date: '$createdAt', format, timezone: 'Asia/Kolkata', onNull: '' } });
   if (query.date) filters.push({ $or: [
@@ -104,7 +104,7 @@ export async function listLedgerBills(userId, query) {
 
 async function ledgerContext(userId, session = null) {
   const user = await User.findById(userId).select(userFields).session(session).lean();
-  if (!user || !['customer', 'dealer'].includes(user.role)) fail('Customer or dealer account not found.', 404);
+  if (!user || !['customer', 'dealer', 'installer'].includes(user.role)) fail('Customer, dealer or installer account not found.', 404);
   const documents = await PosSale.find(invoiceOwnerFilter(user)).select(selectedDocuments).sort({ createdAt: 1, _id: 1 }).limit(10001).session(session);
   const entries = await LedgerEntry.find({ userId }).sort({ createdAt: 1, _id: 1 }).limit(10001).session(session).lean();
   if (documents.length > 10000 || entries.length > 10000) fail('This account exceeds the supported statement size. Contact support to archive its older financial records.', 422);
@@ -256,7 +256,7 @@ export async function getOwnBalanceSummary(userId) {
     { $match: { _id: new mongoose.Types.ObjectId(String(userId)) } },
     ...ledgerListPipeline({ role: 'all', balance: 'all' }),
   ]);
-  if (!account) fail('Customer or dealer account not found.', 404);
+  if (!account) fail('Customer, dealer or installer account not found.', 404);
   return { closingBalance: account.balance, outstanding: money(Math.max(0, account.balance)),
     creditBalance: money(Math.max(0, -account.balance)), overdue: account.overdue };
 }

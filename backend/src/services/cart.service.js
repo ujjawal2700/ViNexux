@@ -133,6 +133,11 @@ export const calculateApplicablePrices = async (userId, products) => {
     dealerProfile = await DealerProfile.findOne({ userId }).select('_id status organisationType +dealerDiscountPercent').lean();
   }
 
+  prices.installer = user?.role === 'installer';
+  if (prices.installer) {
+    for (const product of products) prices.set(productLineKey(product._id, product._variantId), product.installerPrice > 0 ? product.installerPrice : fallbackPrice(product));
+    return prices;
+  }
   prices.customerDiscountPercent = user?.role === 'customer' ? user.customerDiscountPercent || 0 : 0;
   prices.approvedDealer = dealerProfile?.status === 'approved';
   prices.customerDealerPrices = user?.role === 'customer' && user.showDealerPrices === true;
@@ -185,7 +190,7 @@ const formatPopulatedCart = async (cart, userId) => {
   // on the next cart read without trusting an older snapshot.
   let pricingChanged = false;
   const products = await Product.find({ _id: { $in: (cart.items || []).map((item) => item.productId) } })
-    .select('standardPrice dealerPrice variants')
+    .select('standardPrice dealerPrice installerPrice variants')
     .lean();
   const selectedProducts = (cart.items || []).flatMap(item => {
     const product = products.find(row => String(row._id) === String(item.productId));
@@ -205,7 +210,7 @@ const formatPopulatedCart = async (cart, userId) => {
 
   await cart.populate({
     path: 'items.productId',
-    select: 'sku name categoryId brandId description images specifications isFeatured isActive standardPrice dealerPrice stockQuantity stockStatus isLowStock modelNumber variants',
+    select: 'sku name categoryId brandId description images specifications isFeatured isActive standardPrice dealerPrice installerPrice stockQuantity stockStatus isLowStock modelNumber variants',
     populate: [
       {
         path: 'categoryId',
@@ -248,7 +253,11 @@ const formatPopulatedCart = async (cart, userId) => {
   if (!currentPrices.approvedDealer) for (const item of items) {
     item.productId.applicablePrice = currentPrices.get(productLineKey(item.productId, item.variantId));
     delete item.productId.dealerPrice;
-    if (Array.isArray(item.productId.variants)) item.productId.variants = item.productId.variants.map(({ dealerPrice: _private, ...option }) => ({ ...option, applicablePrice: applyDealerDiscount(currentPrices.customerDealerPrices && _private > 0 ? _private : option.standardPrice, currentPrices.customerDiscountPercent) }));
+    if (Array.isArray(item.productId.variants)) item.productId.variants = item.productId.variants.map(({ dealerPrice: _private, ...option }) => ({ ...option, applicablePrice: currentPrices.installer ? (option.installerPrice > 0 ? option.installerPrice : option.standardPrice) : applyDealerDiscount(currentPrices.customerDealerPrices && _private > 0 ? _private : option.standardPrice, currentPrices.customerDiscountPercent) }));
+  }
+  if (!currentPrices.installer) for (const item of items) {
+    delete item.productId.installerPrice;
+    for (const option of item.productId.variants || []) delete option.installerPrice;
   }
   const itemCount = items.length;
   const totalQuantity = items.reduce((sum, item) => sum + (item.quantity || 0), 0);

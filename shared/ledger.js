@@ -1,4 +1,5 @@
 import { money } from './posBilling.js';
+export const ledgerAccountLabel = role => ({ customer: 'B2C · Customer', dealer: 'B2B · Dealer', installer: 'B2C · Installer' }[role] || 'Account');
 export const ledgerTypeLabels = { debit: 'Debit / opening due', credit: 'Credit adjustment', payment: 'Payment received', refund: 'Refund paid', 'set-balance': 'Balance corrected', clear: 'Outstanding cleared', reversal: 'Entry reversed' };
 export const ledgerMoney = value => Number(value || 0).toLocaleString('en-IN', { style: 'currency', currency: 'INR' });
 export const ledgerDay = () => new Date(Date.now() + 19800000).toISOString().slice(0, 10);

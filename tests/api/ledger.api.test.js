@@ -70,3 +70,12 @@ test('selected and unallocated receipts are optional while inconsistent bill met
   expect((await post(input()).set('x-role', 'admin')).status).toBe(200);
   for (const body of [{ ...input(), allocationMode: 'bill' }, { ...input(), allocationMode: 'account', billId: actor }, { ...input(), billId: actor }, { ...input(), allocationMode: 'bill', billId: 'wrong-id' }, { ...input(), type: 'credit', allocationMode: 'bill', billId: actor }]) expect((await post(body).set('x-role', 'admin')).status).toBe(400);
 });
+
+
+test('installer account filter is accepted for ledger listing and exports', async () => {
+  for (const path of ['/accounts', '/accounts/export?format=xlsx']) {
+    const response = await request.get(`/api/admin/ledger${path}`).set('x-role', 'admin').query({ role: 'installer' });
+    expect(response.status).toBe(200);
+    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ role: 'installer' }), ...(path.includes('export') ? [true] : []));
+  }
+});

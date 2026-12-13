@@ -1,4 +1,5 @@
 import AdminTeamProfilePage from '../pages/admin/AdminTeamProfilePage';
+import AdminInstallersPage from '../pages/admin/AdminInstallersPage';
 import React, { Suspense } from 'react';
 import { Routes, Route, Navigate, useParams } from 'react-router-dom';
 
@@ -38,6 +39,7 @@ const ForgotPasswordPage = lazyWithRetry(() => import('../pages/auth/ForgotPassw
 const ResetPasswordPage = lazyWithRetry(() => import('../pages/auth/ResetPasswordPage'));
 const CctvQuotePage = lazyWithRetry(() => import('../pages/public/CctvQuotePage'));
 const QuotationsPage = lazyWithRetry(() => import('../pages/quotations/QuotationsPage'));
+const AdminQuotationsPage = lazyWithRetry(() => import('../pages/admin/AdminQuotationsPage'));
 const AdminQuotationSettingsPage = lazyWithRetry(() => import('../pages/admin/AdminQuotationSettingsPage'));
 const WishlistPage = lazyWithRetry(() => import('../pages/public/WishlistPage'));
 const BrandsPage = lazyWithRetry(() => import('../pages/public/BrandsPage'));
@@ -151,7 +153,9 @@ const AppRoutes = () => {
         {/* ACCOUNT ROUTES - shared by customer & dealer roles. */}
         <Route path="/account/cart" element={<Navigate to="/cart" replace />} />
         <Route element={<ProtectedRoute loginPath="/login" portal="customer" />}>
-          <Route element={<RoleRoute allowedRoles={[ROLES.CUSTOMER, ROLES.DEALER]} portal="customer" />}>
+          <Route element={<RoleRoute allowedRoles={[ROLES.CUSTOMER, ROLES.DEALER, ROLES.INSTALLER]} portal="customer" />}>
+            <Route path="/account/received-quotations" element={<ProfilePage><AdminQuotationsPage received /></ProfilePage>} />
+            <Route path="/account/received-quotations/:id" element={<ProfilePage><AdminQuotationsPage received /></ProfilePage>} />
             <Route path="/account/quotations" element={<ProfilePage><QuotationsPage /></ProfilePage>} />
             <Route path="/account/quotations/:id" element={<ProfilePage><QuotationsPage /></ProfilePage>} />
             <Route path="/account/checkout-enquiry" element={<CheckoutEnquiryPage />} />
@@ -224,6 +228,8 @@ const AppRoutes = () => {
             <Route path="/admin/super-admins" element={<AdminSuperAdminsPage />} />
             <Route path="/admin/access" element={<AdminAccessPage />} />
             <Route path="/admin/logbook" element={<AdminLogbookPage />} />
+            <Route path="/admin/customer-quotations" element={<AdminQuotationsPage />} />
+            <Route path="/admin/customer-quotations/:id" element={<AdminQuotationsPage />} />
             <Route path="/admin/quotations" element={<QuotationsPage admin />} />
             <Route path="/admin/quotations/settings" element={<AdminQuotationSettingsPage />} />
             <Route path="/admin/quotations/:id" element={<QuotationsPage admin />} />
@@ -245,6 +251,7 @@ const AppRoutes = () => {
             <Route path="/admin/dealer-accounts/:id" element={<AdminDealerDetailPage key="accounts" mode="accounts" />} />
             <Route path="/admin/dealers" element={<AdminDealersPage />} />
             <Route path="/admin/dealers/:id" element={<AdminDealerDetailPage />} />
+            <Route path="/admin/installers" element={<AdminInstallersPage />} /><Route path="/admin/installers/:id" element={<AdminInstallersPage />} />
             <Route path="/admin/customers" element={<AdminCustomersPage />} />
             <Route path="/admin/customers/:id" element={<AdminCustomerDetailPage />} />
             {/* B2C / B2B enquiry split - both routes render the same

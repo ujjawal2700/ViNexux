@@ -50,7 +50,7 @@ export const ProfilePage = ({ children }) => {
   const confirmLogout = useLogoutConfirmation();
   const navigate = useNavigate();
   const location = useLocation();
-  const activeTab = children ? (location.pathname.startsWith('/account/quotations') ? 'quotations' : location.pathname === '/account/kyc' ? 'kyc' : 'become-dealer') : location.pathname === '/account/enquiries' ? 'enquiries' : location.pathname === '/account/invoices' ? 'invoices' : 'profile';
+  const activeTab = children ? (location.pathname.startsWith('/account/received-quotations') ? 'received-quotations' : location.pathname.startsWith('/account/quotations') ? 'quotations' : location.pathname === '/account/kyc' ? 'kyc' : 'become-dealer') : location.pathname === '/account/enquiries' ? 'enquiries' : location.pathname === '/account/invoices' ? 'invoices' : 'profile';
 
   // Modals state
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -154,6 +154,7 @@ export const ProfilePage = ({ children }) => {
               </Link>
 
               <Link to="/account/quotations" aria-current={activeTab === 'quotations' ? 'page' : undefined} className="aria-[current=page]:border-[var(--store-primary)] aria-[current=page]:text-[var(--store-primary)] flex w-full items-center gap-3 rounded-lg border-l-4 border-transparent px-3.5 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50"><FileText className="h-5 w-5 shrink-0" /> My Quotations</Link>
+              <Link to="/account/received-quotations" aria-current={activeTab === 'received-quotations' ? 'page' : undefined} className="aria-[current=page]:border-[var(--store-primary)] aria-[current=page]:text-[var(--store-primary)] flex w-full items-center gap-3 rounded-lg border-l-4 border-transparent px-3.5 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50"><FileText className="h-5 w-5 shrink-0" /> Received Quotations</Link>
               {/* 2. My Enquiries */}
               <Link
                 to="/account/enquiries"
@@ -176,7 +177,7 @@ export const ProfilePage = ({ children }) => {
               </Link>
               <Link to="/account/notifications" className="block rounded-lg px-3.5 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50">Notification preferences</Link>
               {isDealer && <Link to="/account/kyc" className="block rounded-lg px-3.5 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50">Manage / Reapply for KYC</Link>}
-              {!isDealer && <Link to="/account/become-dealer" className="block rounded-lg bg-[var(--store-primary)]/5 px-3.5 py-3 text-sm font-bold text-[var(--store-primary)]">Become a Dealer</Link>}
+              {user?.role === 'customer' && <Link to="/account/become-dealer" className="block rounded-lg bg-[var(--store-primary)]/5 px-3.5 py-3 text-sm font-bold text-[var(--store-primary)]">Become a Dealer</Link>}
               {/* 3. Delete Account (Opens warning confirmation dialog) */}
               <button
                 type="button"

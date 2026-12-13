@@ -1,8 +1,8 @@
 export const canViewStorefrontPrices = (user) =>
-  Boolean(user && ['customer', 'dealer', 'admin'].includes(user.role));
+  Boolean(user && ['customer', 'dealer', 'installer', 'admin'].includes(user.role));
 
-const priceFields = ['standardPrice', 'dealerPrice', 'applicablePrice', 'price', 'mrp', 'originalPrice', 'priceHistory'];
-const priceSpecification = /^(?:dealer\s*price|standard\s*price|selling\s*price|price|mrp|discount)$/i;
+const priceFields = ['standardPrice', 'dealerPrice', 'installerPrice', 'applicablePrice', 'price', 'mrp', 'originalPrice', 'priceHistory'];
+const priceSpecification = /^(?:dealer\s*price|installer\s*price|standard\s*price|selling\s*price|price|mrp|discount)$/i;
 
 // Copy rather than mutate shared catalog rows or browser-stored products.
 export const withoutStorefrontPrices = (product) => {

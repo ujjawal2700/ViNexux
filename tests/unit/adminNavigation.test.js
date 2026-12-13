@@ -24,3 +24,14 @@ test('super admin management is separate from employee permissions', () => {
   expect(paths({ role: 'admin', isEmployee: false })).toContain('/admin/super-admins');
   expect(paths(posEmployee)).not.toContain('/admin/super-admins');
 });
+
+
+test('one quotation entry is visible with either quotation permission', () => {
+  for (const section of ['quotations', 'customer-quotations']) {
+    const employee = { role: 'admin', isEmployee: true, accessRoleActive: true, permissions: { [section]: { read: true } } };
+    const items = visibleAdminNavigation(employee).flatMap(group => group.items).filter(item => item.label === 'Quotations');
+    expect(items).toHaveLength(1);
+    expect(items[0].path).toBe(`/admin/${section}`);
+  }
+  expect(visibleAdminNavigation({ role: 'admin' }).flatMap(group => group.items).filter(item => /Quotations/.test(item.label))).toHaveLength(1);
+});

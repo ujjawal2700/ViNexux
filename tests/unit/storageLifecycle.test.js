@@ -159,3 +159,12 @@ test('shared legacy image URLs are protected even when their rows have no public
   try { expect(await isAssetReferenced({ publicId: 'vinexus/products/shared' })).toBe(true); }
   finally { config.cloudinaryCloudName = previous; }
 });
+
+test('installer Aadhaar documents remain referenced during storage cleanup', async () => {
+  const mongoose = (await import('../../backend/node_modules/mongoose/index.js')).default;
+  const { User } = await import('../../backend/src/models/User.js');
+  const { isAssetReferenced } = await import('../../backend/src/services/storage/assetCleanup.js');
+  for (const model of Object.values(mongoose.models)) jest.spyOn(model, 'exists').mockResolvedValue(null);
+  User.exists.mockImplementation(async query => query.$or.some(condition => condition['installerDocuments.publicId'] === 'installer/front') ? { _id: 'installer' } : null);
+  expect(await isAssetReferenced({ publicId: 'installer/front' })).toBe(true);
+});

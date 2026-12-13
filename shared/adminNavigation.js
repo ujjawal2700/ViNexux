@@ -20,7 +20,7 @@ export const ADMIN_NAV_GROUPS = [
   { label: 'Sales & Enquiries', items: [
     { label: 'Account Ledger', path: '/admin/ledger', icon: 'BookOpen', keywords: 'outstanding dues credit balance payments opening balance statement' },
     { label: 'Offline POS Billing', path: '/admin/pos', icon: 'Receipt', keywords: 'invoice sale payment' },
-    { label: 'CCTV Quotations', path: '/admin/quotations', icon: 'FileText', keywords: 'quick quote cctv estimate pdf' },
+    { label: 'Quotations', path: '/admin/customer-quotations', alternatePaths: ['/admin/quotations'], icon: 'FileText', keywords: 'customer admin user installer dealer quick quote cctv estimate pdf' },
     { label: 'B2C Enquiries', path: '/admin/enquiries/customers', icon: 'Inbox', keywords: 'customer support' },
     { label: 'Order on WhatsApp', path: '/admin/whatsapp-orders', icon: 'MessageCircle', keywords: 'whatsapp orders leads follow up' },
     { label: 'B2B Enquiries', path: '/admin/enquiries/dealers', icon: 'Building2', keywords: 'dealer support' },
@@ -28,6 +28,7 @@ export const ADMIN_NAV_GROUPS = [
   { label: 'People & Access', items: [
     { label: 'Dealer Verification', path: '/admin/dealers', icon: 'Users', keywords: 'kyc approval' },
     { label: 'Dealer Accounts', path: '/admin/dealer-accounts', icon: 'Building2', keywords: 'dealer account wholesale status' },
+    { label: 'Installer Accounts', path: '/admin/installers', icon: 'UserCheck', keywords: 'installer aadhaar' },
     { label: 'Customer Accounts', path: '/admin/customers', icon: 'UserCheck' },
     { label: 'Super Admins', path: '/admin/super-admins', icon: 'ShieldAlert', keywords: 'owner full access administrator' },
     { label: 'Team & Access', path: '/admin/access', icon: 'Users', keywords: 'employee role permission' },
@@ -51,7 +52,8 @@ export const visibleAdminNavigation = (user, search = '') => {
   const terms = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const matches = text => terms.every(term => text.toLowerCase().includes(term));
   return ADMIN_NAV_GROUPS.flatMap(group => {
-    const items = group.items.filter(item => canVisitAdmin(user, item.path)).flatMap(item => {
+    const items = group.items.filter(item => [item.path, ...(item.alternatePaths || [])].some(path => canVisitAdmin(user, path))).flatMap(original => {
+      const item = { ...original, path: [original.path, ...(original.alternatePaths || [])].find(path => canVisitAdmin(user, path)) };
       const children = (item.children || []).filter(child => canVisitAdmin(user, child.path));
       if (matches(`${group.label} ${item.label} ${item.keywords || ''}`)) return [{ ...item, children }];
       const matchingChildren = children.filter(child => matches(`${group.label} ${child.label}`));

@@ -10,9 +10,9 @@ const escapeRegex = (string) => {
 };
 
 /**
- * Admin: List customers (role strictly = 'customer') with pagination, filtering & search
+ * Shared admin directory query. Callers supply the account role; request data cannot override it.
  */
-export const listCustomers = async (query = {}, includePrivatePricing = false) => {
+export const listAccountUsers = async (query = {}, includePrivatePricing = false, role = 'customer') => {
   const {
     page = 1,
     limit = 20,
@@ -24,7 +24,7 @@ export const listCustomers = async (query = {}, includePrivatePricing = false) =
     sortOrder = 'desc',
   } = query;
 
-  const filter = { role: 'customer' };
+  const filter = { role };
   if (showDealerPrices === true) filter.showDealerPrices = true;
   // Older customer records without the flag also use regular customer prices.
   if (showDealerPrices === false) filter.showDealerPrices = { $ne: true };
@@ -65,7 +65,7 @@ export const listCustomers = async (query = {}, includePrivatePricing = false) =
     .lean();
 
   return {
-    customers,
+    users: customers,
     pagination: {
       total: totalItems,
       totalItems,
@@ -75,6 +75,11 @@ export const listCustomers = async (query = {}, includePrivatePricing = false) =
       limit,
     },
   };
+};
+
+export const listCustomers = async (query = {}, includePrivatePricing = false) => {
+  const { users, pagination } = await listAccountUsers(query, includePrivatePricing, 'customer');
+  return { customers: users, pagination };
 };
 
 /**

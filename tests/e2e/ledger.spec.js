@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test';
 import { mockApi, seedBrowserSession } from './mockApi.js';
 const id = '507f1f77bcf86cd799439011';
 const baseAccount = { _id: id, fullName: 'Ledger Customer', name: 'Ledger Customer', email: 'ledger@example.test', phone: '9876543210', role: 'customer', accountStatus: 'active' };
-async function setup(page, { balance = 200, stale = false, readOnly = false, historyCount = 0, bills = [], dealer = false } = {}) {
-  const account = dealer ? { ...baseAccount, role: 'dealer', fullName: 'Dealer Contact', name: 'Zenith Billing Firm' } : baseAccount;
+async function setup(page, { balance = 200, stale = false, readOnly = false, historyCount = 0, bills = [], dealer = false, installer = false } = {}) {
+  const account = dealer ? { ...baseAccount, role: 'dealer', fullName: 'Dealer Contact', name: 'Zenith Billing Firm' } : installer ? { ...baseAccount, role: 'installer', fullName: 'Ledger Installer', name: 'Ledger Installer' } : baseAccount;
   await mockApi(page); await seedBrowserSession(page, 'admin');
   if (readOnly) await page.route('**/api/admin/access/self', route => route.fulfill({ json: { success: true, data: { access: { role: 'admin', isEmployee: true, accessRoleActive: true, permissions: { ledger: { read: true, write: false } } } } } }));
   const state = { balance, posts: [], bills, billQueries: [], listQueries: [], statementQueries: [], exports: [], events: Array.from({ length: historyCount }, (_, index) => ({ _id: `old-${index}`, entryId: `old-${index}`, type: 'debit', effect: 0, debit: 0, credit: 0, balance, reason: `Historical movement ${index + 1}`, description: 'Historical movement', createdAt: new Date(Date.UTC(2026, 9, 1, 0, index)).toISOString() })), stale };
@@ -197,4 +197,29 @@ test('bill picker paginates all account bills, keeps a selection across filters,
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await dialog.getByRole('button', { name: 'Remove bill selection', exact: true }).click();
   await expect(dialog.getByRole('radio', { name: /No bill \(account receipt\)/ })).toBeChecked();
+});
+
+
+test('installer profile balances open a ledger that supports dues and payments', async ({ page }) => {
+  const state = await setup(page, { installer: true });
+  await page.route(`**/api/admin/installers/${id}`, route => route.fulfill({ json: { success: true, data: { user: { ...baseAccount, fullName: 'Ledger Installer', role: 'installer', installerDocuments: [] } } } }));
+  await page.route(`**/api/admin/pos/account-balances/${id}`, route => route.fulfill({ json: { success: true, data: { balanceDue: 200, paidAmount: 50, refundDue: 0, documentCount: 1, documents: [] } } }));
+  await page.goto(`/admin/installers/${id}`);
+  await expect(page.getByText('Customer or dealer not found.', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('₹200.00', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Open account ledger', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Ledger Installer', exact: true })).toBeVisible();
+  await expect(page.getByText(/B2C · Installer/).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Add due / opening balance', exact: true }).click();
+  await page.getByLabel('Amount (INR)', { exact: true }).fill('50');
+  await save(page, 'Installer opening balance');
+  expect(state.balance).toBe(250);
+  await page.getByRole('button', { name: 'Receive payment', exact: true }).click();
+  await page.getByLabel('Amount (INR)', { exact: true }).fill('100');
+  await save(page, 'Installer payment received');
+  expect(state.balance).toBe(150);
+  await page.goto('/admin/ledger');
+  await page.getByLabel('Account type', { exact: true }).selectOption('installer');
+  await expect.poll(() => state.listQueries.at(-1)).toMatchObject({ role: 'installer' });
+  await expect(page.getByText('B2C · Installer · active', { exact: true })).toBeVisible();
 });

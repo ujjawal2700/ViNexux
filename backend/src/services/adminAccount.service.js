@@ -47,17 +47,19 @@ const dealerBusinessBody = z.object(Object.fromEntries(Object.entries(createDeal
 const dealerEnrollmentBody = dealerBusinessBody.extend(contact).strict();
 export const accountBody = role => z.object({ ...contact, ...(role === 'dealer' ? business : {
   email: z.preprocess(value => typeof value === 'string' && !value.trim() ? undefined : value, contact.email.optional()),
-  customerDiscountPercent: customerDiscount, showDealerPrices: z.boolean().optional(),
+  ...(role === 'customer' ? { customerDiscountPercent: customerDiscount, showDealerPrices: z.boolean().optional() } : {}),
 }) }).strict();
 const idParams = z.object({ id: z.string().regex(/^[a-f\d]{24}$/i, 'Invalid account ID') });
 export const superAdminAccountsOnly = (req, res, next) => isSuperAdmin(req.user) ? next() : next(new AppError('Only super admins can create, edit, convert or delete accounts.', 403, 'FORBIDDEN'));
 
 // Accept profile IDs used by the dealer directory as well as user IDs.
 async function resolveUser(id, role, session) {
-  let user = await User.findOne({ _id: id, role }).session(session);
+  const query = User.findOne({ _id: id, role });
+  query.select('+installerDocuments');
+  let user = await query.session(session);
   if (!user && role === 'dealer') {
     const profile = await DealerProfile.findById(id).session(session);
-    if (profile) user = await User.findOne({ _id: profile.userId, role }).session(session);
+    if (profile) user = await User.findOne({ _id: profile.userId, role }).select('+installerDocuments').session(session);
   }
   if (!user) throw new AppError('Account not found.', 404, 'NOT_FOUND');
   return user;
@@ -86,6 +88,10 @@ export async function saveAccount({ id, role, data, actorId, converting = false,
       if (changedEmail) { user.isEmailVerified = false; user.googleId = undefined; }
       if (changedPhone) user.isPhoneVerified = false;
       if (converting) { user.role = 'dealer'; user.customerDiscountPercent = undefined; user.showDealerPrices = false; }
+      if (role === 'installer' && documents?.length) {
+        replacedDocumentIds = (user.installerDocuments || []).filter(doc => documents.some(next => next.type === doc.type && next.publicId !== doc.publicId)).map(doc => doc.publicId).filter(Boolean);
+        user.installerDocuments = [...(user.installerDocuments || []).filter(doc => !documents.some(next => next.type === doc.type)), ...documents];
+      }
       if (role === 'customer' && data.showDealerPrices !== undefined) user.showDealerPrices = data.showDealerPrices;
       if (role === 'customer' && data.customerDiscountPercent !== undefined) user.customerDiscountPercent = data.customerDiscountPercent;
       if (converting || changedEmail || changedPhone || data.accountStatus !== 'active') { user.currentSessionId = undefined; user.fcmTokens = []; }
@@ -120,7 +126,7 @@ export async function saveAccount({ id, role, data, actorId, converting = false,
       }
       result = { _id: user._id, fullName: user.fullName, email: user.email, phone: user.phone, role, accountStatus: user.accountStatus, ...(role === 'dealer' ? { dealerProfileId: user.dealerProfileId } : {}) };
     });
-    await Promise.all(replacedDocumentIds.map(publicId => storageService.deleteFile(publicId)));
+    await Promise.allSettled(replacedDocumentIds.map(publicId => storageService.deleteFile(publicId)));
     return result;
   } catch (error) {
     if (error.code === 11000) throw new AppError('An account with this email or phone already exists.', 409, 'CONFLICT');
@@ -137,9 +143,10 @@ export async function deleteAccount({ id, role }) {
       const openBills = await PosSale.exists({ $and: [invoiceOwnerFilter(user), { $or: [{ documentType: { $ne: 'delivery-note' } }, { invoiceId: null }] }, { $or: [{ balanceDue: { $gt: 0 } }, { refundDue: { $gt: 0 } }] }] }).session(session);
       if (ledgerHistory || openBills) throw new AppError('This account has ledger history or open bill balances. Block the account instead of deleting its financial record.', 409, 'ACCOUNT_HAS_LEDGER');
 
+      documentIds = (user.installerDocuments || []).map(doc => doc.publicId).filter(Boolean);
       const profile = await DealerProfile.findOne({ userId: user._id }).session(session);
       if (profile) {
-        documentIds = (profile.kycDocuments || []).map(doc => doc.publicId).filter(Boolean);
+        documentIds.push(...(profile.kycDocuments || []).map(doc => doc.publicId).filter(Boolean));
         await DealerPricing.deleteMany({ dealerId: profile._id }, { session });
         await DealerProfile.deleteOne({ _id: profile._id }, { session });
       }
@@ -184,7 +191,7 @@ const enrollDealer = converting => asyncHandler(async (req, res) => {
 });
 // Keep JSON account edits compatible while allowing optional dealer documents
 // in the same atomic account/profile update.
-const dealerEditUpload = (req, res, next) => {
+const accountEditUpload = role => (req, res, next) => {
   if (!req.is('multipart/form-data')) return next();
   enrollmentUpload(req, res, error => {
     if (error) return next(error);
@@ -192,7 +199,8 @@ const dealerEditUpload = (req, res, next) => {
       if (Object.keys(req.body || {}).some(key => key !== 'details')) throw new AppError('Submit dealer details and document files.', 400, 'VALIDATION_ERROR');
       let details;
       try { details = JSON.parse(req.body.details || '{}'); } catch { throw new AppError('Invalid dealer details.', 400, 'VALIDATION_ERROR'); }
-      req.body = accountBody('dealer').parse(details);
+      if (role === 'installer' && Object.keys(req.files || {}).some(type => !['aadhaar-front', 'aadhaar-back'].includes(type))) throw new AppError('Installers accept Aadhaar front and back only.', 400, 'VALIDATION_ERROR');
+      req.body = accountBody(role).parse(details);
       next();
     } catch (failure) { next(failure); }
   });
@@ -215,7 +223,24 @@ const editAccount = role => asyncHandler(async (req, res) => {
   ApiResponse.success(res, 'Account updated.', { user });
 });
 export function mountAccountCrud(router, role) {
-  if (role === 'dealer') {
+  router.put('/:id/role', (req, res, next) => req.user?.role === 'admin' ? next() : next(new AppError('Admin access required.', 403, 'FORBIDDEN')), validate({ params: idParams, body: z.object({ role: z.enum(['customer', 'dealer', 'installer']) }).strict() }), asyncHandler(async (req, res) => {
+    const user = await convertAccountRole(req.params.id, role, req.body.role, req.user._id);
+    ApiResponse.success(res, 'Account role updated.', { user });
+  }));
+  if (role === 'installer') {
+    router.post('/', superAdminAccountsOnly, accountEditUpload(role), validate({ body: accountBody(role) }), asyncHandler(async (req, res) => {
+      const documents = [];
+      try {
+        for (const type of ['aadhaar-front', 'aadhaar-back']) {
+          const file = req.files?.[type]?.[0]; if (!file) continue;
+          const uploaded = await storageService.uploadFile({ ...file, category: 'kyc', folder: 'vinexus/kyc/admin' });
+          documents.push({ type, url: uploaded.url, publicId: uploaded.publicId, uploadedAt: new Date() });
+        }
+        const user = await saveAccount({ role, data: req.body, actorId: req.user._id, documents });
+        ApiResponse.success(res, 'Installer created.', { user }, 201);
+      } catch (error) { await Promise.allSettled(documents.map(doc => storageService.deleteFile(doc.publicId))); throw error; }
+    }));
+  } else if (role === 'dealer') {
     router.post('/', superAdminAccountsOnly, enrollmentUpload, parseEnrollment(false), enrollDealer(false));
   } else {
     router.post('/', superAdminAccountsOnly, validate({ body: accountBody(role) }), asyncHandler(async (req, res) => {
@@ -224,9 +249,49 @@ export function mountAccountCrud(router, role) {
     }));
     router.post('/:id/convert-to-dealer', superAdminAccountsOnly, validate({ params: idParams }), enrollmentUpload, parseEnrollment(true), enrollDealer(true));
   }
-  router.put('/:id', superAdminAccountsOnly, validate({ params: idParams }), ...(role === 'dealer' ? [dealerEditUpload] : []), validate({ body: accountBody(role) }), editAccount(role));
+  router.put('/:id', superAdminAccountsOnly, validate({ params: idParams }), ...(['dealer', 'installer'].includes(role) ? [accountEditUpload(role)] : []), validate({ body: accountBody(role) }), editAccount(role));
   router.delete('/:id', superAdminAccountsOnly, validate({ params: idParams }), asyncHandler(async (req, res) => {
     await deleteAccount({ id: req.params.id, role });
     ApiResponse.success(res, 'Account deleted. Historical enquiries and invoices retained.');
   }));
+}
+
+// Direct administrative role changes deliberately bypass enrollment/KYC requirements.
+export async function convertAccountRole(id, sourceRole, targetRole, actorId) {
+  const session = await mongoose.startSession();
+  let result;
+  try {
+    await session.withTransaction(async () => {
+      const user = await resolveUser(id, sourceRole, session);
+      if (targetRole === 'dealer') {
+        let profile = await DealerProfile.findOne({ userId: user._id }).session(session);
+        if (!profile) profile = new DealerProfile({ userId: user._id, companyName: user.fullName });
+        Object.assign(profile, { status: 'approved', applicationSource: 'admin', applicationState: 'submitted', kycVerifiedBy: actorId, kycVerifiedAt: new Date(), kycReviewedBy: actorId, kycReviewedAt: new Date(), kycReviewAction: 'approved', rejectionReason: '' });
+        await profile.save({ session, validateBeforeSave: false });
+        user.dealerProfileId = profile._id;
+      } else {
+        user.dealerProfileId = undefined;
+        if (sourceRole === 'dealer') {
+          const profile = await DealerProfile.findOne({ userId: user._id }).session(session);
+          if (profile) {
+            Object.assign(profile, { status: 'rejected', kycReviewAction: 'revoked', kycReviewedBy: actorId,
+              kycReviewedAt: new Date(), rejectionReason: `Account converted to ${targetRole} by admin.` });
+            await profile.save({ session, validateBeforeSave: false });
+          }
+        }
+      }
+      user.role = targetRole;
+      user.roleChangedByAdmin = true;
+      user.showDealerPrices = false;
+      user.customerDiscountPercent = undefined;
+      user.currentSessionId = undefined;
+      user.fcmTokens = [];
+      await user.save({ session, validateBeforeSave: false });
+      await Session.updateMany({ userId: user._id, isActive: true }, { $set: { isActive: false, revokedAt: new Date() } }, { session });
+      await PushDevice.deleteMany({ userId: user._id }, { session });
+      await OtpVerification.deleteMany({ identifier: { $in: [user.email, user.phone].filter(Boolean) } }, { session });
+      result = { _id: user._id, role: user.role, dealerProfileId: user.dealerProfileId };
+    });
+    return result;
+  } finally { await session.endSession(); }
 }

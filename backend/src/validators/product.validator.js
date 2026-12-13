@@ -28,6 +28,7 @@ export const productVariantsSchema = z.array(z.object({
     if (new Set(rows.map(row => row.key.trim().toLowerCase())).size !== rows.length) ctx.addIssue({ code: 'custom', message: 'Use each specification name once per variant.' });
   }).optional(),
   standardPrice: z.number().finite().min(0).max(100000000).refine(value => Math.abs(value * 100 - Math.round(value * 100)) < 0.00001, 'Use at most two decimal places.'),
+  installerPrice: z.number().finite().min(0).max(100000000).optional().default(0),
   dealerPrice: z.number().finite().min(0).max(100000000).refine(value => Math.abs(value * 100 - Math.round(value * 100)) < 0.00001, 'Use at most two decimal places.').default(0),
   stockQuantity: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
   isActive: z.boolean().optional().default(true),
@@ -102,6 +103,7 @@ export const createProductSchema = {
       .min(0, { message: 'Standard price cannot be negative' })
       .default(0)
       .optional(),
+    installerPrice: z.number().finite().min(0).max(100000000).optional(),
     dealerPrice: z
       .number({ invalid_type_error: 'Dealer price must be a number' })
       .min(0, { message: 'Dealer price cannot be negative' })
@@ -165,6 +167,7 @@ export const updateProductSchema = {
       .number({ invalid_type_error: 'Standard price must be a number' })
       .min(0, { message: 'Standard price cannot be negative' })
       .optional(),
+    installerPrice: z.number().finite().min(0).max(100000000).optional(),
     dealerPrice: z
       .number({ invalid_type_error: 'Dealer price must be a number' })
       .min(0, { message: 'Dealer price cannot be negative' })

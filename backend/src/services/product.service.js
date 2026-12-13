@@ -209,6 +209,7 @@ export const productService = {
     additionalDetails = [],
     standardPrice = 0,
     dealerPrice = 0,
+    installerPrice = 0,
     isNewArrival = false,
     isTrending = false,
     isLowStock = false,
@@ -300,6 +301,7 @@ export const productService = {
       additionalDetails,
       standardPrice,
       dealerPrice,
+      installerPrice,
       isNewArrival,
       isTrending,
       isLowStock,
@@ -530,16 +532,16 @@ isActive,
       // Keep its explicitly entered prices and stock instead of empty totals.
       if (updateData.variants.length) {
         const summary = variantSummary(updateData.variants);
-        Object.assign(updateData, { stockQuantity: summary.stockQuantity, standardPrice: summary.standardPrice, dealerPrice: summary.dealerPrice });
+        Object.assign(updateData, { stockQuantity: summary.stockQuantity, standardPrice: summary.standardPrice, dealerPrice: summary.dealerPrice, installerPrice: summary.installerPrice });
       }
     }
-    if (hasVariants(product) && updateData.variants === undefined && ['stockQuantity', 'standardPrice', 'dealerPrice'].some(key => updateData[key] !== undefined && updateData[key] !== product[key])) {
+    if (hasVariants(product) && updateData.variants === undefined && ['stockQuantity', 'standardPrice', 'dealerPrice', 'installerPrice'].some(key => updateData[key] !== undefined && updateData[key] !== product[key])) {
       throw new AppError('Edit prices and stock on the individual variants for this product.', 400, ERROR_CODES.VALIDATION_ERROR);
     }
     const priceChanges = [];
     const originalPrices = {};
     const changedAt = new Date();
-    for (const [field, priceType] of [['standardPrice', 'standard'], ['dealerPrice', 'dealer']]) {
+    for (const [field, priceType] of [['standardPrice', 'standard'], ['dealerPrice', 'dealer'], ['installerPrice', 'installer']]) {
       const previousPrice = product[field] ?? 0;
       if (updateData[field] === undefined || previousPrice === updateData[field]) continue;
       originalPrices[field] = previousPrice;
@@ -550,8 +552,8 @@ isActive,
     if (updateData.variants) for (const option of updateData.variants) {
       const previous = (product.variants || []).find(row => String(row._id) === String(option._id));
       if (!previous) continue;
-      for (const [field, priceType] of [['standardPrice', 'standard'], ['dealerPrice', 'dealer']]) {
-        if (Number(previous[field] || 0) !== option[field]) priceChanges.push({ priceType, variantId: option._id, variantName: option.name,
+      for (const [field, priceType] of [['standardPrice', 'standard'], ['dealerPrice', 'dealer'], ['installerPrice', 'installer']]) {
+        if (Number(previous[field] || 0) !== Number(option[field] || 0)) priceChanges.push({ priceType, variantId: option._id, variantName: option.name,
           previousPrice: Number(previous[field] || 0), newPrice: option[field], changedAt,
           changedBy: actor?._id || null, changedByName: actor?.fullName || actor?.name || 'System' });
       }
@@ -664,6 +666,7 @@ isActive,
     if (updateData.specifications !== undefined) product.specifications = updateData.specifications;
     if (updateData.additionalDetails !== undefined) product.additionalDetails = updateData.additionalDetails;
     if (updateData.standardPrice !== undefined) product.standardPrice = updateData.standardPrice;
+    if (updateData.installerPrice !== undefined) product.installerPrice = updateData.installerPrice;
     if (updateData.dealerPrice !== undefined) product.dealerPrice = updateData.dealerPrice;
     if (updateData.isNewArrival !== undefined) product.isNewArrival = updateData.isNewArrival;
     if (updateData.isTrending !== undefined) product.isTrending = updateData.isTrending;

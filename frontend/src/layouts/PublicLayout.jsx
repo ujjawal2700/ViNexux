@@ -879,7 +879,7 @@ const PublicLayout = () => {
   };
 
   const getProfileLink = () => {
-    if (user?.role === ROLES.DEALER || user?.role === ROLES.CUSTOMER) return '/account/profile';
+    if (user?.role === ROLES.DEALER || user?.role === ROLES.CUSTOMER || user?.role === ROLES.INSTALLER) return '/account/profile';
     return null;
   };
 

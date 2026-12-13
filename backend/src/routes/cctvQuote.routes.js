@@ -19,7 +19,10 @@ const listQuery = { query: z.object({ page: z.coerce.number().int().min(1).max(1
 const list = admin => asyncHandler(async (req, res) => {
   const filter = { ...(admin ? {} : { userId: req.user._id }), ...(req.query.status ? { status: req.query.status } : {}) };
   if (req.query.search) { const regex = new RegExp(req.query.search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'); filter.$or = [{ quoteNumber: regex }, { 'customer.name': regex }]; }
-  const [quotes, total] = await Promise.all([CctvQuote.find(filter).sort({ createdAt: -1 }).skip((req.query.page - 1) * 20).limit(20).select('quoteNumber customer.name customer.email selection.systemType pricing.total pricing.count pricing.priced status createdAt expiresAt emailStatus').lean(), CctvQuote.countDocuments(filter)]);
+  let query = CctvQuote.find(filter).sort({ createdAt: -1 }).skip((req.query.page - 1) * 20).limit(20).select('quoteNumber userId creatorRole customer.name customer.email selection.systemType pricing.total pricing.count pricing.priced status createdAt expiresAt emailStatus');
+  if (admin) query = query.populate('userId', 'role');
+  const [rows, total] = await Promise.all([query.lean(), CctvQuote.countDocuments(filter)]);
+  const quotes = rows.map(row => { const value = row.toObject ? row.toObject() : row; return admin ? { ...value, creatorRole: value.creatorRole || value.userId?.role || null, userId: value.userId?._id || value.userId } : value; });
   reply(res, { quotes, pagination: { total, page: req.query.page, totalPages: Math.max(1, Math.ceil(total / 20)) } });
 });
 const pdf = admin => asyncHandler(async (req, res) => {
@@ -31,7 +34,7 @@ const noStore = (req, res, next) => { res.set('Cache-Control', 'private, no-stor
 export const cctvQuoteRoutes = Router();
 cctvQuoteRoutes.use(noStore);
 cctvQuoteRoutes.get('/catalog', optionalAuthenticate, asyncHandler(async (req, res) => { res.set('Cache-Control', 'private, no-store'); reply(res, await service.quoteCatalogResponse(req.user)); }));
-cctvQuoteRoutes.use(authenticate, authorize('customer', 'dealer', 'admin'));
+cctvQuoteRoutes.use(authenticate, authorize('customer', 'dealer', 'installer', 'admin'));
 cctvQuoteRoutes.post('/email-code', emailLimit, validate(quoteEmailSendSchema), asyncHandler(async (req, res) => reply(res, await service.sendQuoteEmailCode(req.user, req.body.email))));
 cctvQuoteRoutes.post('/verify-email', emailLimit, validate(quoteEmailVerifySchema), asyncHandler(async (req, res) => reply(res, await service.verifyQuoteEmailCode(req.user, req.body.email, req.body.code))));
 cctvQuoteRoutes.post('/', submissionLimit, validate(createCctvQuoteSchema), asyncHandler(async (req, res) => reply(res, { quote: await service.createCctvQuote(req.user, req.body) })));

@@ -20,7 +20,7 @@ const sessionSchema = new mongoose.Schema(
     },
     userType: {
       type: String,
-      enum: ['customer', 'dealer', 'admin'],
+      enum: ['customer', 'dealer', 'installer', 'admin'],
       default: 'customer',
       required: [true, 'User type is required'],
     },

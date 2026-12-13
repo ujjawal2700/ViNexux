@@ -12,7 +12,7 @@ import { saveBlob } from '../../services/posService';
 import { getAdminAccessState } from '../../utils/adminAccessState';
 import useAuth from '../../hooks/useAuth';
 import { canAdmin } from '../../../../shared/adminAccess.js';
-import { ledgerMoney, ledgerTypeLabels } from '../../../../shared/ledger.js';
+import { ledgerAccountLabel, ledgerMoney, ledgerTypeLabels } from '../../../../shared/ledger.js';
 
 const fieldClass = 'mt-1 block w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground';
 const buttonClass = 'inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm font-semibold disabled:opacity-50';
@@ -121,7 +121,7 @@ function LedgerWorkspace({ id, initialSearch }) {
         <div className="flex flex-wrap items-end justify-between gap-4"><h2 className="flex items-center gap-2 font-bold"><BookOpen size={18} />All customer & dealer accounts</h2>{toolbar}</div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           <Field label="Search accounts"><input className={fieldClass} placeholder="Name, firm, email or phone" value={filters.search} onChange={e => updateFilter('search', e.target.value)} /></Field>
-          <Field label="Account type"><select className={fieldClass} value={filters.role} onChange={e => updateFilter('role', e.target.value)}><option value="all">B2B and B2C</option><option value="dealer">B2B · Dealer</option><option value="customer">B2C · Customer</option></select></Field>
+          <Field label="Account type"><select className={fieldClass} value={filters.role} onChange={e => updateFilter('role', e.target.value)}><option value="all">All accounts</option><option value="dealer">B2B · Dealer</option><option value="customer">B2C · Customer</option><option value="installer">B2C · Installer</option></select></Field>
           <Field label="Balance filter"><select className={fieldClass} value={filters.balance} onChange={e => updateFilter('balance', e.target.value)}>{[['all', 'All accounts'], ['outstanding', 'Outstanding dues'], ['overdue', 'Overdue'], ['credit', 'Credit balances'], ['clear', 'Cleared accounts']].map(([v, label]) => <option key={v} value={v}>{label}</option>)}</select></Field>
           <Field label="Sort by"><select className={fieldClass} value={filters.sortBy} onChange={e => updateFilter('sortBy', e.target.value)}><option value="balance">Net outstanding</option><option value="overdue">Overdue</option><option value="name">Name</option></select></Field>
           <Field label="Sort direction"><select className={fieldClass} value={filters.sortOrder} onChange={e => updateFilter('sortOrder', e.target.value)}><option value="desc">Descending</option><option value="asc">Ascending</option></select></Field>
@@ -129,7 +129,7 @@ function LedgerWorkspace({ id, initialSearch }) {
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"><p>Totals follow these filters. Bills and unconverted delivery notes are counted once. Exports include every matched account, up to 10,000.</p><button className={buttonClass} onClick={() => setFilters(listInitial)}>Clear filters</button></div>
       </section>
       <Table isLoading={loading} data={data?.accounts || []} emptyMessage="No accounts match these filters." columns={[
-        { key: 'name', header: 'Account', render: (_, row) => <div className="min-w-40"><Link className="font-bold text-primary underline" to={`/admin/ledger/${row._id}`}>{row.name}</Link><p className="mt-1 text-xs text-muted-foreground">{row.role === 'dealer' ? 'B2B · Dealer' : 'B2C · Customer'} · {row.accountStatus}</p></div> },
+        { key: 'name', header: 'Account', render: (_, row) => <div className="min-w-40"><Link className="font-bold text-primary underline" to={`/admin/ledger/${row._id}`}>{row.name}</Link><p className="mt-1 text-xs text-muted-foreground">{ledgerAccountLabel(row.role)} · {row.accountStatus}</p></div> },
         { key: 'phone', header: 'Contact', render: (_, row) => <div className="min-w-36"><p>{row.phone || '—'}</p><p className="mt-1 text-xs text-muted-foreground">{row.email}</p></div> },
         { key: 'documentDue', header: 'Bill dues', render: value => ledgerMoney(value) },
         { key: 'balance', header: 'Net outstanding', render: value => <Balance value={value} /> },
@@ -140,7 +140,7 @@ function LedgerWorkspace({ id, initialSearch }) {
       {!loading && data && <Pagination currentPage={filters.page} totalPages={data.pages} totalItems={data.total} pageSize={filters.limit} onPageChange={page => setFilters(previous => ({ ...previous, page }))} />}
     </> : !isAccountLoaded ? <p className="py-6 text-sm text-muted-foreground">{loading ? 'Loading account ledger…' : 'Account ledger unavailable.'}</p> : <>
       <section className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4"><div><h2 className="text-lg font-bold">{account.name || account.fullName}</h2><p className="mt-1 text-sm text-muted-foreground">{account.role === 'dealer' ? 'B2B · Dealer' : 'B2C · Customer'} · {account.phone || 'No phone'} · {account.email || 'No email'}</p></div>{toolbar}</div>
+        <div className="flex flex-wrap items-start justify-between gap-4"><div><h2 className="text-lg font-bold">{account.name || account.fullName}</h2><p className="mt-1 text-sm text-muted-foreground">{ledgerAccountLabel(account.role)} · {account.phone || 'No phone'} · {account.email || 'No email'}</p></div>{toolbar}</div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Card label="Current net outstanding"><Balance value={data.balance} /></Card><Card label="Bill dues before account credits">{ledgerMoney(data.documentDue)}</Card><Card label="Account adjustments / unallocated funds">{ledgerMoney(data.accountMovement)}</Card><Card label="Overdue after account credits">{ledgerMoney(data.overdue)}</Card></div>
         {data.refundDue > 0 && <p className="text-sm text-muted-foreground">Bills include {ledgerMoney(data.refundDue)} owed back to this account. This is already deducted from the net outstanding.</p>}
         {canWrite && <div className="flex flex-wrap gap-2">{[['payment', Wallet, 'Receive payment'], ['debit', Plus, 'Add due / opening balance'], ['credit', Plus, 'Add credit'], ['set-balance', Pencil, 'Edit outstanding'], ['clear', CheckCircle2, 'Clear outstanding'], ['refund', Wallet, 'Refund credit']].map(([type, Icon, label]) => <button key={type} className={buttonClass} disabled={loading || busy || type === 'clear' && data.balance === 0 || type === 'refund' && data.balance >= 0} onClick={() => openAction(type)}><Icon size={15} />{label}</button>)}</div>}

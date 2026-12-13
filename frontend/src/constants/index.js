@@ -2,6 +2,7 @@ export const ROLES = {
   GUEST: 'guest',
   CUSTOMER: 'customer',
   DEALER: 'dealer',
+  INSTALLER: 'installer',
   ADMIN: 'admin',
 };
 

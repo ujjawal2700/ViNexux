@@ -1,9 +1,10 @@
+import AccountQuotationsActions from '../../components/admin/AccountQuotationsActions';
+import AccountRoleAction from '../../components/admin/AccountRoleAction';
 import AccountManagementActions from '../../components/admin/AccountManagementActions';
 import apiClient from '../../api/axios';
 import AccountBalancePanel from '../../components/admin/AccountBalancePanel';
 import useAuth from '../../hooks/useAuth';
 import { isSuperAdmin } from '../../../../shared/adminAccess.js';
-import DealerEnrollmentAction from '../../components/admin/DealerEnrollmentAction';
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import adminService from '../../services/adminService';
@@ -32,10 +33,13 @@ import {
  * Details & Enquiry History" popup modal that used to live in
  * AdminCustomersPage.jsx.
  */
-const AdminCustomerDetailPage = () => {
+const AdminCustomerDetailPage = ({ role = 'customer' }) => {
+  const installer = role === 'installer';
+  const label = installer ? 'Installer' : 'Customer';
+  const basePath = installer ? '/admin/installers' : '/admin/customers';
+  const navigate = useNavigate();
   const { id } = useParams();
   const { adminUser } = useAuth();
-  const navigate = useNavigate();
   const [customer, setCustomer] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -55,11 +59,11 @@ const AdminCustomerDetailPage = () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await adminService.getCustomerById(id);
-      setCustomer(res.data?.customer || res.data);
+      const res = installer ? (await apiClient.get(`${basePath}/${id}`)).data : await adminService.getCustomerById(id);
+      setCustomer(res.data?.[installer ? 'user' : 'customer'] || res.data);
     } catch (err) {
       console.error('Error fetching customer details:', err);
-      setError(err.response?.data?.message || 'Failed to load customer profile');
+      setError(err.response?.data?.message || `Failed to load ${label.toLowerCase()} profile`);
     } finally {
       setLoading(false);
     }
@@ -67,7 +71,7 @@ const AdminCustomerDetailPage = () => {
 
   useEffect(() => {
     if (id) fetchCustomer();
-  }, [id]);
+  }, [id, role]);
 
   useEffect(() => {
     if (!id) return;
@@ -84,7 +88,7 @@ const AdminCustomerDetailPage = () => {
         if (controller.signal.aborted) return;
         console.warn('Failed to load customer enquiries:', err);
         setEnquiries([]);
-        setEnquiriesError(err.response?.data?.message || 'Could not load this customer’s enquiry history.');
+        setEnquiriesError(err.response?.data?.message || `Could not load this ${label.toLowerCase()}’s enquiry history.`);
       } finally {
         if (!controller.signal.aborted) setEnquiriesLoading(false);
       }
@@ -92,7 +96,7 @@ const AdminCustomerDetailPage = () => {
 
     fetchCustomerEnquiries();
     return () => controller.abort();
-  }, [id, enquiriesRetry]);
+  }, [id, enquiriesRetry, label]);
 
   const [pricingSaving, setPricingSaving] = useState(false);
   const toggleDealerPrices = async () => {
@@ -111,13 +115,13 @@ const AdminCustomerDetailPage = () => {
   const handleStatusConfirm = async () => {
     setStatusLoading(true);
     try {
-      await adminService.updateCustomerStatus(id, statusTargetStatus);
-      setToast({ message: `Customer account updated to '${statusTargetStatus}'`, type: 'success' });
+      await apiClient.put(`${basePath}/${id}/status`, { accountStatus: statusTargetStatus });
+      setToast({ message: `${label} account updated to '${statusTargetStatus}'`, type: 'success' });
       setStatusConfirmOpen(false);
       fetchCustomer();
     } catch (err) {
       console.error('Customer status update error:', err);
-      setToast({ message: err.response?.data?.message || 'Failed to update customer status', type: 'error' });
+      setToast({ message: err.response?.data?.message || `Failed to update ${label.toLowerCase()} status`, type: 'error' });
     } finally {
       setStatusLoading(false);
     }
@@ -136,36 +140,36 @@ const AdminCustomerDetailPage = () => {
   if (error || !customer) {
     return (
       <div className="space-y-6">
-        <Link to="/admin/customers">
+        <Link to={basePath}>
           <Button variant="outline" size="sm">
-            <ArrowLeft className="w-4 h-4 mr-1.5" /> Back to Customer Accounts
+            <ArrowLeft className="w-4 h-4 mr-1.5" /> Back to {label} Accounts
           </Button>
         </Link>
-        <ErrorState title="Customer Not Found" message={error || 'Customer record unavailable'} onRetry={fetchCustomer} />
+        <ErrorState title={`${label} Not Found`} message={error || `${label} record unavailable`} onRetry={fetchCustomer} />
       </div>
     );
   }
 
-  const nameStr = customer.fullName || customer.name || 'Unnamed Customer';
+  const nameStr = customer.fullName || customer.name || `Unnamed ${label}`;
   const statusVal = customer.accountStatus || customer.status || 'active';
   const isBlocked = statusVal === 'blocked';
 
   return (
     <div className="space-y-6">
-      {isSuperAdmin(adminUser) && <><section className="rounded-xl border border-border bg-card p-4 text-sm"><strong>Customer discount: {customer.customerDiscountPercent || 0}%</strong><p className="mt-1 text-xs text-muted-foreground">Use Edit to change the discount on this customer’s storefront prices and orders.</p></section><AccountBalancePanel userId={customer._id} /></>}
+      {isSuperAdmin(adminUser) && <>{!installer && <section className="rounded-xl border border-border bg-card p-4 text-sm"><strong>Customer discount: {customer.customerDiscountPercent || 0}%</strong><p className="mt-1 text-xs text-muted-foreground">Use Edit to change the discount on this customer’s storefront prices and orders.</p></section>}<AccountBalancePanel userId={customer._id} /></>}
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
 
-      <section className="rounded-xl border border-border bg-card p-4">
+      {!installer && <section className="rounded-xl border border-border bg-card p-4">
         <label className="flex items-center justify-between gap-4 text-sm font-semibold">Show dealer prices
           <input type="checkbox" role="switch" aria-label="Show dealer prices" checked={customer.showDealerPrices === true} disabled={pricingSaving} onChange={toggleDealerPrices} className="h-5 w-5 accent-primary" />
         </label>
         <p className="mt-2 text-xs text-muted-foreground">When enabled, this customer receives dealer prices in the portal and POS. Their account and bills remain B2C. Existing orders and invoices keep their saved prices.</p>
-      </section>
+      </section>}
       {/* Header & Actions */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-border">
         <div>
-          <Link to="/admin/customers" className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors mb-2">
-            <ArrowLeft className="w-3.5 h-3.5" /> Back to Customer Accounts
+          <Link to={basePath} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors mb-2">
+            <ArrowLeft className="w-3.5 h-3.5" /> Back to {label} Accounts
           </Link>
           <div className="flex items-center gap-3">
             <h1 className="text-xl md:text-2xl font-extrabold text-foreground">{nameStr}</h1>
@@ -175,10 +179,10 @@ const AdminCustomerDetailPage = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <AccountManagementActions role="customer" record={customer} onSaved={fetchCustomer} showDelete={false} />
-          <DealerEnrollmentAction customer={customer} onSaved={user => navigate(`/admin/dealer-accounts/${user.dealerProfileId}`)} />
+          <AccountManagementActions role={role} record={customer} onSaved={fetchCustomer} showDelete={installer} onDeleted={() => navigate(basePath)} />
+          <AccountQuotationsActions userId={customer._id} /><AccountRoleAction role={role} id={customer._id} />
           <Link to={`/admin/pos?customer=${encodeURIComponent(customer.phone || nameStr)}`} className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">
-            <FileText className="h-4 w-4" />View customer invoices
+            <FileText className="h-4 w-4" />View {label.toLowerCase()} invoices
           </Link>
           {isBlocked ? (
             <Button
@@ -223,12 +227,29 @@ const AdminCustomerDetailPage = () => {
               <Calendar className="w-3 h-3 text-blue-600" /> Registration Date
             </div>
             <div className="text-xs font-bold text-foreground">
-              {new Date(customer.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+              {customer.createdAt ? new Date(customer.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Not recorded'}
             </div>
           </div>
         </div>
       </div>
 
+      {installer && <>
+        <section className="space-y-3 pt-3 border-t border-border">
+          <h4 className="text-xs font-extrabold text-muted-foreground uppercase tracking-wider">Address</h4>
+          <p className="rounded-xl border border-border bg-card p-4 text-sm">{customer.address || 'Not provided'}</p>
+        </section>
+        <section className="space-y-3 pt-3 border-t border-border" aria-label="Installer documents">
+          <h4 className="text-xs font-extrabold text-muted-foreground uppercase tracking-wider">Aadhaar documents</h4>
+          <div className="grid gap-3 sm:grid-cols-2">{[['aadhaar-front', 'Aadhaar front'], ['aadhaar-back', 'Aadhaar back']].map(([type, title]) => {
+            const document = customer.installerDocuments?.find(item => item.type === type);
+            return <div key={type} className="space-y-2 rounded-xl border border-border bg-card p-4">
+              <p className="text-xs font-semibold uppercase text-muted-foreground">{title}</p>
+              {document?.url ? <a href={document.url} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-primary underline">View {title.toLowerCase()}</a> : <p className="text-xs text-muted-foreground">Not uploaded (optional)</p>}
+            </div>;
+          })}</div>
+          <p className="text-xs text-muted-foreground">Use Edit to add or replace optional Aadhaar documents.</p>
+        </section>
+      </>}
       {/* Enquiry History */}
       {customer.posBillingProfile && <div className="space-y-3 pt-3 border-t border-border">
         <h4 className="text-xs font-extrabold text-muted-foreground uppercase tracking-wider">Saved POS billing details</h4>
@@ -241,7 +262,7 @@ const AdminCustomerDetailPage = () => {
       <div className="space-y-3 pt-3 border-t border-border">
         <div className="flex items-center justify-between">
           <h4 className="text-xs font-extrabold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-            <FileText className="w-3.5 h-3.5 text-primary" /> Customer Enquiry History
+            <FileText className="w-3.5 h-3.5 text-primary" /> {label} Enquiry History
           </h4>
           <Badge variant="secondary" className="text-[10px] font-bold">
             {enquiries.length} Enquir{enquiries.length === 1 ? 'y' : 'ies'} Found
@@ -259,7 +280,7 @@ const AdminCustomerDetailPage = () => {
           <div className="p-6 rounded-2xl bg-card border border-border text-center space-y-2">
             <Package className="w-8 h-8 text-muted-foreground mx-auto opacity-50" />
             <p className="text-xs font-semibold text-muted-foreground">
-              No product enquiries submitted by this customer yet.
+              No product enquiries submitted by this {label.toLowerCase()} yet.
             </p>
           </div>
         ) : (
@@ -327,9 +348,9 @@ const AdminCustomerDetailPage = () => {
         isOpen={statusConfirmOpen}
         onClose={() => setStatusConfirmOpen(false)}
         onConfirm={handleStatusConfirm}
-        title={`${statusTargetStatus === 'blocked' ? 'Block' : 'Activate'} Customer Account`}
+        title={`${statusTargetStatus === 'blocked' ? 'Block' : 'Activate'} ${label} Account`}
         message={`Are you sure you want to change account status for "${nameStr}" to '${statusTargetStatus}'?`}
-        confirmText={statusTargetStatus === 'blocked' ? 'Block Customer' : 'Activate Customer'}
+        confirmText={statusTargetStatus === 'blocked' ? `Block ${label}` : `Activate ${label}`}
         isLoading={statusLoading}
         variant={statusTargetStatus === 'blocked' ? 'danger' : 'primary'}
       />

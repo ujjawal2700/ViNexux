@@ -453,7 +453,7 @@ export const AuthProvider = ({ children }) => {
   // Computed authentication flags:
   // isAuthenticated is TRUE ONLY for Customers/Dealers on the storefront.
   // isAdminAuthenticated is TRUE ONLY for Administrators in the Admin panel.
-  const isAuthenticated = Boolean(user && (user.role === ROLES.CUSTOMER || user.role === ROLES.DEALER));
+  const isAuthenticated = Boolean(user && (user.role === ROLES.CUSTOMER || user.role === ROLES.DEALER || user.role === ROLES.INSTALLER));
   const isAdminAuthenticated = Boolean(adminUser && adminUser.role === ROLES.ADMIN);
 
   const value = {

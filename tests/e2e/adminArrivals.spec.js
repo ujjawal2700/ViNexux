@@ -29,7 +29,7 @@ test('every logged-in super admin gets one-second ring, six-second banner, and l
     await page.route('**/api/admin/dashboard', route => route.fulfill({ json: { success: true, data: { orders: { total: arrival ? 8 : 7, new: arrival ? 2 : 1, whatsapp: arrival ? 5 : 4, pos: 3 } } } }));
     await page.goto('/admin/dashboard');
     await page.getByRole('button', { name: 'Enable alert sound' }).click();
-    await expect(page.getByText('Orders', { exact: true }).locator('..').getByRole('heading', { name: '7', exact: true })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Orders', exact: true }).getByRole('heading', { name: '7', exact: true })).toBeVisible();
     await expect(page.getByRole('status', { name: 'New order or enquiry' })).toHaveCount(0);
     expect(await page.evaluate(() => window.rings)).toEqual([]);
   }
@@ -37,7 +37,7 @@ test('every logged-in super admin gets one-second ring, six-second banner, and l
   arrival = { _id: id, title: 'New WhatsApp order lead', body: 'VNX-000008 · Customer', link: `/admin/whatsapp-orders/${id}` };
   for (const page of pages) {
     await expect(page.getByRole('status', { name: 'New order or enquiry' })).toBeVisible({ timeout: 7500 });
-    await expect(page.getByText('Orders', { exact: true }).locator('..').getByRole('heading', { name: '8', exact: true })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Orders', exact: true }).getByRole('heading', { name: '8', exact: true })).toBeVisible();
     expect(await page.evaluate(() => window.rings)).toEqual([1]);
   }
   await pages[0].screenshot({ path: testInfo.outputPath('super-admin-new-order-banner.png'), fullPage: false });

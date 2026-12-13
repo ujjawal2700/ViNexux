@@ -71,7 +71,7 @@ export async function createCctvQuote(user, data) {
   if (pricing.issues.length) throw new AppError(pricing.issues.join(' '), 400, 'VALIDATION_ERROR');
   const customer = { ...data.customer, gstin: data.customer.hasGst ? data.customer.gstin : '' };
   let quote;
-  try { quote = await CctvQuote.create({ quoteNumber: `VNQ-${new Date().getFullYear()}-${randomBytes(6).toString('hex').toUpperCase()}`, userId: user._id, requestId: data.requestId, selection: data.selection, customer, pricing, seller: settings.seller, terms: settings.terms, expiresAt: new Date(Date.now() + settings.validityDays * 86400000) }); }
+  try { quote = await CctvQuote.create({ quoteNumber: `VNQ-${new Date().getFullYear()}-${randomBytes(6).toString('hex').toUpperCase()}`, userId: user._id, creatorRole: user.role, requestId: data.requestId, selection: data.selection, customer, pricing, seller: settings.seller, terms: settings.terms, expiresAt: new Date(Date.now() + settings.validityDays * 86400000) }); }
   catch (error) { if (error.code === 11000) { const saved = await CctvQuote.findOne({ userId: user._id, requestId: data.requestId }); if (saved) return saved; } throw error; }
   await adminArrivalService.publish({ _id: quote._id, quoteNumber: quote.quoteNumber, contactName: customer.name }, 'quotation');
   await emailCctvQuote(quote);

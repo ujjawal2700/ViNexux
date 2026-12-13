@@ -8,7 +8,7 @@ import Button from '../ui/Button';
 
 const ProductPriceDialog = ({ product, field, onClose, onUpdated }) => {
   const toast = useToast();
-  const label = field === 'standardPrice' ? 'Standard price' : 'Dealer price';
+  const label = field === 'standardPrice' ? 'Standard price' : field === 'installerPrice' ? 'Installer price' : 'Dealer price';
   const [currentProduct, setCurrentProduct] = useState(null);
   const [variantId, setVariantId] = useState('');
   const [price, setPrice] = useState('');

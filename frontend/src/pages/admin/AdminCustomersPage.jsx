@@ -1,3 +1,4 @@
+import apiClient from '../../api/axios';
 import AdminDirectoryTable from '../../components/admin/AdminDirectoryTable';
 import AccountManagementActions from '../../components/admin/AccountManagementActions';
 import React, { useState, useEffect, useRef } from 'react';
@@ -16,7 +17,11 @@ import ErrorState from '../../components/ui/ErrorState';
 import Toast from '../../components/ui/Toast';
 import { UserCheck, Eye, ShieldAlert, ShieldCheck } from 'lucide-react';
 
-const AdminCustomersPage = () => {
+const AdminCustomersPage = ({ role = 'customer' }) => {
+  const installer = role === 'installer';
+  const label = installer ? 'Installer' : 'Customer';
+  const plural = installer ? 'Installers' : 'Customers';
+  const basePath = installer ? '/admin/installers' : '/admin/customers';
   const navigate = useNavigate();
   const [customers, setCustomers] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 20, totalPages: 1, total: 0 });
@@ -66,9 +71,9 @@ const AdminCustomersPage = () => {
       if (accountStatusFilter) params.accountStatus = accountStatusFilter;
       if (dealerPricesFilter) params.showDealerPrices = dealerPricesFilter;
 
-      const res = await adminService.getCustomers(params);
+      const res = installer ? (await apiClient.get(basePath, { params })).data : await adminService.getCustomers(params);
       if (requestId !== customerRequest.current) return;
-      const customerList = res.data?.customers || [];
+      const customerList = res.data?.[installer ? 'installers' : 'customers'] || [];
       const p = res.data?.pagination || {};
       const total = p.total ?? p.totalItems ?? p.totalCount ?? 0;
 
@@ -83,7 +88,7 @@ const AdminCustomersPage = () => {
     } catch (err) {
       if (requestId !== customerRequest.current) return;
       console.error('Error fetching customers directory:', err);
-      setError(err.response?.data?.message || 'Failed to load customer accounts');
+      setError(err.response?.data?.message || `Failed to load ${label.toLowerCase()} accounts`);
     } finally {
       if (requestId === customerRequest.current) setLoading(false);
     }
@@ -92,20 +97,20 @@ const AdminCustomersPage = () => {
   useEffect(() => {
     fetchCustomers();
     return () => { customerRequest.current += 1; };
-  }, [page, accountStatusFilter, dealerPricesFilter, sortBy, sortOrder, debouncedSearch]);
+  }, [page, accountStatusFilter, dealerPricesFilter, sortBy, sortOrder, debouncedSearch, role]);
 
   const handleToggleStatusConfirm = async () => {
     if (!statusTarget || !targetNewStatus) return;
     setStatusLoading(true);
     try {
-      await adminService.updateCustomerStatus(statusTarget._id, targetNewStatus);
-      setToast({ message: `Customer account updated to '${targetNewStatus}'`, type: 'success' });
+      await apiClient.put(`${basePath}/${statusTarget._id}/status`, { accountStatus: targetNewStatus });
+      setToast({ message: `${label} account updated to '${targetNewStatus}'`, type: 'success' });
       setStatusTarget(null);
       setTargetNewStatus('');
       fetchCustomers();
     } catch (err) {
       console.error('Customer status update error:', err);
-      setToast({ message: err.response?.data?.message || 'Failed to update customer status', type: 'error' });
+      setToast({ message: err.response?.data?.message || `Failed to update ${label.toLowerCase()} status`, type: 'error' });
     } finally {
       setStatusLoading(false);
     }
@@ -116,10 +121,10 @@ const AdminCustomersPage = () => {
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
 
       <AdminPageHeader
-        title="Retail Customer Accounts"
-        action={<AccountManagementActions role="customer" onSaved={fetchCustomers} />}
-        subtitle="Manage customer user accounts, view contact verification status & update account access privileges"
-        badge={`${pagination.total} Registered Customers`}
+        title={installer ? 'Installer Accounts' : 'Retail Customer Accounts'}
+        action={<AccountManagementActions role={role} onSaved={fetchCustomers} />}
+        subtitle={`Manage ${label.toLowerCase()} user accounts, view contact verification status & update account access privileges`}
+        badge={`${pagination.total} Registered ${plural}`}
       />
 
       {/* Filter Bar */}
@@ -130,9 +135,9 @@ const AdminCustomersPage = () => {
           setDebouncedSearch(search);
           setPage(1);
         }}
-        searchPlaceholder="Search customer by name, email, or phone..."
+        searchPlaceholder={`Search ${label.toLowerCase()} by name, email, or phone...`}
         filters={[
-          {
+          ...(!installer ? [{
             label: 'Dealer price access',
             value: dealerPricesFilter,
             onChange: (val) => {
@@ -144,7 +149,7 @@ const AdminCustomersPage = () => {
               { value: 'true', label: 'Dealer Prices Enabled' },
               { value: 'false', label: 'Customer Prices Only' },
             ],
-          },
+          }] : []),
           {
             value: accountStatusFilter,
             onChange: (val) => {
@@ -189,28 +194,28 @@ const AdminCustomersPage = () => {
           ))}
         </div>
       ) : error ? (
-        <ErrorState title="Failed to load customer accounts" message={error} onRetry={fetchCustomers} />
+        <ErrorState title={`Failed to load ${label.toLowerCase()} accounts`} message={error} onRetry={fetchCustomers} />
       ) : customers.length === 0 ? (
         <EmptyState
           icon={UserCheck}
-          title="No customer accounts found"
-          description="There are no customer records matching your current filter selection or search query."
+          title={`No ${label.toLowerCase()} accounts found`}
+          description={`There are no ${label.toLowerCase()} records matching your current filter selection or search query.`}
         />
       ) : (
         <div className="space-y-4">
-          <AdminDirectoryTable className="customer-directory">
+          <AdminDirectoryTable className={`${role}-directory`}>
             <Table.Header><Table.Row>
-              <Table.Head className="w-[22%]">Customer</Table.Head>
+              <Table.Head className="w-[22%]">{label}</Table.Head>
               <Table.Head className="w-[25%]">Contact</Table.Head>
               <Table.Head className="w-[18%]">Registered</Table.Head>
               <Table.Head className="w-[15%]">Status</Table.Head>
               <Table.Head className="w-[20%]">Actions</Table.Head>
             </Table.Row></Table.Header>
             <Table.Body>{customers.map(cust => {
-              const nameStr = cust.fullName || cust.name || 'Unnamed Customer';
+              const nameStr = cust.fullName || cust.name || `Unnamed ${label}`;
               const statusVal = cust.accountStatus || cust.status || 'active';
               return <Table.Row key={cust._id}>
-                <Table.Cell><p className="mb-1 text-xs font-bold uppercase text-slate-500 xl:hidden">Customer</p><p className="text-sm font-bold leading-6 text-foreground">{nameStr}</p>{cust.showDealerPrices === true && <Badge variant="secondary" className="mt-1 text-[10px]">Dealer prices enabled</Badge>}<p className="mt-1 break-all font-mono text-xs text-slate-500">ID: {cust._id}</p></Table.Cell>
+                <Table.Cell><p className="mb-1 text-xs font-bold uppercase text-slate-500 xl:hidden">{label}</p><p className="text-sm font-bold leading-6 text-foreground">{nameStr}</p>{cust.showDealerPrices === true && <Badge variant="secondary" className="mt-1 text-[10px]">Dealer prices enabled</Badge>}<p className="mt-1 break-all font-mono text-xs text-slate-500">ID: {cust._id}</p></Table.Cell>
                 <Table.Cell><p className="mb-1 text-xs font-bold uppercase text-slate-500 xl:hidden">Contact</p><p className="break-all text-sm text-slate-700">{cust.email || 'Email not provided'}</p><p className="mt-1 text-sm text-slate-600">{cust.phone || 'Phone not provided'}</p></Table.Cell>
                 <Table.Cell><p className="mb-1 text-xs font-bold uppercase text-slate-500 xl:hidden">Registered</p><p className="text-sm text-slate-600">{cust.createdAt ? new Date(cust.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Not recorded'}</p></Table.Cell>
                 <Table.Cell><p className="mb-1 text-xs font-bold uppercase text-slate-500 xl:hidden">Status</p><StatusBadge status={statusVal} /></Table.Cell>
@@ -219,21 +224,21 @@ const AdminCustomersPage = () => {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => navigate(`/admin/customers/${cust._id}`)}
+                          onClick={() => navigate(`${basePath}/${cust._id}`)}
                           className="min-h-9 min-w-0 px-2 text-sm"
-                          title="View Customer Profile & Enquiries"
+                          title={`View ${label} Profile & Enquiries`}
                         >
                           <Eye className="w-3.5 h-3.5 mr-1" /> View
                         </Button>
 
-                        <AccountManagementActions role="customer" record={cust} onSaved={fetchCustomers} layout="grid" />
+                        <AccountManagementActions role={role} record={cust} onSaved={fetchCustomers} layout="grid" />
                         {statusVal === 'blocked' ? (
                           <Button
                             variant="outline"
                             size="sm"
                             onClick={() => { setStatusTarget(cust); setTargetNewStatus('active'); }}
                             className="min-h-9 min-w-0 border-emerald-200 px-2 text-sm text-emerald-800 hover:bg-emerald-50"
-                            title="Unblock Customer"
+                            title={`Unblock ${label}`}
                           >
                             <ShieldCheck className="w-3.5 h-3.5 mr-1" /> Unblock
                           </Button>
@@ -243,7 +248,7 @@ const AdminCustomersPage = () => {
                             size="sm"
                             onClick={() => { setStatusTarget(cust); setTargetNewStatus('blocked'); }}
                             className="min-h-9 min-w-0 border-rose-200 px-2 text-sm text-rose-700 hover:bg-rose-50"
-                            title="Block Customer"
+                            title={`Block ${label}`}
                           >
                             <ShieldAlert className="w-3.5 h-3.5 mr-1" /> Block
                           </Button>
@@ -271,9 +276,9 @@ const AdminCustomersPage = () => {
         isOpen={!!statusTarget}
         onClose={() => setStatusTarget(null)}
         onConfirm={handleToggleStatusConfirm}
-        title={`${targetNewStatus === 'blocked' ? 'Block' : 'Activate'} Customer Account`}
+        title={`${targetNewStatus === 'blocked' ? 'Block' : 'Activate'} ${label} Account`}
         message={`Are you sure you want to change account status for "${statusTarget?.fullName || statusTarget?.name}" to '${targetNewStatus}'?`}
-        confirmText={targetNewStatus === 'blocked' ? 'Block Customer' : 'Activate Customer'}
+        confirmText={targetNewStatus === 'blocked' ? `Block ${label}` : `Activate ${label}`}
         isLoading={statusLoading}
         variant={targetNewStatus === 'blocked' ? 'danger' : 'primary'}
       />

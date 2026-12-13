@@ -3,7 +3,7 @@ const money = z.number().finite().min(-100000000).max(100000000).refine(value =>
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value => !isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value, 'Enter a valid calendar date.');
 export const ledgerId = z.string().regex(/^[a-f\d]{24}$/i);
 export const ledgerListQuery = z.object({
-  search: z.string().trim().max(150).default(''), role: z.enum(['all', 'customer', 'dealer']).default('all'),
+  search: z.string().trim().max(150).default(''), role: z.enum(['all', 'customer', 'dealer', 'installer']).default('all'),
   balance: z.enum(['all', 'outstanding', 'credit', 'clear', 'overdue']).default('all'),
   page: z.coerce.number().int().min(1).max(100000).default(1), limit: z.coerce.number().int().min(1).max(100).default(25),
   sortBy: z.enum(['balance', 'overdue', 'name']).default('balance'), sortOrder: z.enum(['asc', 'desc']).default('desc'),

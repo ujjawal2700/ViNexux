@@ -117,7 +117,7 @@ export const deliveryNoteService = {
   async balance(userId) {
     if (!mongoose.isValidObjectId(userId)) throw new AppError('Invalid account ID.', 400);
     const user = await User.findById(userId).select('_id role phone isPhoneVerified').lean();
-    if (!user || !['customer', 'dealer'].includes(user.role)) throw new AppError('Customer or dealer not found.', 404);
+    if (!user || !['customer', 'dealer', 'installer'].includes(user.role)) throw new AppError('Customer, dealer or installer account not found.', 404);
     const match = { $and: [invoiceOwnerFilter(user), { $or: [{ documentType: { $ne: 'delivery-note' } }, { invoiceId: null }] }] };
     const [summary, documents] = await Promise.all([
       PosSale.aggregate([{ $match: match }, { $group: { _id: null, balanceDue: { $sum: '$balanceDue' }, refundDue: { $sum: '$refundDue' }, paidAmount: { $sum: '$paidAmount' }, documentCount: { $sum: 1 } } }]),

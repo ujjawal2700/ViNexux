@@ -1,3 +1,5 @@
+import AccountQuotationsActions from '../../components/admin/AccountQuotationsActions';
+import AccountRoleAction from '../../components/admin/AccountRoleAction';
 import DealerDiscountHelp from '../../components/admin/DealerDiscountHelp';
 import { DEALER_DOCUMENT_LABELS } from '../../../../shared/dealerDocuments.js';
 import AccountBalancePanel from '../../components/admin/AccountBalancePanel';
@@ -190,7 +192,7 @@ const AdminDealerDetailPage = ({ mode = 'verification' }) => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {profile.userId?.role === 'dealer' && <AccountManagementActions role="dealer" record={profile} onSaved={fetchProfile} showDelete={false} />}
+          {profile.userId?.role === 'dealer' && <><AccountQuotationsActions userId={profile.userId?._id} /><AccountRoleAction role="dealer" id={id} /><AccountManagementActions role="dealer" record={profile} onSaved={fetchProfile} showDelete={false} /></>}
           {accounts && <Button variant={profile.userId?.accountStatus === 'blocked' ? 'primary' : 'danger'} size="sm" isLoading={statusSaving} onClick={async () => {
             setStatusSaving(true);
             try { await apiClient.put(`${basePath}/${id}/status`, { accountStatus: profile.userId?.accountStatus === 'blocked' ? 'active' : 'blocked' }); await fetchProfile(); }

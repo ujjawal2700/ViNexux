@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import ledgerService from '../../services/ledgerService';
-import { ledgerMoney } from '../../../../shared/ledger.js';
+import { ledgerAccountLabel, ledgerMoney } from '../../../../shared/ledger.js';
 
 export default function LedgerAccountSearch({ disabled = false }) {
   const [search, setSearch] = useState(''), [accounts, setAccounts] = useState([]);
@@ -29,6 +29,6 @@ export default function LedgerAccountSearch({ disabled = false }) {
       </label>
       <button type="submit" disabled={disabled || !query} className="rounded-lg border border-border px-3 py-2 text-sm font-semibold disabled:opacity-50">View matching accounts</button>
     </form>
-    {query.length >= 2 && <div aria-live="polite">{loading ? <p className="text-sm text-muted-foreground">Searching users…</p> : error ? <p role="alert" className="text-sm text-rose-700">{error}</p> : accounts.length ? <ul aria-label="Matching ledger users" className="divide-y divide-border">{accounts.map(account => <li key={account._id}><Link className="flex flex-wrap justify-between gap-2 rounded-lg px-2 py-3 text-sm hover:bg-muted" to={`/admin/ledger/${account._id}`}><span><span className="font-semibold text-primary">{account.name}</span><span className="mt-1 block break-all text-xs text-muted-foreground">{account.role === 'dealer' ? 'B2B' : 'B2C'} · {account.phone || account.email}</span></span><span className="text-xs">{ledgerMoney(Math.abs(account.balance || 0))}{account.balance < 0 ? ' credit' : ' due'}</span></Link></li>)}</ul> : <p className="text-sm text-muted-foreground">No matching users. Try their name, email or phone.</p>}</div>}
+    {query.length >= 2 && <div aria-live="polite">{loading ? <p className="text-sm text-muted-foreground">Searching users…</p> : error ? <p role="alert" className="text-sm text-rose-700">{error}</p> : accounts.length ? <ul aria-label="Matching ledger users" className="divide-y divide-border">{accounts.map(account => <li key={account._id}><Link className="flex flex-wrap justify-between gap-2 rounded-lg px-2 py-3 text-sm hover:bg-muted" to={`/admin/ledger/${account._id}`}><span><span className="font-semibold text-primary">{account.name}</span><span className="mt-1 block break-all text-xs text-muted-foreground">{ledgerAccountLabel(account.role)} · {account.phone || account.email}</span></span><span className="text-xs">{ledgerMoney(Math.abs(account.balance || 0))}{account.balance < 0 ? ' credit' : ' due'}</span></Link></li>)}</ul> : <p className="text-sm text-muted-foreground">No matching users. Try their name, email or phone.</p>}</div>}
   </section>;
 }

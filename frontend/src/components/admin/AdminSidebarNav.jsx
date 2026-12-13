@@ -16,7 +16,7 @@ export default function AdminSidebarNav({ access, attentionCounts = {}, onNaviga
     const Icon = icons[item.icon];
     const count = Number(attentionCounts[item.path]) || 0;
     const countLabel = item.path === '/admin/dealers' ? `${count} pending dealer verifications` : `${count} new enquiries`;
-    const active = pathname === item.path || (!item.children?.length && !nested && pathname.startsWith(`${item.path}/`));
+    const active = [item.path, ...(item.alternatePaths || []), ...(item.label === 'Quotations' ? ['/admin/customer-quotations'] : [])].some(path => pathname === path || pathname.startsWith(`${path}/`)) || (!item.children?.length && !nested && pathname.startsWith(`${item.path}/`));
     return <Link key={item.path} to={item.path} onClick={onNavigate} aria-label={item.label} title={item.label} aria-current={active ? 'page' : undefined}
       className={`flex min-w-0 items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs leading-5 font-semibold transition-colors ${active ? 'bg-primary/8 text-primary font-semibold' : 'text-gray-700 dark:text-gray-200 hover:bg-muted/60 hover:text-foreground'}`}>
       <Icon size={nested ? 14 : 16} className="shrink-0" /><span className="admin-sidebar-label min-w-0 flex-1 whitespace-nowrap">{item.label}</span>

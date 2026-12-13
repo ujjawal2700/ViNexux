@@ -17,7 +17,7 @@ import {
 const router = Router();
 
 // Protected Customer / Dealer Cart Operations
-router.use(authenticate, authorize('customer', 'dealer'));
+router.use(authenticate, authorize('customer', 'dealer', 'installer'));
 
 router.post('/items', validate(addItemSchema), addItem);
 router.get('/', fetchCart);

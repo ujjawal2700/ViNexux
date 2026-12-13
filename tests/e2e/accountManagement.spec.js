@@ -91,43 +91,34 @@ test('employees with account write permissions cannot see super-admin CRUD contr
 });
 
 
-test('customer profile converts the existing account with required Aadhaar uploads and retains inputs after errors', async ({ page }) => {
+test('customer profile changes role without enrollment and supports retrying a failed conversion', async ({ page }) => {
   await mockApi(page); await seedBrowserSession(page, 'admin');
   const customer = { _id: id, fullName: 'Existing Customer', email: 'customer@example.com', phone: '9888888888', role: 'customer', accountStatus: 'active', createdAt: new Date().toISOString() };
-  const profileId = '507f1f77bcf86cd799439013';
   let submitted; let attempts = 0;
-  await page.route('https://tile.openstreetmap.org/**', route => route.abort());
   await page.route(`**/api/admin/customers/${id}**`, route => {
-    if (route.request().method() === 'POST') {
+    if (route.request().method() === 'PUT') {
       attempts++;
-      submitted = decodeBody(route.request());
-      if (attempts === 1) return route.fulfill({ status: 503, json: { success: false, message: 'Document storage unavailable. Try again.' } });
-      expect(route.request().url()).toContain('/convert-to-dealer');
-      expect(route.request().postData()).not.toContain('name="gst"');
-      return route.fulfill({ json: { success: true, data: { user: { ...customer, role: 'dealer', dealerProfileId: profileId } } } });
+      submitted = route.request().postDataJSON();
+      expect(route.request().url()).toContain('/role');
+      expect(submitted).toEqual({ role: 'dealer' });
+      if (attempts === 1) return route.fulfill({ status: 400, json: { success: false, message: 'Role change unavailable. Try again.' } });
+      return route.fulfill({ json: { success: true, data: { user: { ...customer, role: 'dealer' } } } });
     }
     return route.fulfill({ json: { success: true, data: { customer } } });
   });
-  await page.route(`**/api/admin/dealer-accounts/${profileId}`, route => route.fulfill({ json: { success: true, data: { profile: { _id: profileId, userId: { ...customer, role: 'dealer' }, companyName: 'Cable Company', status: 'approved', kycDocuments: [], kycVerifiedBy: { fullName: 'E2E Admin', role: 'admin' } } } } }));
+  await page.route(`**/api/admin/dealer-accounts/${id}`, route => route.fulfill({ json: { success: true, data: { profile: { _id: id, userId: { ...customer, role: 'dealer' }, companyName: 'Existing Customer', status: 'approved', kycDocuments: [] } } } }));
   await page.goto(`/admin/customers/${id}`);
-  await page.getByRole('button', { name: 'Convert to Dealer', exact: true }).click();
+  await page.getByRole('button', { name: 'Convert to dealer', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText('Existing Customer');
-  await expect(dialog.getByLabel('Full name *', { exact: true })).toHaveCount(0);
-  await fillDealer(dialog);
-  for (const label of ['Aadhaar front photo (required)', 'Aadhaar back photo (required)']) await dialog.getByLabel(label, { exact: true }).setInputFiles({ name: 'aadhaar.png', mimeType: 'image/png', buffer: Buffer.from('fixture') });
-
+  await expect(dialog).toContainText('without requiring documents or business details');
+  await expect(dialog.locator('input')).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator('[role="dialog"]')).toBeVisible();
-  await dialog.getByRole('button', { name: 'Convert & Approve Dealer', exact: true }).click();
-  await expect(dialog.getByRole('alert')).toContainText('Document storage unavailable');
-  await expect(dialog.getByLabel('Company name *', { exact: true })).toHaveValue('Cable Company');
-  await dialog.getByRole('button', { name: 'Convert & Approve Dealer', exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`/admin/dealer-accounts/${profileId}$`));
+  await dialog.getByRole('button', { name: 'Change role', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Role change unavailable');
+  await dialog.getByRole('button', { name: 'Change role', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/admin/dealer-accounts/${id}$`));
   expect(attempts).toBe(2);
-  expect(submitted.officeLocation).toMatchObject({ latitude: 25.18, longitude: 75.85 });
-  expect(submitted.fullName).toBeUndefined();
-  expect(submitted.role).toBeUndefined();
+  expect(submitted).toEqual({ role: 'dealer' });
 });
 
 test('admin creates a dealer only after both Aadhaar sides are uploaded', async ({ page }) => {

@@ -39,8 +39,8 @@ export const getSessionsQuerySchema = {
       .string()
       .optional()
       .refine((val) => !val || isValidObjectId(val), { message: 'Invalid userId format. Must be a valid MongoDB ObjectId' }),
-    userType: z.enum(['customer', 'dealer', 'admin']).optional(),
-    role: z.enum(['customer', 'dealer', 'admin']).optional(),
+    userType: z.enum(['customer', 'dealer', 'installer', 'admin']).optional(),
+    role: z.enum(['customer', 'dealer', 'installer', 'admin']).optional(),
     isActive: z
       .string()
       .optional()

@@ -68,7 +68,11 @@ const userSchema = new mongoose.Schema(
     },
     email: {
       type: String,
-      required: [function () { return this.role !== 'customer' || !['pos', 'admin'].includes(this.createdVia); }, 'Email address is required'],
+      required: [function () {
+        return !this.roleChangedByAdmin
+          && !(this.role === 'customer' && ['pos', 'admin'].includes(this.createdVia))
+          && !(this.role === 'installer' && this.createdVia === 'admin');
+      }, 'Email address is required'],
       trim: true,
       lowercase: true,
       match: [/^\S+@\S+\.\S+$/, 'Please enter a valid email address'],
@@ -100,14 +104,26 @@ const userSchema = new mongoose.Schema(
       type: String,
       select: false,
     },
+    installerDocuments: {
+      type: [new mongoose.Schema({
+        type: { type: String, enum: ['aadhaar-front', 'aadhaar-back'], required: true },
+        url: { type: String, required: true, trim: true },
+        publicId: { type: String, trim: true },
+        uploadedAt: { type: Date, default: Date.now },
+      }, { _id: false })],
+      default: [],
+      select: false,
+    },
     showDealerPrices: { type: Boolean, default: false },
     customerDiscountPercent: { type: Number, min: 0, max: 100, select: false },
     role: {
       type: String,
-      enum: ['customer', 'dealer', 'admin'],
+      enum: ['customer', 'dealer', 'installer', 'admin'],
       default: 'customer',
       required: [true, 'User role is required'],
     },
+    // Admin conversions may retain phone-only accounts without enrollment requirements.
+    roleChangedByAdmin: { type: Boolean, default: false },
     isEmployee: { type: Boolean, default: false },
     accessRoleId: { type: mongoose.Schema.Types.ObjectId, ref: 'AccessRole', default: null },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },

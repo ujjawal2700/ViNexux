@@ -7,7 +7,7 @@ import { CATALOG_FIELDS_VERSION, CATALOG_SOURCE_PATHS, computeCatalogFields } fr
 const priceHistoryEntrySchema = new mongoose.Schema({
   variantId: { type: mongoose.Schema.Types.ObjectId, default: null },
   variantName: { type: String, default: '' },
-  priceType: { type: String, enum: ['standard', 'dealer'], required: true },
+  priceType: { type: String, enum: ['standard', 'dealer', 'installer'], required: true },
   previousPrice: { type: Number, min: 0, required: true },
   newPrice: { type: Number, min: 0, required: true },
   changedAt: { type: Date, required: true },
@@ -66,6 +66,7 @@ const variantSchema = new mongoose.Schema({
   images: { type: [productImageSchema], default: [] },
   specifications: { type: [productSpecificationSchema], default: [] },
   standardPrice: { type: Number, required: true, min: 0 },
+  installerPrice: { type: Number, min: 0, default: 0 },
   dealerPrice: { type: Number, min: 0, default: 0 },
   stockQuantity: { type: Number, min: 0, default: 0, validate: Number.isSafeInteger },
   isActive: { type: Boolean, default: true },
@@ -176,6 +177,7 @@ const productSchema = new mongoose.Schema(
       default: 0,
       min: [0, 'Standard price cannot be negative'],
     },
+    installerPrice: { type: Number, min: 0, default: 0 },
     dealerPrice: {
       type: Number,
       default: 0,
@@ -247,8 +249,8 @@ const touchesCatalogSources = (update) => {
 
 productSchema.pre('validate', function summarizeVariants() {
   if (this.variants?.length) {
-    const { stockQuantity, standardPrice, dealerPrice } = variantSummary(this.variants);
-    this.set({ stockQuantity, standardPrice, dealerPrice });
+    const { stockQuantity, standardPrice, dealerPrice, installerPrice } = variantSummary(this.variants);
+    this.set({ stockQuantity, standardPrice, dealerPrice, installerPrice });
   }
 });
 

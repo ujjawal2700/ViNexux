@@ -16,14 +16,14 @@ const ProductPriceHistory = ({ entries = [] }) => {
       <h3 className="font-bold text-gray-900 flex items-center gap-2"><History className="h-4 w-4 text-primary" /> Price History</h3>
       <span className="text-xs text-gray-500">{entries.length} recorded changes · Times in IST</span>
     </div>
-    {entries.length === 0 ? <p className="text-sm text-gray-500">No price changes recorded yet. Saved changes to standard and dealer prices will appear here.</p> : <>
+    {entries.length === 0 ? <p className="text-sm text-gray-500">No price changes recorded yet. Saved changes to standard, dealer and installer prices will appear here.</p> : <>
       <Table className="[&_th]:px-3 [&_td]:px-3 [&_td]:py-2">
         <Table.Header><Table.Row>
           <Table.Head>When</Table.Head><Table.Head>Price Type</Table.Head><Table.Head>Previous Price</Table.Head><Table.Head>New Price</Table.Head><Table.Head>Changed By</Table.Head>
         </Table.Row></Table.Header>
         <Table.Body>{visible.map((entry, index) => <Table.Row key={`${entry.changedAt}-${entry.priceType}-${index}`}>
           <Table.Cell className="whitespace-nowrap">{new Date(entry.changedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' })}</Table.Cell>
-          <Table.Cell>{entry.priceType === 'standard' ? 'Standard' : 'Dealer'}{entry.variantName ? ` · ${entry.variantName}` : ''}</Table.Cell>
+          <Table.Cell>{entry.priceType === 'standard' ? 'Standard' : entry.priceType === 'installer' ? 'Installer' : 'Dealer'}{entry.variantName ? ` · ${entry.variantName}` : ''}</Table.Cell>
           <Table.Cell>{price(entry.previousPrice)}</Table.Cell>
           <Table.Cell className="font-semibold">{price(entry.newPrice)}</Table.Cell>
           <Table.Cell>{entry.changedByName || 'System'}</Table.Cell>

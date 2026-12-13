@@ -15,7 +15,7 @@ import {
 const router = Router();
 
 // Protected Customer / Dealer Enquiry Operations
-router.use(authenticate, authorize('customer', 'dealer'));
+router.use(authenticate, authorize('customer', 'dealer', 'installer'));
 
 router.post('/whatsapp', validate(whatsappOrderSchema), createWhatsAppOrder);
 router.post('/availability', validate(availabilityEnquirySchema), createAvailability);

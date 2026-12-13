@@ -8,7 +8,7 @@ import { productShareDescription } from '../../../../shared/socialMetadata.js';
 import { getRecentViews, rememberView } from '../../utils/browsingHistory';
 import { findHeaderCategory, orderedProductSpecifications } from '../../utils/productBrowsing';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import productService from '../../services/productService';
 import contentService from '../../services/contentService';
 import categoryService from '../../services/categoryService';
@@ -51,6 +51,8 @@ export const ProductDetailPage = () => {
   const { id, param2, param3, brandSlug } = params;
   const rawId = id || param3 || param2;
   const productId = extractProductId(rawId);
+  const [searchParams] = useSearchParams();
+  const requestedVariantId = searchParams.get('variant') || '';
 
   const { user, isAuthenticated } = useAuth();
   const toast = useToast();
@@ -88,11 +90,13 @@ export const ProductDetailPage = () => {
   const [hasCopied, setHasCopied] = useState(false);
   const [hasNameCopied, setHasNameCopied] = useState(false);
   const [quantity, setQuantity] = useState(1);
-  const [selectedVariantId, setSelectedVariantId] = useState("");
+  const [selectedVariantId, setSelectedVariantId] = useState(requestedVariantId);
 
   useEffect(() => {
     setQuantity(1);
-  }, [productId]);
+    setSelectedVariantId(requestedVariantId);
+    setSelectedImageIndex(0);
+  }, [productId, requestedVariantId]);
 
   useEffect(() => {
     const syncWishlist = () => setIsWishlisted(wishlistService.isInWishlist(productId));

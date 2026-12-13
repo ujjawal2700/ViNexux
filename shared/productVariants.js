@@ -8,6 +8,7 @@ export const variantSummary = variants => {
     stockQuantity: variants.reduce((sum, option) => sum + Number(option.stockQuantity || 0), 0),
     availableStock: active.reduce((sum, option) => sum + Number(option.stockQuantity || 0), 0),
     standardPrice: active.length ? Math.min(...active.map(option => Number(option.standardPrice || 0))) : 0,
+    installerPrice: active.some(option => Number(option.installerPrice) > 0) ? Math.min(...active.map(option => Number(option.installerPrice) > 0 ? Number(option.installerPrice) : Number(option.standardPrice || 0))) : 0,
     dealerPrice: active.length ? Math.min(...active.map(option => Number(option.dealerPrice) > 0 ? Number(option.dealerPrice) : Number(option.standardPrice || 0))) : 0,
   };
 };
@@ -24,7 +25,7 @@ export const mergeVariantSpecifications = (base = [], overrides = []) => {
 };
 export const variantDefinitionSnapshot = rows => (rows || []).map(row => ({
   _id: String(row._id || ''), name: row.name, sku: row.sku || '', modelNumber: row.modelNumber || '', model: row.model || '',
-  standardPrice: row.standardPrice, dealerPrice: row.dealerPrice || 0, stockQuantity: row.stockQuantity, isActive: row.isActive !== false,
+  standardPrice: row.standardPrice, installerPrice: row.installerPrice || 0, dealerPrice: row.dealerPrice || 0, stockQuantity: row.stockQuantity, isActive: row.isActive !== false,
   images: (row.images || []).map(image => ({ url: image.url, publicId: image.publicId || '', altText: image.altText || '', sortOrder: image.sortOrder || 0 })),
   specifications: (row.specifications || []).map(row => ({ key: row.key, value: row.value })),
 }));
@@ -39,7 +40,7 @@ export const selectedVariantProduct = (product, variantId, { includeInactive = f
     modelNumber: option.modelNumber?.trim() || product.modelNumber, model: option.model?.trim() || product.model,
     images: option.images?.length ? option.images : plain.images,
     specifications: mergeVariantSpecifications(plain.specifications, option.specifications),
-    standardPrice: option.standardPrice, dealerPrice: option.dealerPrice,
+    standardPrice: option.standardPrice, installerPrice: option.installerPrice, dealerPrice: option.dealerPrice,
     applicablePrice: option.applicablePrice, stockQuantity: option.isActive === false ? 0 : option.stockQuantity, availableStock: option.isActive === false ? 0 : option.stockQuantity,
     stockStatus: option.isActive !== false && option.stockQuantity > 0 ? (product.isLowStock ? 'low-stock' : 'in-stock') : 'out-of-stock',
   };

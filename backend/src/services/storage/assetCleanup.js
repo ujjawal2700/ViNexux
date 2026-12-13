@@ -7,7 +7,7 @@ const DAY = 86400000;
 export const storageProviderKey = () => ['cloud', 'cloudinary'].includes(config.storageProvider) ? 'cloudinary' : 'development';
 export const storageDatabaseReady = () => mongoose.connection.readyState === 1;
 const referenceFields = {
-  Product: ['images', 'variants.images', 'variantImageAssets'], DealerProfile: ['kycDocuments'],
+  Product: ['images', 'variants.images', 'variantImageAssets'], DealerProfile: ['kycDocuments'], User: ['installerDocuments'],
   Brand: ['logo'], Banner: ['image'], PromotionalBanner: ['image'], TrustBadge: ['icon'],
   WebsiteSettings: ['favicon', 'logo', 'ogImage'], BannerGrid: ['sections.images'],
   SeasonalTheme: ['draft.assets.header', 'draft.assets.background', 'draft.assets.footer', 'published.assets.header', 'published.assets.background', 'published.assets.footer', 'history.config.assets.header', 'history.config.assets.background', 'history.config.assets.footer'],

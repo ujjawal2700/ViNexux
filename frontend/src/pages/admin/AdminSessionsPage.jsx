@@ -15,7 +15,7 @@ import ErrorState from '../../components/ui/ErrorState';
 import Toast from '../../components/ui/Toast';
 import { ShieldAlert, Eye, LogOut, Laptop, Smartphone, Globe, Clock, Trash2 } from 'lucide-react';
 
-const profilePath = (user, role) => !user?._id ? null : role === 'admin' ? (user.isEmployee ? `/admin/access/employees/${user._id}` : `/admin/super-admins/${user._id}`) : role === 'dealer' ? `/admin/dealer-accounts/${user.dealerProfileId || user._id}` : `/admin/customers/${user._id}`;
+const profilePath = (user, role) => !user?._id ? null : role === 'admin' ? (user.isEmployee ? `/admin/access/employees/${user._id}` : `/admin/super-admins/${user._id}`) : role === 'installer' ? `/admin/installers/${user._id}` : role === 'dealer' ? `/admin/dealer-accounts/${user.dealerProfileId || user._id}` : `/admin/customers/${user._id}`;
 const SessionUserName = ({ user, role }) => { const path = profilePath(user, role); const name = user.fullName || user.name || 'Unknown user'; return path ? <Link to={path} className="font-semibold text-primary underline underline-offset-2">{name}</Link> : <span>{name}</span>; };
 
 const AdminSessionsPage = () => {

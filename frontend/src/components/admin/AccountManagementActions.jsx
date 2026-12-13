@@ -17,7 +17,7 @@ const commonFields = [['fullName', 'Full name', true], ['email', 'Email address'
 const dealerFields = [['companyName', 'Company name', true], ['gstin', 'GSTIN'], ['pan', 'PAN'], ['whatsappNumber', 'WhatsApp number'], ['city', 'City'], ['state', 'State'], ['pincode', 'Pincode']];
 const limits = { fullName: 100, email: 254, phone: 10, address: 255, companyName: 150, gstin: 15, pan: 10, whatsappNumber: 10, city: 100, state: 100, pincode: 6 };
 
-export default function AccountManagementActions({ role, record, onSaved, layout = 'inline', showDelete = true }) {
+export default function AccountManagementActions({ role, record, onSaved, onDeleted, layout = 'inline', showDelete = true }) {
   const { adminUser } = useAuth();
   const [open, setOpen] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -25,30 +25,47 @@ export default function AccountManagementActions({ role, record, onSaved, layout
   const [error, setError] = useState('');
   const [form, setForm] = useState({});
   const [files, setFiles] = useState({});
+  const [documentRecord, setDocumentRecord] = useState(null);
   const saving = useRef(false);
   const fileInputs = useRef({});
   if (!isSuperAdmin(adminUser)) return null;
   const dealer = role === 'dealer';
   if (dealer && !record) return <DealerEnrollmentAction onSaved={onSaved} />;
-  const label = dealer ? 'Dealer' : 'Customer';
-  const base = dealer ? '/admin/dealer-accounts' : '/admin/customers';
+  const installer = role === 'installer';
+  const label = dealer ? 'Dealer' : installer ? 'Installer' : 'Customer';
+  const base = dealer ? '/admin/dealer-accounts' : installer ? '/admin/installers' : '/admin/customers';
   const user = dealer ? record?.userId : record;
   const fields = [...commonFields.map(([key, title, required]) => [key, title, key === 'email' && !dealer && !user?.email ? false : required]), ...(dealer ? dealerFields : [])];
-  const start = () => {
-    const values = Object.fromEntries(fields.map(([key]) => [key, (commonFields.some(([name]) => name === key) ? user?.[key] : record?.[key]) || '']));
-    if (dealer) values.address = record?.address || user?.address || '';
-    setForm({ ...values, accountStatus: user?.accountStatus || 'active', ...(dealer ? { organisationType: record?.organisationType || 'Proprietorship', dealerDiscountPercent: record?.dealerDiscountPercent || 0 } : { customerDiscountPercent: record?.customerDiscountPercent || 0, showDealerPrices: record?.showDealerPrices === true }) });
-    setFiles({}); setError(''); setOpen(true);
+  const start = async () => {
+    if (busy) return;
+    setError('');
+    let currentRecord = record;
+    if (installer && record) {
+      setBusy(true);
+      try {
+        const response = await apiClient.get(`${base}/${record._id}`);
+        currentRecord = response.data.data.user;
+      } catch (err) {
+        setError(err.response?.data?.message || 'Could not load the current installer details.');
+        return;
+      } finally { setBusy(false); }
+    }
+    const currentUser = dealer ? currentRecord?.userId : currentRecord;
+    const values = Object.fromEntries(fields.map(([key]) => [key, (commonFields.some(([name]) => name === key) ? currentUser?.[key] : currentRecord?.[key]) || '']));
+    if (dealer) values.address = currentRecord?.address || currentUser?.address || '';
+    setForm({ ...values, accountStatus: currentUser?.accountStatus || 'active', ...(installer ? {} : dealer ? { organisationType: currentRecord?.organisationType || 'Proprietorship', dealerDiscountPercent: currentRecord?.dealerDiscountPercent || 0 } : { customerDiscountPercent: currentRecord?.customerDiscountPercent || 0, showDealerPrices: currentRecord?.showDealerPrices === true }) });
+    setDocumentRecord(currentRecord);
+    setFiles({}); setOpen(true);
   };
   const save = async event => {
     event.preventDefault();
     if (saving.current) return;
     saving.current = true; setBusy(true); setError('');
     try {
-      if (record && dealer && Object.values(files).some(Boolean)) {
+      if ((dealer || installer) && Object.values(files).some(Boolean)) {
         const payload = new FormData(); payload.append('details', JSON.stringify(form));
         for (const [type, file] of Object.entries(files)) if (file) payload.append(type, file);
-        await apiClient.put(`${base}/${record._id}`, payload, { headers: { 'Content-Type': 'multipart/form-data' } });
+        await apiClient[record ? 'put' : 'post'](record ? `${base}/${record._id}` : base, payload, { headers: { 'Content-Type': 'multipart/form-data' } });
       } else if (record) await apiClient.put(`${base}/${record._id}`, form);
       else await apiClient.post(base, form);
       setOpen(false); setFiles({}); onSaved?.();
@@ -57,14 +74,14 @@ export default function AccountManagementActions({ role, record, onSaved, layout
   };
   const remove = async () => {
     setBusy(true); setError('');
-    try { await apiClient.delete(`${base}/${record._id}`); setRemoving(false); onSaved?.(); }
+    try { await apiClient.delete(`${base}/${record._id}`); setRemoving(false); if (onDeleted) onDeleted(); else onSaved?.(); }
     catch (err) { setRemoving(false); setError(err.response?.data?.message || 'Could not delete the account.'); }
     finally { setBusy(false); }
   };
   return <>
     <span className={layout === 'grid' ? 'contents' : 'inline-flex flex-wrap items-center gap-2'}>
-      <Button size="sm" variant={record ? 'outline' : 'primary'} className="min-h-9 text-sm" onClick={start}>{record ? 'Edit' : `Create ${label}`}</Button>
-      {record && showDelete && <Button size="sm" variant="outline" className="min-h-9 border-rose-200 text-sm text-rose-700 hover:bg-rose-50" onClick={() => { setError(''); setRemoving(true); }}>Delete</Button>}
+      <Button size="sm" variant={record ? 'outline' : 'primary'} className="min-h-9 text-sm" disabled={busy} onClick={start}>{record ? 'Edit' : `Create ${label}`}</Button>
+      {record && showDelete && <Button size="sm" variant="outline" className="min-h-9 border-rose-200 text-sm text-rose-700 hover:bg-rose-50" disabled={busy} onClick={() => { setError(''); setRemoving(true); }}>Delete</Button>}
     </span>
     {error && !open && <p role="alert" className="text-xs text-rose-700">{error}</p>}
     <Modal isOpen={open} onClose={busy ? undefined : () => setOpen(false)} closeOnOutsideClick={!busy} size="lg" title={`${record ? 'Edit' : 'Create'} ${label} Account`} description="Contact changes reset verification and sign out existing sessions.">
@@ -79,17 +96,17 @@ export default function AccountManagementActions({ role, record, onSaved, layout
             <input aria-label="Extra global dealer discount (%)" type="number" min="-100" max="100" step="0.01" required className="block w-full rounded-lg border p-2" value={form.dealerDiscountPercent ?? 0} onChange={event => setForm(previous => ({ ...previous, dealerDiscountPercent: event.target.value === '' ? '' : Number(event.target.value) }))} />
             <span className="block text-xs font-normal text-gray-500">Super admin only. Dealers see final prices without a special-discount label. Positive values reduce prices; negative values increase prices. Use 0 for ordinary dealer pricing.</span>
           </label></>}
-          {!dealer && <label className="space-y-2 text-sm font-medium"><span className="flex items-center gap-2"><input type="checkbox" role="switch" aria-label="Show dealer prices" checked={form.showDealerPrices === true} onChange={event => setForm(previous => ({ ...previous, showDealerPrices: event.target.checked }))} />Show dealer prices</span><span className="block text-xs font-normal text-gray-500">Uses dealer prices in the portal and POS. This customer stays under B2C billing. Any customer discount applies to the selected price.</span></label>}
-          {!dealer && <label className="space-y-1 text-sm font-medium">Customer discount (%)<input aria-label="Customer discount (%)" type="number" min="0" max="100" step="0.01" required className="block w-full rounded-lg border p-2" value={form.customerDiscountPercent ?? 0} onChange={event => setForm(previous => ({ ...previous, customerDiscountPercent: event.target.value === '' ? '' : Number(event.target.value) }))} /><span className="block text-xs font-normal text-gray-500">Applies to this customer’s storefront prices, cart and orders. Use 0 to remove.</span></label>}
+          {!dealer && !installer && <label className="space-y-2 text-sm font-medium"><span className="flex items-center gap-2"><input type="checkbox" role="switch" aria-label="Show dealer prices" checked={form.showDealerPrices === true} onChange={event => setForm(previous => ({ ...previous, showDealerPrices: event.target.checked }))} />Show dealer prices</span><span className="block text-xs font-normal text-gray-500">Uses dealer prices in the portal and POS. This customer stays under B2C billing. Any customer discount applies to the selected price.</span></label>}
+          {!dealer && !installer && <label className="space-y-1 text-sm font-medium">Customer discount (%)<input aria-label="Customer discount (%)" type="number" min="0" max="100" step="0.01" required className="block w-full rounded-lg border p-2" value={form.customerDiscountPercent ?? 0} onChange={event => setForm(previous => ({ ...previous, customerDiscountPercent: event.target.value === '' ? '' : Number(event.target.value) }))} /><span className="block text-xs font-normal text-gray-500">Applies to this customer’s storefront prices, cart and orders. Use 0 to remove.</span></label>}
           {dealer && <label className="space-y-1 text-sm font-medium">Organisation type<select aria-label="Organisation type" className="block w-full rounded-lg border p-2" value={form.organisationType} onChange={e => setForm(prev => ({ ...prev, organisationType: e.target.value }))}>{ORGANISATION_TYPES.map(value => <option key={value}>{value}</option>)}</select></label>}
           <label className="space-y-1 text-sm font-medium">Account status<select className="block w-full rounded-lg border p-2" value={form.accountStatus} onChange={e => setForm(prev => ({ ...prev, accountStatus: e.target.value }))}>{['active', 'pending', 'blocked'].map(value => <option key={value}>{value}</option>)}</select></label>
         </div>
-        {dealer && <section aria-label="Dealer document uploads" className="space-y-3 border-t pt-4">
-          <h3 className="text-base font-semibold">Dealer documents</h3>
+        {(dealer || installer) && <section aria-label={`${label} document uploads`} className="space-y-3 border-t pt-4">
+          <h3 className="text-base font-semibold">{label} documents</h3>
           <p className="text-sm text-gray-600">All documents are optional. Add missing documents or replace an existing file. Replacements take effect when you save the account.</p>
           <p className="text-xs text-gray-500">PDF, JPG, PNG, WebP or SVG; up to 5 MB per document.</p>
-          <div className="grid gap-3 sm:grid-cols-2">{documentFields.map(([type, title]) => {
-            const current = record?.kycDocuments?.find(document => document.type === type);
+          <div className="grid gap-3 sm:grid-cols-2">{documentFields.filter(([type]) => !installer || ['aadhaar-front', 'aadhaar-back'].includes(type)).map(([type, title]) => {
+            const current = (installer ? documentRecord?.installerDocuments : record?.kycDocuments)?.find(document => document.type === type);
             return <div key={type} className="min-w-0 space-y-2 rounded-lg border p-3">
               <p className="text-sm font-semibold">{title}</p>
               {current?.url ? <a href={current.url} target="_blank" rel="noopener noreferrer" className="inline-block text-sm text-primary underline">View current {title}</a> : <p className="text-xs text-gray-500">No document uploaded</p>}
@@ -108,9 +125,9 @@ export default function AccountManagementActions({ role, record, onSaved, layout
           })}</div>
         </section>}
         </fieldset>
-        {!record && <p className="text-xs text-gray-500">The account holder signs in using OTP. Customers without an email address will be asked to add and verify one when they sign in.</p>}
+        {!record && <p className="text-xs text-gray-500">The account holder signs in using OTP on their mobile number.</p>}
         {error && <p role="alert" className="text-rose-700">{error}</p>}
-        <div className="flex justify-end gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={() => setOpen(false)}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? 'Saving…' : record ? 'Save Account' : dealer ? 'Create & Approve Dealer' : 'Create Customer'}</Button></div>
+        <div className="flex justify-end gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={() => setOpen(false)}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? 'Saving…' : record ? 'Save Account' : dealer ? 'Create & Approve Dealer' : `Create ${label}`}</Button></div>
       </form>
     </Modal>
     <ConfirmDialog isOpen={removing} onClose={busy ? undefined : () => setRemoving(false)} onConfirm={remove} isLoading={busy} variant="danger" title={`Delete ${label} Account`} confirmText="Delete Account" message={`Permanently delete ${user?.fullName || record?.companyName || 'this account'}? Their sign-in, saved cart and dealer access will be removed. Historical enquiries and invoices will remain. This cannot be undone.`} />

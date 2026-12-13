@@ -1,3 +1,5 @@
+import { adminQuotationRoutes, receivedQuotationRoutes } from './adminQuotation.routes.js';
+import adminInstallerRoutes from './adminInstaller.routes.js';
 import ledgerRoutes from './ledger.routes.js';
 import { cctvQuoteRoutes, adminCctvQuoteRoutes } from './cctvQuote.routes.js';
 import seoRoutes from './seo.routes.js';
@@ -72,6 +74,7 @@ router.use('/admin/brands', adminBrandRoutes);
 router.use('/admin/dealers', adminDealerRoutes);
 router.use('/admin/dealer-accounts', dealerAccountsRoutes);
 router.use('/admin/enquiries', adminEnquiryRoutes);
+router.use('/admin/installers', adminInstallerRoutes);
 router.use('/admin/customers', adminCustomerRoutes);
 router.use('/admin/sessions', adminSessionRoutes);
 router.use('/admin/reports', adminReportRoutes);
@@ -88,6 +91,8 @@ router.use('/cart', cartRoutes);
 router.use('/enquiries', enquiryRoutes);
 router.use('/quotations', cctvQuoteRoutes);
 router.use('/admin/quotations', adminCctvQuoteRoutes);
+router.use('/admin/customer-quotations', adminQuotationRoutes);
+router.use('/received-quotations', receivedQuotationRoutes);
 router.use('/addresses', addressRoutes);
 
 // Mount push notification token registration (any authenticated role)

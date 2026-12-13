@@ -323,13 +323,14 @@ export const getPublicProducts = async (query = {}, user = null, options = {}) =
       as: '_pricing',
     } });
   }
-  const ordinaryPrice = approvedDealer
+  const isInstaller = user?.role === 'installer';
+  const ordinaryPrice = isInstaller ? { $cond: [{ $gt: ['$installerPrice', 0] }, '$installerPrice', '$standardPrice'] } : approvedDealer
     ? { $ifNull: [{ $arrayElemAt: ['$_pricing.price', 0] }, { $cond: [{ $gt: ['$dealerPrice', 0] }, '$dealerPrice', '$standardPrice'] }] }
     : customerDealerPrices ? { $cond: [{ $gt: ['$dealerPrice', 0] }, '$dealerPrice', '$standardPrice'] } : '$standardPrice';
   pricingStages.push({ $set: { applicablePrice: dealerDiscountExpression(installerPriceExpression({ $cond: [
     { $gt: [{ $size: { $ifNull: ['$variants', []] } }, 0] },
     { $ifNull: [{ $min: { $map: { input: { $filter: { input: '$variants', as: 'option', cond: { $ne: ['$$option.isActive', false] } } }, as: 'option',
-      in: usesDealerPrices ? { $cond: [{ $gt: ['$$option.dealerPrice', 0] }, '$$option.dealerPrice', '$$option.standardPrice'] } : '$$option.standardPrice' } } }, 0] }, ordinaryPrice,
+      in: isInstaller ? { $cond: [{ $gt: ['$$option.installerPrice', 0] }, '$$option.installerPrice', '$$option.standardPrice'] } : usesDealerPrices ? { $cond: [{ $gt: ['$$option.dealerPrice', 0] }, '$$option.dealerPrice', '$$option.standardPrice'] } : '$$option.standardPrice' } } }, 0] }, ordinaryPrice,
   ] }, installerPercent), discountPercent) } });
 
   if (query.inStock === 'true' || query.inStock === true) selections.push({ dimension: 'availability', condition: { stockLevel: { $gt: 0 } } });
@@ -460,7 +461,8 @@ export const getPublicProducts = async (query = {}, user = null, options = {}) =
   const products = result.products.map((product) => {
     if (hasVariants(product)) {
       product.variants = activeVariants(product).map(option => {
-        const row = { ...option, applicablePrice: applyDealerDiscount(applyInstallerPriceIncrease(usesDealerPrices && option.dealerPrice > 0 ? option.dealerPrice : option.standardPrice, installerPercent), discountPercent) };
+        const row = { ...option, applicablePrice: applyDealerDiscount(applyInstallerPriceIncrease(isInstaller ? (option.installerPrice > 0 ? option.installerPrice : option.standardPrice) : usesDealerPrices && option.dealerPrice > 0 ? option.dealerPrice : option.standardPrice, installerPercent), discountPercent) };
+        if (!isInstaller && user?.role !== 'admin') delete row.installerPrice;
         if (approvedDealer) row.dealerPrice = row.applicablePrice;
         else delete row.dealerPrice;
         return row;
@@ -469,6 +471,7 @@ export const getPublicProducts = async (query = {}, user = null, options = {}) =
       product.stockQuantity = variantSummary(product.variants).availableStock;
       product.applicablePrice = product.variants.length ? Math.min(...product.variants.map(option => option.applicablePrice)) : 0;
     }
+    if (!isInstaller && user?.role !== 'admin') delete product.installerPrice;
     if (approvedDealer) product.dealerPrice = product.applicablePrice;
     else delete product.dealerPrice;
     if (!pricesVisible) product = withoutStorefrontPrices(product);

@@ -103,3 +103,13 @@ test('sheet non-price saves guard the timestamp and return a conflict if another
   });
   await expect(productService.updateProduct(id, { name: 'Sheet edit', expectedUpdatedAt: document.updatedAt }, actor)).rejects.toMatchObject({ statusCode: 409 });
 });
+
+
+test('installer price edits persist and record the admin and previous value atomically', async () => {
+  const { write } = setup();
+  const result = await productService.updateProduct(id, { installerPrice: 95 }, actor);
+  expect(result.installerPrice).toBe(95);
+  expect(write.mock.calls[0][1].$push.priceHistory.$each).toEqual([
+    expect.objectContaining({ priceType: 'installer', previousPrice: 0, newPrice: 95, changedBy: actor._id }),
+  ]);
+});

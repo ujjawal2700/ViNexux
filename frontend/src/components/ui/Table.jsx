@@ -40,7 +40,7 @@ export const Table = ({ columns, data, isLoading = false, emptyMessage = 'No dat
 
 const TableHeader = ({ children, className = '' }) => <thead className={`${theadClass} ${className}`}>{children}</thead>;
 const TableBody = ({ children, className = '' }) => <tbody className={`${tbodyClass} ${className}`}>{children}</tbody>;
-const TableRow = ({ children, className = '', onClick }) => <tr className={`${rowClass} ${className}`} onClick={onClick}>{children}</tr>;
+const TableRow = ({ children, className = '', ...props }) => <tr className={`${rowClass} ${className}`} {...props}>{children}</tr>;
 const TableHead = ({ children, className = '' }) => <th className={headCellClass(className)}>{children}</th>;
 const TableCell = ({ children, className = '', colSpan, onClick }) => <td className={bodyCellClass(className)} colSpan={colSpan} onClick={onClick}>{children}</td>;
 

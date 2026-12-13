@@ -35,7 +35,7 @@ describe('repository integrity', () => {
   test('backend startup launches only the application entry point', () => {
     const backend = JSON.parse(readFileSync(resolve(root, 'backend/package.json'), 'utf8'));
     expect(backend.scripts.start).toBe('node src/server.js');
-    expect(backend.scripts.dev).toBe('nodemon src/server.js');
+    expect(backend.scripts.dev).toBe('NODE_ENV=development nodemon src/server.js');
     expect(existsSync(resolve(root, 'backend/api.js'))).toBe(false);
     expect(existsSync(resolve(root, 'backend/init'))).toBe(false);
     expect(existsSync(resolve(root, 'frontend/init'))).toBe(false);

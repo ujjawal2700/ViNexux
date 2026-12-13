@@ -17,6 +17,7 @@ export const ConfirmDialog = ({
   isDanger,
   variant,
   isLoading = false,
+  children,
 }) => {
   const resolvedDescription = message ?? description ?? 'This action cannot be undone.';
   const resolvedIsDanger = isDanger ?? variant === 'danger';
@@ -65,6 +66,7 @@ export const ConfirmDialog = ({
           {resolvedDescription}
         </DialogPrimitive.Description>
       </div>
+      {children}
     </Modal>
   );
 };

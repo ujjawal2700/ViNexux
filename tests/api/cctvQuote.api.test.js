@@ -160,3 +160,15 @@ test('wrong camera mappings cannot expose a UPS or memory card as a camera or sa
   expect(manual.body.data.quote.pricing.priced).toBe(false);
   expect(manual.body.data.quote.pricing.lines.some(line => line.name.includes('UPS'))).toBe(false);
 });
+
+
+test.each(['customer', 'dealer', 'installer'])('saved CCTV requests snapshot the %s creator role', async role => {
+  user.role = role;
+  const created = await request.post('/api/quotations').set('Authorization', auth()).send(payload());
+  expect(created.status).toBe(200);
+  expect(created.body.data.quote.creatorRole).toBe(role);
+  user.role = 'admin';
+  const listed = await request.get('/api/admin/quotations').set('Authorization', auth());
+  expect(listed.status).toBe(200);
+  expect(listed.body.data.quotes[0].creatorRole).toBe(role);
+});

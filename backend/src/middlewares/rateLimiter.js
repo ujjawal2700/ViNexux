@@ -2,8 +2,8 @@ import rateLimit from 'express-rate-limit';
 import { MongoRateLimitStore } from '../utils/mongoRateLimitStore.js';
 import { config } from '../config/env.js';
 
-const isDevOrTest = process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test';
-const isTest = process.env.NODE_ENV === 'test';
+// env.js resolves an unset NODE_ENV to development, just like the server.
+export const skipDevelopmentRateLimit = () => ['development', 'test'].includes(config.nodeEnv);
 const normalizeIdentifier = (value = '') => {
   const normalized = value.trim().toLowerCase();
   return normalized.includes('@') ? normalized : normalized.replace(/\D/g, '');
@@ -19,7 +19,7 @@ const normalizeIdentifier = (value = '') => {
 export const apiRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 300,
-  skip: () => isDevOrTest,
+  skip: skipDevelopmentRateLimit,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -41,7 +41,7 @@ export const authRateLimiter = rateLimit({
   passOnStoreError: true,
   windowMs: 10 * 60 * 1000,
   max: 30,
-  skip: () => isDevOrTest,
+  skip: skipDevelopmentRateLimit,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -66,7 +66,7 @@ export const otpRequestRateLimiter = rateLimit({
   // Refund gateway/server failures; invalid requests still count against abuse limits.
   skipFailedRequests: true,
   requestWasSuccessful: (_req, res) => res.statusCode < 500,
-  skip: () => isTest,
+  skip: skipDevelopmentRateLimit,
   keyGenerator: (req) => `otp:${normalizeIdentifier(req.body?.identifier) || 'missing'}`,
   standardHeaders: true,
   legacyHeaders: false,
@@ -88,7 +88,7 @@ export const customerEmailRequestRateLimiter = rateLimit({
   store: new MongoRateLimitStore({ prefix: 'email-completion' }),
   windowMs: config.otpRequestWindowMinutes * 60000,
   max: config.otpRequestMax,
-  skip: () => isTest,
+  skip: skipDevelopmentRateLimit,
   keyGenerator: req => `email-completion:${req.user._id}`,
   standardHeaders: true,
   legacyHeaders: false,
@@ -105,7 +105,7 @@ export const otpRateLimiter = rateLimit({
   passOnStoreError: true,
   windowMs: 15 * 60 * 1000,
   max: 15,
-  skip: () => isDevOrTest,
+  skip: skipDevelopmentRateLimit,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -126,7 +126,7 @@ export const resendRateLimiter = rateLimit({
   passOnStoreError: true,
   windowMs: 15 * 60 * 1000,
   max: 20,
-  skip: () => isDevOrTest,
+  skip: skipDevelopmentRateLimit,
   standardHeaders: true,
   legacyHeaders: false,
   message: {

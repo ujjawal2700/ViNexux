@@ -27,7 +27,7 @@ for (const path of new Set(paths)) {
   if (/(^|\/)\.env(?:\.|$)/.test(path) && !path.endsWith('.env.example')) failures.push(`Tracked environment file: ${path}`);
 }
 for (const [path, expected] of [
-  ['backend/package.json', { start: 'node src/server.js', dev: 'nodemon src/server.js' }],
+  ['backend/package.json', { start: 'node src/server.js', dev: 'NODE_ENV=development nodemon src/server.js' }],
   ['frontend/package.json', { dev: 'vite', build: 'vite build' }],
 ]) {
   const scripts = JSON.parse(read(path)).scripts;

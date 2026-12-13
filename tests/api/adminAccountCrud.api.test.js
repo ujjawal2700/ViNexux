@@ -28,19 +28,19 @@ const enroll = (body = details, { path = '/dealer', role = 'admin', documents = 
 };
 let request, users, profiles, session, lookup;
 beforeEach(() => {
-  jest.spyOn(LedgerEntry, 'exists').mockReturnValue({ session: async () => null });
-  jest.spyOn(PosSale, 'exists').mockReturnValue({ session: async () => null });
+  jest.spyOn(LedgerEntry, 'exists').mockReturnValue({ select() { return this; }, session: async () => null });
+  jest.spyOn(PosSale, 'exists').mockReturnValue({ select() { return this; }, session: async () => null });
   users = []; profiles = [];
   jest.spyOn(storageService, 'uploadFile').mockImplementation(async file => ({ url: `https://storage.example/${file.originalname}`, publicId: `kyc/${file.originalname}` }));
   jest.spyOn(storageService, 'deleteFile').mockResolvedValue({});
-  jest.spyOn(DealerProfile, 'exists').mockReturnValue({ session: async () => null });
+  jest.spyOn(DealerProfile, 'exists').mockReturnValue({ select() { return this; }, session: async () => null });
   session = { withTransaction: jest.fn(async fn => fn()), endSession: jest.fn() };
   jest.spyOn(mongoose, 'startSession').mockResolvedValue(session);
   jest.spyOn(User.prototype, 'save').mockImplementation(async function () { await this.validate(); users.push(this); return this; });
   jest.spyOn(DealerProfile.prototype, 'save').mockImplementation(async function () { await this.validate(); profiles.push(this); return this; });
-  lookup = jest.spyOn(User, 'findOne').mockImplementation(() => ({ session: async () => null }));
-  jest.spyOn(DealerProfile, 'findOne').mockImplementation(() => ({ session: async () => null }));
-  jest.spyOn(DealerProfile, 'findById').mockImplementation(() => ({ session: async () => null }));
+  lookup = jest.spyOn(User, 'findOne').mockImplementation(() => ({ select() { return this; }, session: async () => null }));
+  jest.spyOn(DealerProfile, 'findOne').mockImplementation(() => ({ select() { return this; }, session: async () => null }));
+  jest.spyOn(DealerProfile, 'findById').mockImplementation(() => ({ select() { return this; }, session: async () => null }));
   for (const [model, method] of [[User, 'deleteOne'], [DealerProfile, 'deleteOne'], [DealerPricing, 'deleteMany'], [Cart, 'deleteMany'], [PushDevice, 'deleteMany'], [OtpVerification, 'deleteMany'], [Session, 'deleteMany'], [Session, 'updateMany']]) jest.spyOn(model, method).mockResolvedValue({ deletedCount: 1 });
   const app = express(); app.use(express.json());
   app.use((req, res, next) => {
@@ -48,7 +48,7 @@ beforeEach(() => {
     if (!role) return res.sendStatus(401);
     req.user = { _id: actorId, role: role === 'employee' ? 'admin' : role, isEmployee: role === 'employee' }; next();
   });
-  for (const role of ['customer', 'dealer']) { const router = express.Router(); mountAccountCrud(router, role); app.use(`/${role}`, router); }
+  for (const role of ['customer', 'dealer', 'installer']) { const router = express.Router(); mountAccountCrud(router, role); app.use(`/${role}`, router); }
   app.use(errorHandler); request = supertest(app);
 });
 afterEach(() => jest.restoreAllMocks());
@@ -103,8 +103,8 @@ test('rejects role injection, forged approval metadata, invalid contacts and mal
 test('contact edits reset verification, unlink Google sign-in and revoke sessions without approving pending dealers', async () => {
   const user = new User({ _id: userId, fullName: 'Old Name', email: 'old@example.com', phone: '9876543211', role: 'dealer', isPhoneVerified: true, isEmailVerified: true, googleId: 'old-google' });
   const profile = new DealerProfile({ _id: profileId, userId, companyName: 'Old Company', status: 'pending' });
-  lookup.mockReturnValue({ session: async () => user });
-  DealerProfile.findOne.mockReturnValue({ session: async () => profile });
+  lookup.mockReturnValue({ select() { return this; }, session: async () => user });
+  DealerProfile.findOne.mockReturnValue({ select() { return this; }, session: async () => profile });
   const res = await request.put(`/dealer/${userId}`).set('x-role', 'admin').send(input);
   expect(res.status).toBe(200); expect(user.fullName).toBe(input.fullName);
   expect(user.isEmailVerified).toBe(false); expect(user.isPhoneVerified).toBe(false); expect(user.googleId).toBeUndefined();
@@ -113,8 +113,8 @@ test('contact edits reset verification, unlink Google sign-in and revoke session
   expect(profile.status).toBe('pending');
 });
 test('deletes only customer/dealer accounts, related sessions/cart/pricing, and keeps transaction history', async () => {
-  lookup.mockReturnValue({ session: async () => new User({ _id: userId, fullName: 'Owner', email: input.email, role: 'dealer' }) });
-  DealerProfile.findOne.mockReturnValue({ session: async () => ({ _id: profileId }) });
+  lookup.mockReturnValue({ select() { return this; }, session: async () => new User({ _id: userId, fullName: 'Owner', email: input.email, role: 'dealer' }) });
+  DealerProfile.findOne.mockReturnValue({ select() { return this; }, session: async () => ({ _id: profileId }) });
   const res = await request.delete(`/dealer/${userId}`).set('x-role', 'admin');
   expect(res.status).toBe(200);
   expect(User.deleteOne).toHaveBeenCalledWith({ _id: expect.anything(), role: 'dealer' }, { session });
@@ -134,9 +134,9 @@ test('duplicate email or phone returns a useful conflict and ends the transactio
 test('dealer profile IDs resolve to the role-checked user for editing', async () => {
   const user = new User({ _id: userId, fullName: input.fullName, email: input.email, phone: input.phone, role: 'dealer' });
   const profile = new DealerProfile({ _id: profileId, userId, companyName: 'Old Company', status: 'approved', kycVerifiedBy: actorId });
-  lookup.mockReturnValueOnce({ session: async () => null }).mockReturnValue({ session: async () => user });
-  DealerProfile.findById.mockReturnValue({ session: async () => profile });
-  DealerProfile.findOne.mockReturnValue({ session: async () => profile });
+  lookup.mockReturnValueOnce({ select() { return this; }, session: async () => null }).mockReturnValue({ select() { return this; }, session: async () => user });
+  DealerProfile.findById.mockReturnValue({ select() { return this; }, session: async () => profile });
+  DealerProfile.findOne.mockReturnValue({ select() { return this; }, session: async () => profile });
   const res = await request.put(`/dealer/${profileId}`).set('x-role', 'admin').send({ ...input, organisationType: 'Private Limited Company' });
   expect(res.status).toBe(200); expect(profile.organisationType).toBe('Private Limited Company');
   expect(String(profile.kycVerifiedBy)).toBe(actorId);
@@ -168,9 +168,9 @@ test('provided business fields and coordinates are validated, and document URLs 
 
 test('converts the existing customer atomically, preserves identity and history, and revokes old sessions', async () => {
   const user = new User({ _id: userId, fullName: 'Existing Customer', email: 'customer@example.com', phone: '9888888888', role: 'customer', accountStatus: 'active', isEmailVerified: true, googleId: 'keep-google', currentSessionId: 'old-session' });
-  lookup.mockReturnValue({ session: async () => user });
+  lookup.mockReturnValue({ select() { return this; }, session: async () => user });
   const existing = new DealerProfile({ _id: profileId, userId, companyName: 'Old application', applicationSource: 'customer', applicationState: 'draft', status: 'pending' });
-  DealerProfile.findOne.mockReturnValue({ session: async () => existing });
+  DealerProfile.findOne.mockReturnValue({ select() { return this; }, session: async () => existing });
   const res = await enroll(businessDetails(), { path: `/customer/${userId}/convert-to-dealer` });
   expect(res.status).toBe(200);
   expect(res.body.data.user._id).toBe(userId);
@@ -188,7 +188,7 @@ test('conversion rejects employees, wrong-role/missing users, blocked customers,
   const path = `/customer/${userId}/convert-to-dealer`;
   expect((await enroll(businessDetails(), { path, role: 'employee' })).status).toBe(403);
   expect((await enroll(businessDetails(), { path })).status).toBe(404);
-  lookup.mockReturnValue({ session: async () => new User({ _id: userId, fullName: 'Blocked Customer', email: 'blocked@example.com', role: 'customer', accountStatus: 'blocked' }) });
+  lookup.mockReturnValue({ select() { return this; }, session: async () => new User({ _id: userId, fullName: 'Blocked Customer', email: 'blocked@example.com', role: 'customer', accountStatus: 'blocked' }) });
   expect((await enroll(businessDetails(), { path })).status).toBe(409);
   expect((await enroll({ ...businessDetails(), role: 'admin' }, { path })).status).toBe(400);
   expect((await enroll(businessDetails(), { path: '/customer/invalid/convert-to-dealer' })).status).toBe(400);
@@ -196,7 +196,7 @@ test('conversion rejects employees, wrong-role/missing users, blocked customers,
 });
 
 test('duplicate business identifiers and failed uploads clean up files without granting dealer access', async () => {
-  DealerProfile.exists.mockReturnValue({ session: async () => ({ _id: profileId }) });
+  DealerProfile.exists.mockReturnValue({ select() { return this; }, session: async () => ({ _id: profileId }) });
   expect((await enroll()).status).toBe(409);
   expect(storageService.deleteFile).toHaveBeenCalledTimes(3);
   expect(profiles).toHaveLength(0);
@@ -222,9 +222,9 @@ test('dealer enrollment rejects executable files, unknown document fields and ov
 
 test('conversion requires both Aadhaar photos and retains the legacy document', async () => {
   const user = new User({ _id: userId, fullName: 'Existing Customer', email: 'customer@example.com', phone: '9888888888', role: 'customer', accountStatus: 'active' });
-  lookup.mockReturnValue({ session: async () => user });
+  lookup.mockReturnValue({ select() { return this; }, session: async () => user });
   const existing = new DealerProfile({ _id: profileId, userId, companyName: 'Old application', gstin: details.gstin, kycDocuments: [{ type: 'aadhaar', url: 'https://storage.example/original.pdf' }] });
-  DealerProfile.findOne.mockReturnValue({ session: async () => existing });
+  DealerProfile.findOne.mockReturnValue({ select() { return this; }, session: async () => existing });
   const res = await enroll({ companyName: 'Updated company', gstin: details.gstin }, { path: `/customer/${userId}/convert-to-dealer`, documents: ['aadhaar-front', 'aadhaar-back'] });
   expect(res.status).toBe(200); expect(user.role).toBe('dealer');
   expect(existing.kycDocuments[0].url).toBe('https://storage.example/original.pdf');
@@ -235,9 +235,9 @@ test('conversion requires both Aadhaar photos and retains the legacy document', 
 const existingDealer = () => {
   const user = new User({ _id: userId, fullName: input.fullName, email: input.email, phone: input.phone, role: 'dealer', accountStatus: 'active' });
   const profile = new DealerProfile({ _id: profileId, userId, companyName: input.companyName, status: 'approved', kycVerifiedBy: actorId, kycDocuments: [{ type: 'gst', url: 'https://storage.example/old.pdf', publicId: 'kyc/old' }, { type: 'aadhaar', url: 'https://storage.example/aadhaar.pdf', publicId: 'kyc/aadhaar' }] });
-  lookup.mockImplementation(filter => ({ session: async () => String(filter._id) === userId ? user : null }));
-  DealerProfile.findById.mockReturnValue({ session: async () => profile });
-  DealerProfile.findOne.mockReturnValue({ session: async () => profile });
+  lookup.mockImplementation(filter => ({ select() { return this; }, session: async () => String(filter._id) === userId ? user : null }));
+  DealerProfile.findById.mockReturnValue({ select() { return this; }, session: async () => profile });
+  DealerProfile.findOne.mockReturnValue({ select() { return this; }, session: async () => profile });
   return { user, profile };
 };
 const editWithFile = (body = input, type = 'gst') => request.put(`/dealer/${profileId}`).set('x-role', 'admin').field('details', JSON.stringify(body)).attach(type, Buffer.from('%PDF-1.4 fixture'), { filename: `${type}-replacement.pdf`, contentType: 'application/pdf' });
@@ -283,8 +283,8 @@ test('admin edit rejects unexpected document fields, forged metadata and invalid
 test('only super admins can edit the private dealer discount and old edit clients preserve it', async () => {
   const user = new User({ _id: userId, fullName: input.fullName, email: input.email, phone: input.phone, role: 'dealer' });
   const profile = new DealerProfile({ _id: profileId, userId, companyName: input.companyName, status: 'approved', dealerDiscountPercent: 3 });
-  lookup.mockReturnValue({ session: async () => user });
-  DealerProfile.findOne.mockReturnValue({ session: async () => profile });
+  lookup.mockReturnValue({ select() { return this; }, session: async () => user });
+  DealerProfile.findOne.mockReturnValue({ select() { return this; }, session: async () => profile });
   for (const dealerDiscountPercent of [-101, 101, 3.123, '3']) {
     expect((await request.put(`/dealer/${userId}`).set('x-role', 'admin').send({ ...input, dealerDiscountPercent })).status).toBe(400);
   }
@@ -320,11 +320,64 @@ test.each([[], ['aadhaar-front'], ['aadhaar-back'], ['aadhaar']].map(documents =
 });
 
 test('accounts with ledger history or unpaid bills cannot be deleted', async () => {
-  lookup.mockReturnValue({ session: async () => new User({ _id: userId, fullName: 'Owner', email: input.email, role: 'customer' }) });
+  lookup.mockReturnValue({ select() { return this; }, session: async () => new User({ _id: userId, fullName: 'Owner', email: input.email, role: 'customer' }) });
   for (const model of [LedgerEntry, PosSale]) {
-    model.exists.mockReturnValueOnce({ session: async () => ({ _id: userId }) });
+    model.exists.mockReturnValueOnce({ select() { return this; }, session: async () => ({ _id: userId }) });
     const result = await request.delete(`/customer/${userId}`).set('x-role', 'admin');
     expect(result.status).toBe(409); expect(result.body.message).toContain('Block the account');
     expect(User.deleteOne).not.toHaveBeenCalled();
   }
+});
+
+
+test.each([[], ['aadhaar-front'], ['aadhaar-front', 'aadhaar-back']].map(documents => [documents]))('installer creation accepts optional Aadhaar documents %j', async documents => {
+  let req = request.post('/installer').set('x-role', 'admin').field('details', JSON.stringify({ fullName: 'Installer Person', phone: '9876543210', address: 'Main road' }));
+  for (const type of documents) req = req.attach(type, Buffer.from('%PDF-1.4 fixture'), { filename: `${type}.pdf`, contentType: 'application/pdf' });
+  const result = await req;
+  expect(result.status).toBe(201);
+  expect(users[0].role).toBe('installer');
+  expect(users[0].installerDocuments.map(doc => doc.type)).toEqual(documents);
+  expect(profiles).toHaveLength(0);
+});
+
+test.each([['customer', 'dealer'], ['customer', 'installer'], ['dealer', 'customer'], ['dealer', 'installer'], ['installer', 'customer'], ['installer', 'dealer']])('admin converts %s to %s without enrollment requirements', async (source, target) => {
+  const user = new User({ _id: userId, fullName: 'Account Owner', phone: '9876543210', email: 'owner@example.com', role: source, accountStatus: 'blocked', status: 'blocked', showDealerPrices: true });
+  const chain = { select() { return this; }, session: async () => user };
+  lookup.mockReturnValue(chain);
+  const result = await request.put(`/${source}/${userId}/role`).set('x-role', 'admin').send({ role: target });
+  expect(result.status).toBe(200);
+  expect(user.role).toBe(target);
+  expect(user.accountStatus).toBe('blocked');
+  expect(user.showDealerPrices).toBe(false);
+  expect(String(user._id)).toBe(userId);
+  expect(Session.updateMany).toHaveBeenCalled();
+  if (target === 'dealer') { expect(profiles[0].status).toBe('approved'); expect(profiles[0].kycDocuments).toHaveLength(0); }
+});
+
+test('direct role changes reject public users, admin-role escalation and forged requirements', async () => {
+  expect((await request.put(`/customer/${userId}/role`).set('x-role', 'customer').send({ role: 'installer' })).status).toBe(403);
+  for (const body of [{ role: 'admin' }, { role: 'installer', accountStatus: 'active' }]) expect((await request.put(`/customer/${userId}/role`).set('x-role', 'admin').send(body)).status).toBe(400);
+});
+
+
+test('phone-only customer converted to dealer remains valid for subsequent login saves', async () => {
+  const user = new User({ _id: userId, fullName: 'Phone Only', phone: '9876543210', role: 'customer', createdVia: 'admin', accountStatus: 'active' });
+  lookup.mockReturnValue({ select() { return this; }, session: async () => user });
+  const result = await request.put(`/customer/${userId}/role`).set('x-role', 'admin').send({ role: 'dealer' });
+  expect(result.status).toBe(200);
+  user.isPhoneVerified = true;
+  expect(user.validateSync()).toBeFalsy();
+});
+
+test('admin edits and deletes an installer account using the same account controls', async () => {
+  const user = new User({ _id: userId, fullName: 'Original Installer', phone: '9876543210', role: 'installer', createdVia: 'admin', accountStatus: 'active', status: 'active' });
+  lookup.mockReturnValue({ select() { return this; }, session: async () => user });
+  const edited = await request.put(`/installer/${userId}`).set('x-role', 'admin').send({ fullName: 'Updated Installer', phone: '9876543210', address: 'Installer road', accountStatus: 'active' });
+  expect(edited.status).toBe(200);
+  expect(user.fullName).toBe('Updated Installer');
+  expect(user.address).toBe('Installer road');
+  expect(user.role).toBe('installer');
+  const deleted = await request.delete(`/installer/${userId}`).set('x-role', 'admin');
+  expect(deleted.status).toBe(200);
+  expect(User.deleteOne).toHaveBeenCalledWith({ _id: user._id, role: 'installer' }, { session });
 });
