@@ -1,4 +1,5 @@
 export const ADMIN_SECTIONS = [
+  ['offers', 'Offers & rewards', 'Marketing'],
   ['campaigns', 'Email & push campaigns', 'Marketing'],
   ['dashboard', 'Overview dashboard', 'Operations'], ['categories', 'Categories', 'Catalog'],
   ['products', 'Products & inventory', 'Catalog'], ['filters', 'Product filters', 'Catalog'], ['brands', 'Brands', 'Catalog'],

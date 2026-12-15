@@ -173,6 +173,7 @@ for (const width of [1440, 390]) test(`admin searches and selects linked catalog
   const link = page.getByRole('link', { name: 'IP Camera — 4MP', exact: true });
   await expect(link).toHaveAttribute('href', `/products/${catalogId}?variant=${catalogVariantId}`);
   await expect(link).toHaveAttribute('target', '_blank');
+  await expect(page.getByText('Model: CAM-4MP', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Custom installation service', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Send to account', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('sent to the customer account');

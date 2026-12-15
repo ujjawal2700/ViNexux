@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { mockApi, seedBrowserSession } from './mockApi.js';
 
-const product = { _id: '507f1f77bcf86cd799439011', name: 'Power Adapter', stockQuantity: 100, standardPrice: 100, images: [] };
+const product = { _id: '507f1f77bcf86cd799439011', name: 'Power Adapter', stockQuantity: 100, purchaseLimit: 100, standardPrice: 100, images: [] };
 
 for (const authenticated of [false, true]) {
   for (const mobile of [false, true]) {

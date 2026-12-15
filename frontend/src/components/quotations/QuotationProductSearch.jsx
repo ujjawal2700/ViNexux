@@ -37,7 +37,7 @@ export default function QuotationProductSearch({ userId, onSelect, disabled = fa
       {products.length > 0 && <ul aria-label="Matching quotation products" className="max-h-72 divide-y overflow-auto rounded-lg border bg-white">{products.map(product => <li key={`${product.productId}:${product.variantId || ''}`} className="flex min-w-0 items-start gap-3 p-3">
         <button type="button" disabled={disabled} aria-label={`Add ${product.name} to quotation`} className="min-w-0 flex-1 text-left text-sm disabled:opacity-50" onClick={() => { if (onSelect(product) !== false) { setSearch(''); setProducts([]); setPagination(null); setPage(1); setLoading(false); setError(''); } }}>
           <strong className="block break-words text-primary">{product.name}</strong>
-          <span className="mt-1 block break-words text-xs text-slate-600">{[product.modelNumber && `Model: ${product.modelNumber}`, product.sku && `SKU: ${product.sku}`].filter(Boolean).join(' · ')}</span>
+          <span className="mt-1 block break-words text-xs text-slate-600">{[product.sku && `SKU: ${product.sku}`].filter(Boolean).join(' · ')}</span>
           <span className="mt-1 block text-xs">{quoteMoney(product.unitPrice)} · {product.stockQuantity > 0 ? `${product.stockQuantity} in stock` : 'Availability to confirm'}</span>
         </button>
         <Link to={quotationProductPath(product)} target="_blank" rel="noopener noreferrer" className="shrink-0 text-xs font-semibold text-primary underline">View product</Link>

@@ -1,0 +1,11 @@
+Offers & rewards
+
+Admins manage campaigns under Marketing → Offers & Rewards. Each campaign has a poster, name, terms, optional start/end times, qualifying quantity, eligible products and a reward. Save unpublished to keep a draft; unpublish to pause it. Deleting or pausing a campaign removes pending rewards without altering previously submitted enquiries.
+
+Eligibility can use explicitly selected products, or a managed brand restricted to selected categories. Quantities combine across eligible products and variants. Matching products added later qualify for brand campaigns. The reward itself never contributes to its own threshold. Each campaign grants one reward bundle per cart unless “Repeat reward” is enabled. Multiple campaigns can apply; reward inventory is allocated to older campaigns first when stock is insufficient.
+
+Create gifts as regular catalog products. Enable “Offer reward only” on the product profile to hide it from public listings and prevent direct cart additions or enquiries. Keep this off for products also sold separately. Product purchase limits continue to apply to paid products; configure suitable limits for bulk offers.
+
+The storefront Offers button opens all active campaign posters. Selecting a poster opens its eligible products. Cart rewards appear in a separate, non-editable Free rewards section; paid and free copies of the same product remain distinct. Only selected cart items qualify. Both signed-in and guest carts receive server-calculated previews. The server recalculates rewards from live campaigns and inventory when a signed-in user submits an enquiry or WhatsApp order. Clients cannot submit their own free reward lines. Changing quantities below the threshold, deselecting qualifying products, expiring/pausing campaigns or insufficient gift stock removes pending rewards.
+
+Enquiries retain gift name, quantity, campaign reference and zero price as historical snapshots. Completing the order deducts reward stock alongside paid stock using the existing transaction. No stock is reserved by cart previews. When paid and free copies of the same product move to POS billing, they combine into one inventory line with a proportional discount preserving the paid total and total quantity.

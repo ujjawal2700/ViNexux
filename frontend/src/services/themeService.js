@@ -7,6 +7,7 @@ export const themeService = {
   get: id => api.get(`${base}/${id}`).then(unwrap),
   create: data => api.post(base, data).then(unwrap),
   save: (id, data) => api.put(`${base}/${id}`, data).then(unwrap),
+  deleteDraft: (id, revision) => api.delete(`${base}/${id}`, { data: { revision } }).then(unwrap),
   action: (id, action, revision) => api.post(`${base}/${id}/${action}`, { revision }).then(unwrap),
   reset: resumeSchedules => api.post(`${base}/reset`, { resumeSchedules }).then(unwrap),
   upload: (id, slot, file) => { const body = new FormData(); body.append('file', file); return api.post(`${base}/${id}/assets/${slot}`, body, { headers: { 'Content-Type': 'multipart/form-data' } }).then(unwrap); },

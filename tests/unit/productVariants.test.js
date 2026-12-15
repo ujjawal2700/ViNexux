@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, jest, test } from '@jest/globals';
+import { Offer } from '../../backend/src/models/Offer.js';
 import { Cart } from '../../backend/src/models/Cart.js';
 import { Category } from '../../backend/src/models/Category.js';
 import { Product } from '../../backend/src/models/Product.js';
@@ -90,6 +91,7 @@ describe('Independent product options', () => {
 test('cart add, quantity edits and removal keep two lengths separate and refresh their actual prices', async () => {
   const product = { ...cable(), categoryId: id, isActive: true, standardPrice: 150, stockQuantity: 11 };
   let stored = [];
+  jest.spyOn(Offer, 'find').mockReturnValue({ sort: () => ({ lean: async () => [] }) });
   jest.spyOn(Product, 'findById').mockResolvedValue(product);
   jest.spyOn(Category, 'findById').mockResolvedValue({ _id: id, isActive: true });
   jest.spyOn(Product, 'find').mockReturnValue({ select: () => ({ lean: async () => [product] }) });

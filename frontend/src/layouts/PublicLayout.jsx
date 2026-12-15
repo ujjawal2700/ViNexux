@@ -8,7 +8,7 @@ import { getRecentSearches, rememberSearch } from '../utils/browsingHistory';
 import { Image } from '../components/ui/Image';
 import React, { Suspense, useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import RouteFallback from '../components/ui/RouteFallback';
-import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
+import { Outlet, Link, useNavigate, useLocation, useNavigationType } from 'react-router-dom';
 import useAuth from '../hooks/useAuth';
 import useLogoutConfirmation from '../hooks/useLogoutConfirmation';
 import useToast from '../hooks/useToast';
@@ -102,6 +102,8 @@ const PublicLayout = () => {
   const confirmLogout = useLogoutConfirmation();
   const navigate = useNavigate();
   const location = useLocation();
+  const navigationType = useNavigationType();
+  const previousSearchLocation = useRef(location.key);
   const { settings: websiteSettings } = useWebsiteSettings();
   const configuredWebsiteName = websiteSettings.websiteName || 'VI Nexus';
   const websiteName = /^vi\s*nexus(?:\s+compu\s+world)?$/i.test(configuredWebsiteName.trim()) ? 'VI Nexus' : configuredWebsiteName;
@@ -113,7 +115,7 @@ const PublicLayout = () => {
   const { brands: catalogBrands } = useCatalogBrands();
 
   // Search state
-  const [headerSearch, setHeaderSearch] = useState(() => new URLSearchParams(location.search).get('search') || '');
+  const [headerSearch, setHeaderSearch] = useState(() => location.pathname === '/search' ? new URLSearchParams(location.search).get('search') || '' : '');
   const [recentSearches, setRecentSearches] = useState(getRecentSearches);
   const [searchSuggestions, setSearchSuggestions] = useState([]);
   const [correctedSuggestion, setCorrectedSuggestion] = useState('');
@@ -662,6 +664,8 @@ const PublicLayout = () => {
     if (!query) { clearCatalogSearchFilters(); setRecentSearches(getRecentSearches()); setIsSearchOpen(true); return; }
     setRecentSearches(rememberSearch(query));
     setHeaderSearch(query);
+    setSearchSuggestions([]);
+    setCorrectedSuggestion('');
     navigate(searchTarget(query));
     setIsMobileMenuOpen(false);
     setIsSearchOpen(false);
@@ -744,10 +748,17 @@ const PublicLayout = () => {
     };
   }, []);
 
-  // Close search dropdown on route change
+  // Keep the query while viewing its results; leaving or browser history clears it.
   useEffect(() => {
+    const navigated = previousSearchLocation.current !== location.key;
+    previousSearchLocation.current = location.key;
     setIsSearchOpen(false);
-  }, [location.pathname, location.search]);
+    if (location.pathname !== '/search' || (navigated && navigationType === 'POP')) {
+      setHeaderSearch('');
+      setSearchSuggestions([]);
+      setCorrectedSuggestion('');
+    }
+  }, [location.key, location.pathname, location.search, navigationType]);
 
   // Format product search row data
   const formatSearchProduct = (prod) => {
@@ -818,6 +829,7 @@ const PublicLayout = () => {
                     key={prod._id}
                     onClick={() => {
                       setRecentSearches(rememberSearch(headerSearch));
+                      setHeaderSearch('');
                       navigate(buildProductPath(prod, allCategories));
                       setIsSearchOpen(false);
                     }}
@@ -1174,7 +1186,7 @@ const PublicLayout = () => {
               {/* 6. Offers */}
               <button
                 type="button"
-                onClick={() => window.dispatchEvent(new CustomEvent('open-promotional-offers'))}
+                onClick={() => navigate('/offers')}
                 title="View Promotional Offers & Deals"
                 className="flex flex-col items-center bg-amber-500 hover:bg-amber-400 text-amber-950 shadow-sm transition-colors text-center p-1.5 lg:p-2 rounded-lg group shrink-0 cursor-pointer"
               >
@@ -1647,6 +1659,7 @@ const PublicLayout = () => {
               { to: '/invoices', label: 'Invoices', icon: FileText },
               { to: '/brands', label: 'Brands', icon: Store },
               { to: '/trending', label: 'Trending', icon: Flame, highlight: false },
+              { to: '/offers', label: 'Offers', icon: BadgePercent, highlight: true },
             ].map(({ to, label, icon: Icon, highlight }) => (
               <Link
                 key={to}

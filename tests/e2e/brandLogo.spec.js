@@ -72,3 +72,39 @@ test('storefront brand menu, homepage carousel and directory display brands A–
   await expect(directory).toHaveCount(4);
   expect(await directory.evaluateAll(links => links.map(link => link.getAttribute('href')))).toEqual(['/brands/acer', '/brands/beetel', '/brands/trueview', '/brands/zebronics']);
 });
+
+
+for (const width of [1440, 390]) test(`brand logo crop resizes the selection and exports a consistent frame at ${width}px`, async ({ page }, testInfo) => {
+  await page.setViewportSize({ width, height: 1000 });
+  await setup(page);
+  const logo = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200" fill="white"/><rect x="80" y="50" width="240" height="100" fill="red"/></svg>');
+  let uploaded;
+  await page.route('**/api/admin/brands/logo', route => {
+    uploaded = route.request().postDataBuffer();
+    return route.fulfill({ json: { success: true, data: { url: 'https://cdn.example.test/logo.png', publicId: 'vinexus/brands/cropped' } } });
+  });
+  await page.getByLabel('Brand logo image').setInputFiles({ name: 'original.svg', mimeType: 'image/svg+xml', buffer: logo });
+  await page.getByRole('button', { name: 'Crop & resize', exact: true }).click();
+  const crop = page.getByRole('dialog', { name: 'Crop & resize brand logo', exact: true });
+  await expect(crop.getByRole('button', { name: 'Apply crop', exact: true })).toBeEnabled();
+  const setRange = (name, value) => crop.getByRole('slider', { name, exact: true }).evaluate((input, value) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value); input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true })); }, value);
+  await setRange('Crop width', '60');
+  await setRange('Crop height', '50');
+  await setRange('Crop left', '20');
+  await setRange('Crop top', '25');
+  await setRange('Logo size', '1');
+  await expect(crop.locator('[aria-label="Crop selection"]')).toHaveCSS('width', /./);
+  const selection = await crop.locator('[aria-label="Crop selection"]').boundingBox();
+  const handle = await crop.locator('[aria-label="Resize crop selection"]').boundingBox();
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2); await page.mouse.down(); await page.mouse.move(handle.x - 10, handle.y - 10); await page.mouse.up();
+  expect((await crop.locator('[aria-label="Crop selection"]').boundingBox()).width).toBeLessThan(selection.width);
+  await page.screenshot({ path: testInfo.outputPath('brand-crop.png') });
+  await crop.getByRole('button', { name: 'Apply crop', exact: true }).click();
+  await expect(crop).toHaveCount(0);
+  await expect(page.getByText('brand-logo.png', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Create Brand', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const start = uploaded.indexOf(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  expect(start).toBeGreaterThan(0);
+  expect(uploaded.readUInt32BE(start + 16)).toBe(600); expect(uploaded.readUInt32BE(start + 20)).toBe(240);
+});

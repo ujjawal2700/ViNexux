@@ -5,7 +5,7 @@ import { Link, useLocation } from 'react-router-dom';
 export default function QuickQuoteTab() {
   const { pathname } = useLocation();
   const [showPrompt, setShowPrompt] = useState(true);
-  const hidden = /^\/(?:cctv-quote|quick-quotation|account|login|register|checkout)(?:\/|$)/.test(pathname);
+  const hidden = /^\/(?:cctv-quote|quick-quotation|account|login|register|signup|verify-otp|forgot-password|reset-password|checkout)(?:\/|$)/.test(pathname);
   if (hidden) return null;
   return <div data-quotation-float className="fixed right-4 z-40 flex max-w-[calc(100vw-2rem)] flex-col items-end gap-3" style={{ bottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}>
     {showPrompt && <aside aria-label="Quick CCTV quotation suggestion" className="relative w-64 max-w-full rounded-2xl border border-[var(--store-border,#eadde0)] bg-[var(--store-surface,white)] p-4 pr-8 text-[var(--store-text,#1f2937)] shadow-lg motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300">

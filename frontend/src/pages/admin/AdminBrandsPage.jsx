@@ -1,3 +1,4 @@
+import BrandLogoCropDialog from '../../components/admin/BrandLogoCropDialog';
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import {
   Plus,
@@ -46,6 +47,8 @@ export default function AdminBrandsPage() {
   // Logo upload state
   const [logoFile, setLogoFile] = useState(null);
   const [logoPreview, setLogoPreview] = useState('');
+  const [cropping, setCropping] = useState(false);
+  useEffect(() => () => { if (logoPreview.startsWith('blob:')) URL.revokeObjectURL(logoPreview); }, [logoPreview]);
   const fileInputRef = useRef(null);
 
   // Modal & Dialog state
@@ -541,6 +544,7 @@ export default function AdminBrandsPage() {
                   />
                 </div>
                 <div className="flex-1 min-w-0">
+                  <Button type="button" size="sm" variant="outline" disabled={saving} onClick={() => setCropping(true)}>Crop & resize</Button>
                   <p className="text-xs font-bold text-foreground truncate">
                     {logoFile ? logoFile.name : 'Current Brand Logo'}
                   </p>
@@ -661,6 +665,7 @@ export default function AdminBrandsPage() {
         isLoading={deleteLoading}
         variant="danger"
       />
+      {cropping && logoPreview && <BrandLogoCropDialog source={logoPreview} onClose={() => setCropping(false)} onApply={file => { setLogoFile(file); setLogoPreview(URL.createObjectURL(file)); setCropping(false); if (fileInputRef.current) fileInputRef.current.value = ''; }} />}
     </div>
   );
 }

@@ -35,22 +35,33 @@ export async function prepareEnquiryBill(id, adminId) {
   const products = await Product.find({ _id: { $in: order.items.map(item => item.productId) }, isActive: true }).lean();
   const byId = new Map(products.map(product => [String(product._id), product]));
   const lines = new Map();
-  for (const originalItem of order.items) {
-    const item = { ...originalItem, quantity: originalItem.quantity - (dispatched.get(productLineKey(originalItem.productId, originalItem.variantId)) || 0) };
-    if (item.quantity <= 0) continue;
-    const original = byId.get(String(item.productId));
-    if (!original) throw new AppError(`${item.productName || 'An ordered product'} is unavailable. Restore it before sending this order to billing.`, 409, 'PRODUCT_UNAVAILABLE');
-    const product = resolveVariant(original, item.variantId);
-    const key = productLineKey(original._id, item.variantId);
-    if (lines.has(key)) {
-      if (lines.get(key).unitPrice !== item.priceShown) throw new AppError('This order has conflicting prices for the same product. Review the order before billing.', 409, 'PRICE_CONFLICT');
-      lines.get(key).quantity += item.quantity; continue;
-    }
-    lines.set(key, { productId: String(original._id), variantId: item.variantId ? String(item.variantId) : null, variantName: product.variant || item.variantName || '',
-      productName: product.name, sku: product.sku, modelNumber: product.modelNumber || '', quantity: item.quantity,
-      unitPrice: Number.isFinite(item.priceShown) ? item.priceShown : posProductPrice(product, billType, lookup.pricing),
-      standardPrice: product.standardPrice, dealerPrice: product.dealerPrice ?? product.standardPrice, stockQuantity: product.stockQuantity,
-      discountPercent: 0, gstRate: 18, hsn: getProductHsnCode(product), unit: 'NOS', serialNumbers: [], serialInput: '' });
+  // Billing uses one stock line per product/variant. Fold the free quantity into
+  // a proportional discount, preserving the exact paid total and total stock.
+  const grouped = new Map();
+  for (const item of order.items) {
+    const original=byId.get(String(item.productId));
+    if (!original) throw new AppError(`${item.productName || 'An ordered product'} is unavailable. Restore it before sending this order to billing.`,409,'PRODUCT_UNAVAILABLE');
+    const price=Number.isFinite(item.priceShown)?item.priceShown:posProductPrice(resolveVariant(original,item.variantId),billType,lookup.pricing);
+    const key=productLineKey(item.productId,item.variantId);
+    const group=grouped.get(key) || { ...item, quantity:0, freeQuantity:0, paidTotal:0, paidPrice:null };
+    if (!item.isReward && group.paidPrice !== null && group.paidPrice !== price) throw new AppError('This order has conflicting prices for the same product. Review the order before billing.',409,'PRICE_CONFLICT');
+    if (!item.isReward) group.paidPrice=price;
+    group.quantity+=item.quantity;
+    group.freeQuantity+=item.isReward?item.quantity:0;
+    group.paidTotal+=item.quantity*price;
+    grouped.set(key,group);
+  }
+  for (const [key, originalItem] of grouped) {
+    const quantity=originalItem.quantity-(dispatched.get(key)||0);
+    if(quantity<=0) continue;
+    const original=byId.get(String(originalItem.productId));
+    if(!original) throw new AppError(`${originalItem.productName || 'An ordered product'} is unavailable. Restore it before sending this order to billing.`,409,'PRODUCT_UNAVAILABLE');
+    const product=resolveVariant(original,originalItem.variantId);
+    const unitPrice=originalItem.paidPrice ?? 0;
+    const discountPercent=unitPrice>0 ? Math.max(0,Math.min(100,(1-originalItem.paidTotal/(originalItem.quantity*unitPrice))*100)) : 0;
+    lines.set(key,{ productId:String(original._id),variantId:originalItem.variantId?String(originalItem.variantId):null,variantName:product.variant || originalItem.variantName || '',
+      productName:product.name+(originalItem.freeQuantity?` (${originalItem.freeQuantity} free reward units in original order)`:''),sku:product.sku,modelNumber:product.modelNumber || '',quantity,unitPrice,discountPercent,
+      standardPrice:product.standardPrice,dealerPrice:product.dealerPrice ?? product.standardPrice,stockQuantity:product.stockQuantity,gstRate:18,hsn:getProductHsnCode(product),unit:'NOS',serialNumbers:[],serialInput:'' });
   }
   if (!lines.size && order.deliveryNoteIds?.length) return { orderId: String(order._id), orderNumber: order.enquiryNumber, deliveryNoteId: String(order.deliveryNoteIds[0]) };
   return { orderId: String(order._id), orderNumber: order.enquiryNumber,

@@ -22,6 +22,7 @@ beforeEach(() => {
   jest.spyOn(EnquiryCounter, 'findOneAndUpdate').mockResolvedValue({ sequence: 1 });
   jest.spyOn(adminArrivalService, 'publish').mockResolvedValue();
   stored = null;
+  jest.spyOn(User, 'updateOne').mockResolvedValue({ matchedCount: 1 });
   product = { _id: productId, name: 'Unavailable Camera', categoryId: id, isActive: true, stockQuantity: 0, stockStatus: 'out-of-stock', images: [], variants: [] };
   jest.spyOn(User, 'findById').mockResolvedValue({ _id: id, fullName: 'Customer', role: 'customer', email: 'customer@example.test', phone: '9876543210' });
   jest.spyOn(Product, 'find').mockImplementation(async () => [product]);
@@ -31,10 +32,10 @@ beforeEach(() => {
   jest.spyOn(Cart.prototype, 'save').mockResolvedValue({});
   jest.spyOn(Category, 'find').mockReturnValue({ select: () => ({ lean: async () => [{ _id: id, isActive: true }] }) });
   jest.spyOn(Cart, 'findOne').mockResolvedValue(null);
-  jest.spyOn(Enquiry, 'create').mockImplementation(async data => { stored = new Enquiry({ ...data, _id: id }); await stored.validate(); return stored; });
+  jest.spyOn(Enquiry, 'create').mockImplementation(async ([data]) => { stored = new Enquiry({ ...data, _id: id }); await stored.validate(); return [stored]; });
   jest.spyOn(Enquiry, 'findOne').mockImplementation(filter => {
     const value = filter.userId ? (stored && String(filter.userId) === String(stored.userId) ? stored : null) : null;
-    return { sort: () => ({ lean: async () => null }), lean: async () => null, select: async () => value };
+    return { sort() { return this; }, session() { return this; }, lean: async () => null, select() { return this; }, then: (resolve, reject) => Promise.resolve(value).then(resolve, reject) };
   });
   jest.spyOn(Enquiry, 'findById').mockImplementation(() => ({ session: async () => stored }));
   jest.spyOn(Enquiry, 'findOneAndUpdate').mockImplementation(filter => ({ select: async () => {

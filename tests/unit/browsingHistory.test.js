@@ -43,10 +43,10 @@ test('related products resolve the common header through multiple descendant lev
   expect(findHeaderCategory({ categoryId: 'missing', categoryIds: ['wifi'] }, categories)._id).toBe('root');
   expect(findHeaderCategory({ categoryId: 'a' }, [{ _id: 'a', parentId: 'b' }, { _id: 'b', parentId: 'a' }])).toBeNull();
 });
-test('storefront specifications retain the saved technical and brand order while excluding inventory', () => {
+test('storefront specifications pin Brand first and retain technical order while excluding inventory', () => {
   const specs = [{ key: 'Resolution', value: '4 MP' }, { key: 'Brand', value: 'Old name' }, { key: 'Power', value: 'PoE' }, { key: 'Stock', value: '18' }];
   expect(orderedProductSpecifications({ specifications: specs }, 'Managed Brand')).toEqual([
-    { key: 'Resolution', value: '4 MP' }, { key: 'Brand', value: 'Managed Brand' }, { key: 'Power', value: 'PoE' },
+    { key: 'Brand', value: 'Managed Brand' }, { key: 'Resolution', value: '4 MP' }, { key: 'Power', value: 'PoE' },
   ]);
 });
 

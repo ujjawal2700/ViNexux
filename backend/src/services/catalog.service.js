@@ -110,7 +110,7 @@ const loadSearchVocabulary = async () => {
   const categoryMatch = categories.length
     ? { $or: [{ categoryId: { $in: categories.map((c) => c._id) } }, { categoryId: null }, { categoryId: { $exists: false } }] }
     : {};
-  const cursor = Product.find({ isActive: true, ...categoryMatch })
+  const cursor = Product.find({ isActive: true, offerOnly: { $ne: true }, ...categoryMatch })
     .select('name +brandKey')
     .lean()
     .cursor();
@@ -171,7 +171,7 @@ export const getPublicBrands = async () => {
     ? { $or: [{ categoryId: { $in: categories.map((c) => c._id) } }, { categoryId: null }, { categoryId: { $exists: false } }] }
     : {};
   const counts = await Product.aggregate([
-    { $match: { isActive: true, ...categoryMatch } },
+    { $match: { isActive: true, offerOnly: { $ne: true }, ...categoryMatch } },
     { $group: { _id: '$brandId', count: { $sum: 1 } } },
   ]);
   const countById = new Map(counts.filter((row) => row._id).map((row) => [String(row._id), row.count]));
@@ -259,10 +259,15 @@ export const getPublicProducts = async (query = {}, user = null, options = {}) =
   };
   addCategorySelection('category', query.categoryId || query.category || query.categorySlug);
   CATEGORY_FILTER_KEYS.forEach((key, index) => addCategorySelection(key, query[key], index + 1));
-  const match = { isActive: true, $or: [
+  const match = { isActive: true, offerOnly: { $ne: true }, $or: [
     { categoryId: { $in: allowedIds } }, { categoryIds: { $in: allowedIds } },
     { categoryId: null }, { categoryId: { $exists: false } },
   ] };
+  if (options.offer) {
+    const offer = options.offer;
+    const eligible = offer.eligibility === 'products' ? { _id: { $in: offer.productIds } } : { brandId: offer.brandId, ...(offer.categoryIds?.length ? { $or: [{ categoryId: { $in: offer.categoryIds } }, { categoryIds: { $in: offer.categoryIds } }] } : {}) };
+    match.$and = [...(match.$and || []), eligible, { _id: { $ne: offer.rewardProductId } }];
+  }
   if (query.id) match._id = new mongoose.Types.ObjectId(query.id);
   if (options.ids) match._id = { $in: options.ids.map((id) => new mongoose.Types.ObjectId(id)) };
   if (query.stockUpdatedOnly === 'true' || query.stockUpdatedOnly === true) {
@@ -616,7 +621,7 @@ export const getCategoryHighlights = async (user, maxItems = 12) => {
     return current ? String(current._id) : null;
   };
   const newestPerCategory = await Product.aggregate([
-    { $match: { isActive: true, categoryId: { $in: categories.map((category) => category._id) } } },
+    { $match: { isActive: true, offerOnly: { $ne: true }, categoryId: { $in: categories.map((category) => category._id) } } },
     { $sort: { categoryId: 1, createdAt: -1, _id: 1 } },
     { $group: { _id: '$categoryId', productId: { $first: '$_id' }, createdAt: { $first: '$createdAt' } } },
   ]);

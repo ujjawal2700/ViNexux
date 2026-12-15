@@ -1,3 +1,4 @@
+import mongoose from '../../backend/node_modules/mongoose/index.js';
 import { EnquiryCounter } from '../../backend/src/models/EnquiryCounter.js';
 import { DealerProfile } from '../../backend/src/models/DealerProfile.js';
 import { DealerPricing } from '../../backend/src/models/DealerPricing.js';
@@ -8,6 +9,7 @@ import express from '../../backend/node_modules/express/index.js';
 import supertest from 'supertest';
 import { Enquiry } from '../../backend/src/models/Enquiry.js';
 import { User } from '../../backend/src/models/User.js';
+import { Offer } from '../../backend/src/models/Offer.js';
 import { Cart } from '../../backend/src/models/Cart.js';
 import { Product } from '../../backend/src/models/Product.js';
 import { Category } from '../../backend/src/models/Category.js';
@@ -23,9 +25,12 @@ const address = { line1: '123 Main Road', line2: '', city: 'Kota', state: 'Rajas
 const payload = { requestId, addressId: id, deliveryAddress: address, selectedProductIds: [productId], contactName: 'Customer', contactEmail: 'customer@example.test', contactPhone: '9876543210', whatsappNumber: '9876543210', message: 'Deliver next week' };
 let request, stored, cart, product;
 beforeEach(() => {
+  jest.spyOn(Offer, 'find').mockReturnValue({ sort: () => ({ lean: async () => [] }) });
   jest.spyOn(EnquiryCounter, 'findOneAndUpdate').mockResolvedValue({ sequence: 1 });
   jest.spyOn(adminArrivalService, 'publish').mockResolvedValue();
   stored = null;
+  jest.spyOn(mongoose, 'startSession').mockResolvedValue({ withTransaction: async fn => fn(), endSession: jest.fn() });
+  jest.spyOn(User, 'updateOne').mockResolvedValue({ matchedCount: 1 });
   cart = { items: [{ productId, quantity: 2 }], save: jest.fn() };
   product = { _id: productId, name: 'Camera', sku: 'CAM-1', modelNumber: 'M-1', model: 'Mini PT', variant: '4G', categoryId: id, isActive: true, stockQuantity: 10, standardPrice: 100, images: [] };
   const user = { fullName: 'Customer', role: 'customer', email: 'customer@example.test', phone: '9876543210', savedAddresses: { id: value => value === id ? address : null } };
@@ -34,8 +39,8 @@ beforeEach(() => {
   jest.spyOn(Product, 'find').mockResolvedValue([product]);
   jest.spyOn(Product, 'findOneAndUpdate').mockResolvedValue(null);
   jest.spyOn(Category, 'find').mockReturnValue({ select: () => ({ lean: async () => [{ _id: id, isActive: true }] }) });
-  jest.spyOn(Enquiry, 'findOne').mockImplementation(filter => filter.requestId ? Promise.resolve(stored) : ({ sort() { return this; }, lean: async () => null }));
-  jest.spyOn(Enquiry, 'create').mockImplementation(async data => { stored = new Enquiry({ ...data, _id: id }); await stored.validate(); return stored; });
+  jest.spyOn(Enquiry, 'findOne').mockImplementation(filter => { const value = filter.requestId ? stored : null; return { then: (resolve, reject) => Promise.resolve(value).then(resolve, reject), session() { return this; }, select() { return this; }, sort() { return this; }, lean: async () => value }; });
+  jest.spyOn(Enquiry, 'create').mockImplementation(async ([data]) => { stored = new Enquiry({ ...data, _id: id }); await stored.validate(); return [stored]; });
   jest.spyOn(FooterContent, 'findOne').mockReturnValue({ lean: async () => ({ whatsappNumbers: [{ number: '9876543211' }] }) });
   const app = express(); app.use(express.json());
   app.use((req, res, next) => { if (!req.headers['x-user']) return res.sendStatus(401); req.user = { _id: req.headers['x-user'] }; next(); });

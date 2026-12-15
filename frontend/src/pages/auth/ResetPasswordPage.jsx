@@ -4,7 +4,7 @@ import useAuth from '../../hooks/useAuth';
 import useToast from '../../hooks/useToast';
 import { ShieldAlert, ArrowRight, Lock, Clock, AlertTriangle } from 'lucide-react';
 import { OTPInput } from '../../components/ui/OTPInput';
-import Logo from '../../components/ui/Logo';
+import AuthShell from '../../components/auth/AuthShell';
 import { cn } from '../../lib/utils';
 import { getResetFlow, startResetFlow, clearResetFlow } from '../../utils/resetFlowGuard';
 
@@ -205,26 +205,7 @@ export const ResetPasswordPage = ({ portal = 'customer' }) => {
     'w-full bg-muted/40 border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 rounded-2xl pl-11 pr-4 py-3.5 text-xs text-foreground placeholder-muted-foreground outline-none transition-all font-medium';
 
   return (
-    <div className="min-h-[calc(100vh-140px)] flex items-center justify-center p-4 sm:p-6 bg-background text-foreground relative overflow-hidden">
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[550px] h-[550px] bg-primary/10 rounded-full blur-3xl pointer-events-none" />
-
-      <div className="w-full max-w-md bg-card border border-border rounded-3xl p-6 sm:p-8 shadow-2xl relative z-10 transition-all duration-300">
-        <div className="flex flex-col items-center text-center mb-6">
-          <Logo className="h-11 sm:h-12 w-auto max-w-[220px] object-contain mb-3 drop-shadow-xs" />
-          <h1 className="text-lg font-bold text-foreground">
-            {step === 'otp' ? 'Verify it’s you' : 'Set a new password'}
-          </h1>
-          <p className="text-xs text-muted-foreground font-medium mt-1.5">
-            {step === 'otp' ? (
-              <>
-                {isAdmin ? 'We sent a verification code by SMS to your registered mobile number.' : <>We sent a verification code to <span className="text-foreground font-semibold">{identifier}</span></>}
-              </>
-            ) : (
-              `Choose a new password for your ${isAdmin ? 'administrator ' : ''}account`
-            )}
-          </p>
-        </div>
-
+    <AuthShell admin={isAdmin} title={step === 'otp' ? 'Enter your code.' : 'Set a new password.'} eyebrow="ACCOUNT RECOVERY" description={step === 'otp' ? (isAdmin ? 'Check your registered administrator mobile for the SMS code.' : `Enter the code sent to ${identifier}.`) : 'Choose a new password to finish recovering your account.'} steps={['Verify code', 'New password']} currentStep={step === 'otp' ? 1 : 2}>
         {/* Countdown */}
         <div className="mb-5 flex items-center justify-center gap-1.5 text-[11px] font-bold text-amber-600 dark:text-amber-400">
           <Clock className="w-3.5 h-3.5" />
@@ -241,7 +222,7 @@ export const ResetPasswordPage = ({ portal = 'customer' }) => {
         </div>
 
         {error && (
-          <div className="mb-5 p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-300 text-xs font-medium flex items-center gap-2.5">
+          <div role="alert" className="auth-alert flex items-center gap-2.5">
             <ShieldAlert className="w-4 h-4 text-rose-500 shrink-0" />
             <span>{error}</span>
           </div>
@@ -249,8 +230,8 @@ export const ResetPasswordPage = ({ portal = 'customer' }) => {
 
         {step === 'otp' ? (
           <form onSubmit={handleVerifyOtp} className="space-y-6">
-            <div className="flex justify-center">
-              <OTPInput length={6} value={otp} onChange={setOtp} onComplete={setOtp} label="" isDisabled={loading} />
+            <div>
+              <OTPInput length={6} value={otp} onChange={setOtp} onComplete={setOtp} label="Verification code" isDisabled={loading} />
             </div>
 
             {mockOtpEnabled && (
@@ -289,6 +270,8 @@ export const ResetPasswordPage = ({ portal = 'customer' }) => {
             <div className="relative">
               <Lock className="w-4 h-4 text-muted-foreground absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
+                aria-label="New password"
+                autoComplete="new-password"
                 type={showPasswords ? 'text' : 'password'}
                 required
                 autoFocus
@@ -303,6 +286,8 @@ export const ResetPasswordPage = ({ portal = 'customer' }) => {
             <div className="relative">
               <Lock className="w-4 h-4 text-muted-foreground absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
+                aria-label="Confirm new password"
+                autoComplete="new-password"
                 type={showPasswords ? 'text' : 'password'}
                 required
                 value={confirmPassword}
@@ -346,8 +331,7 @@ export const ResetPasswordPage = ({ portal = 'customer' }) => {
             Back to {isAdmin ? 'admin ' : ''}login
           </Link>
         </div>
-      </div>
-    </div>
+    </AuthShell>
   );
 };
 

@@ -10,6 +10,7 @@ import maintenanceRoutes from './maintenance.routes.js';
 import { maintenanceGuard } from '../middlewares/maintenance.middleware.js';
 import adminFilterRoutes from './adminFilter.routes.js';
 import { sharePage } from '../controllers/sharePage.controller.js';
+import { adminOfferRoutes, publicOfferRoutes } from './offer.routes.js';
 import campaignRoutes from './campaign.routes.js';
 import communicationsRoutes from './communications.routes.js';
 import adminAccessRoutes from './adminAccess.routes.js';
@@ -59,6 +60,8 @@ router.use('/products', productRoutes);
 router.use('/content', publicCmsRoutes);
 
 // Mount admin core & catalog/dealer management modules
+router.use('/admin/offers', adminOfferRoutes);
+router.use('/offers', publicOfferRoutes);
 router.use('/admin/campaigns', campaignRoutes);
 router.use('/communications', communicationsRoutes);
 router.use('/admin/access', adminAccessRoutes);

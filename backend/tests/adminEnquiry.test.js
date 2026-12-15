@@ -314,9 +314,11 @@ const runAdminEnquiryTests = async () => {
     assert(step3Res.status === 200, '15. Update status completed -> closed returns 200');
     assert(step3Res.body.data.enquiry.status === 'closed', 'Status updated to closed');
 
-    // Create a second enquiry for testing new -> spam transition
-    await request('/api/cart/items', { method: 'POST', headers: custHeaders }, { productId: product._id.toString(), quantity: 1 });
-    const spamEnqRes = await request('/api/enquiries', { method: 'POST', headers: custHeaders }, { message: 'Spam test' });
+    // Use the second customer for this independent transition scenario;
+    // the first customer's product remains inside its six-hour cooldown.
+    await request('/api/cart/items', { method: 'POST', headers: cust2Headers }, { productId: product._id.toString(), quantity: 1 });
+    const spamEnqRes = await request('/api/enquiries', { method: 'POST', headers: cust2Headers }, { message: 'Spam test' });
+    assert(spamEnqRes.status === 201, 'Independent customer can create an enquiry for the spam transition test');
     const spamEnquiryId = spamEnqRes.body.data.enquiry._id;
 
     // 16. new -> spam

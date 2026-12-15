@@ -13,6 +13,7 @@ export const declaredFrontendRoutes = () => {
 export const discoverFrontendRoutes = () => [...new Set(declaredFrontendRoutes())];
 
 const SAMPLES = {
+  '/offers/:id': '/offers/507f1f77bcf86cd799439011',
   '/admin/customer-quotations/:id': '/admin/customer-quotations/507f1f77bcf86cd799439011',
   '/account/received-quotations/:id': '/account/received-quotations/507f1f77bcf86cd799439011',
   '/admin/installers/:id': '/admin/installers/507f1f77bcf86cd799439011',

@@ -1,3 +1,4 @@
+import { Offer } from '../../backend/src/models/Offer.js';
 import { EnquiryCounter } from '../../backend/src/models/EnquiryCounter.js';
 import { adminArrivalService } from '../../backend/src/services/adminArrival.service.js';
 import { afterEach, describe, expect, jest, test } from '@jest/globals';
@@ -173,6 +174,7 @@ describe('Enquiry completion and inventory', () => {
 });
 
 test('submitting a cart enquiry leaves stock unchanged', async () => {
+  jest.spyOn(Offer, 'find').mockReturnValue({ sort: () => ({ lean: async () => [] }) });
   jest.spyOn(EnquiryCounter, 'findOneAndUpdate').mockResolvedValue({ sequence: 1 });
   jest.spyOn(adminArrivalService, 'publish').mockResolvedValue();
   const user = { fullName: 'Customer', role: 'customer', email: 'customer@example.com', phone: '9876543210', savedAddresses: { id: () => ({ line1: 'Address', city: 'City', state: 'State', pincode: '110001' }) } };
@@ -183,8 +185,11 @@ test('submitting a cart enquiry leaves stock unchanged', async () => {
   jest.spyOn(Cart, 'findOne').mockResolvedValue(cart);
   jest.spyOn(Product, 'find').mockResolvedValue([product]);
   jest.spyOn(Category, 'find').mockReturnValue({ select: () => ({ lean: async () => [{ _id: categoryId, isActive: true }] }) });
-  jest.spyOn(Enquiry, 'findOne').mockReturnValue({ sort() { return this; }, lean: async () => null });
-  jest.spyOn(Enquiry, 'create').mockResolvedValue(record);
+  const submissionSession = { withTransaction: async fn => fn(), endSession: jest.fn() };
+  jest.spyOn(mongoose, 'startSession').mockResolvedValue(submissionSession);
+  jest.spyOn(User, 'updateOne').mockResolvedValue({ matchedCount: 1 });
+  jest.spyOn(Enquiry, 'findOne').mockReturnValue({ sort() { return this; }, select() { return this; }, session() { return this; }, lean: async () => null });
+  jest.spyOn(Enquiry, 'create').mockResolvedValue([record]);
   jest.spyOn(FooterContent, 'findOne').mockReturnValue({ lean: async () => null });
   jest.spyOn(emailService, 'sendEmail').mockResolvedValue({ success: true });
   jest.spyOn(googleSheetsService, 'syncEnquiryToSheet').mockResolvedValue({ success: true });
@@ -192,7 +197,7 @@ test('submitting a cart enquiry leaves stock unchanged', async () => {
   await createEnquiryFromCart(adminId, { addressId: enquiryId, selectedProductIds: [productId], whatsappNumber: '9876543210' });
   expect(adminArrivalService.publish).toHaveBeenCalledWith(record);
   expect(product.stockQuantity).toBe(10);
-  expect(Enquiry.create).toHaveBeenCalledWith(expect.objectContaining({ status: 'new' }));
+  expect(Enquiry.create).toHaveBeenCalledWith([expect.objectContaining({ status: 'new' })], { session: submissionSession });
   expect(Product.findOneAndUpdate).not.toHaveBeenCalled();
 });
 

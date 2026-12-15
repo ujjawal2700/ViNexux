@@ -99,3 +99,14 @@ describe('theme input safety', () => {
     data.schedule.startAt = '2026-10-21T00:00:00Z'; data.schedule.endAt = '2026-10-20T00:00:00Z'; expect(themeInputSchema.safeParse(data).success).toBe(false);
   });
 });
+
+
+test('local font stacks and independent heading typography remain validated', () => {
+  const config = presetConfig();
+  config.styles = { ...config.styles, font: 'mono', headingFont: 'palatino', headingWeight: 'bold', headingSpacing: 'wide' };
+  const normalized = normalizeThemeConfig(config);
+  expect(themeVariables(normalized)['--store-font']).toContain('monospace');
+  expect(themeVariables(normalized)['--store-heading-font']).toContain('Palatino');
+  expect(themeInputSchema.safeParse({name:'Typography',preset:'default',draft:config,schedule:{enabled:false,startAt:null,endAt:null,priority:0}}).success).toBe(true);
+  expect(normalizeThemeConfig({...config,styles:{...config.styles,headingFont:'https://example.test/font'}}).styles.headingFont).toBe('inherit');
+});

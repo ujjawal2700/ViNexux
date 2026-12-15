@@ -23,6 +23,7 @@ export async function isAssetReferenced(asset, { excludeProductId } = {}) {
     if (await model.exists({ ...(name === 'Product' && excludeProductId ? { _id: { $ne: excludeProductId } } : {}), $or: conditions })) return true;
   }
   if ((asset.url || legacyUrl) && mongoose.models.FooterContent && await mongoose.models.FooterContent.exists({ $or: ['bankAccounts.qrCodeUrl', 'socialLinks.iconUrl', 'quickLinks.iconUrl', 'legalLinks.iconUrl'].flatMap(field => [...(asset.url ? [{ [field]: asset.url }] : []), ...(legacyUrl ? [{ [field]: legacyUrl }] : [])]) })) return true;
+  if (mongoose.models.Offer && (asset.url || legacyUrl) && await mongoose.models.Offer.exists({ $or: [...(asset.url ? [{ posterUrl: asset.url }] : []), ...(legacyUrl ? [{ posterUrl: legacyUrl }] : [])] })) return true;
   if (asset.url && mongoose.models.Campaign) {
     const escaped = asset.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     if (await mongoose.models.Campaign.exists({ $or: [{ 'email.html': new RegExp(escaped) }, { 'email.blocks.imageUrl': asset.url }, { 'push.imageUrl': asset.url }] })) return true;

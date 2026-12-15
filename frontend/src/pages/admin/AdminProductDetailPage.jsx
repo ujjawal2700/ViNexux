@@ -130,6 +130,8 @@ const AdminProductDetailPage = () => {
   const [isNewArrival, setIsNewArrival] = useState(false);
   const [isTrending, setIsTrending] = useState(false);
   const [isOnDemand, setIsOnDemand] = useState(false);
+  const [offerOnly, setOfferOnly] = useState(false);
+  const [purchaseLimit, setPurchaseLimit] = useState("30");
   const [isLowStock, setIsLowStock] = useState(false);
   const [variants, setVariants] = useState([]);
   const [variantError, setVariantError] = useState("");
@@ -274,6 +276,8 @@ const AdminProductDetailPage = () => {
       );
       setIsNewArrival(Boolean(prod.isNewArrival));
       setIsTrending(Boolean(prod.isTrending));
+      setOfferOnly(prod.offerOnly === true);
+      setPurchaseLimit(String(prod.purchaseLimit ?? 30));
       setIsLowStock(Boolean(prod.isLowStock));
       setIsOnDemand(Boolean(prod.isOnDemand));
       setStatus(prod.isActive !== false ? "published" : "draft");
@@ -283,6 +287,7 @@ const AdminProductDetailPage = () => {
         name: prod.name || "", sku: editableProductIdentifier(prod.sku), description: prod.description || "",
         modelNumber: editableProductIdentifier(prod.modelNumber), model: prod.model || "",
         stockQuantity: prod.stockQuantity !== undefined ? String(prod.stockQuantity) : "0",
+        purchaseLimit: String(prod.purchaseLimit ?? 30), offerOnly: prod.offerOnly === true,
         warrantyType: prod.warrantyType || "text",
         variants: prod.variants || [],
         variant: prod.variant || "", hsnCode: getProductHsnCode(prod),
@@ -698,7 +703,7 @@ const AdminProductDetailPage = () => {
     }
 
     const currentFields = {
-      name, sku, description, modelNumber, model, stockQuantity, variant, hsnCode, warranty, warrantyType, productUrl,
+      name, sku, description, modelNumber, model, stockQuantity, purchaseLimit, offerOnly, variant, hsnCode, warranty, warrantyType, productUrl,
       additionalDetails, variants: variants.map(({ _key, ...row }) => row),
       brandId: selectedBrandId, standardPrice, dealerPrice, installerPrice, isNewArrival, isTrending, isLowStock, isOnDemand, isActive: !savingDraft,
       categoryId: selectedSubIds[0] || selectedMainIds[0] || selectedHeaderId,
@@ -708,6 +713,7 @@ const AdminProductDetailPage = () => {
     const changed = new Set(Object.keys(currentFields).filter(key =>
       JSON.stringify(currentFields[key]) !== JSON.stringify(originalFieldsRef.current[key])
     ));
+    if (!Number.isSafeInteger(Number(purchaseLimit)) || Number(purchaseLimit) < 1 || Number(purchaseLimit) > 1000) { scrollToAndHighlightField("purchaseLimit", "general", "Enter a whole-number purchase limit from 1 to 1000."); return; }
     const needs = key => !savingDraft && (isCreateMode || publishingDraft || changed.has(key));
     const gallery = isCreateMode ? stagedImages : imagesList;
     const galleryChanged = isCreateMode || gallery.some(img => img.file)
@@ -890,6 +896,7 @@ const AdminProductDetailPage = () => {
         isTrending,
         isLowStock,
         isOnDemand,
+        purchaseLimit: Number(purchaseLimit), offerOnly,
         stockQuantity: Number(stockQuantity) >= 0 ? Number(stockQuantity) : 0,
         variant: variant.trim(),
         variants: persistedVariants(variants),
@@ -1130,7 +1137,7 @@ const AdminProductDetailPage = () => {
     }
   };
 
-  const draftFingerprint = JSON.stringify({ name, description, selectedBrandId, sku, modelNumber, model, stockQuantity,
+  const draftFingerprint = JSON.stringify({ name, description, selectedBrandId, sku, modelNumber, model, stockQuantity, purchaseLimit, offerOnly,
     isNewArrival, isTrending, isLowStock, isOnDemand, variants, variant, hsnCode, warranty, warrantyType, productUrl, additionalDetails,
     standardPrice, dealerPrice, installerPrice, selectedHeaderId, selectedMainIds, selectedSubIds, specifications, specKey, specVal,
     images: stagedImages.map(image => ({ url: image.url || image.previewUrl, name: image.file?.name, altText: image.altText })) });
@@ -1477,6 +1484,13 @@ const AdminProductDetailPage = () => {
                       placeholder="e.g. 25"
                       required
                     />
+                  </FormField>
+                </div>
+
+                <label className="flex items-start gap-3 rounded-lg border p-4"><input type="checkbox" checked={offerOnly} onChange={event => setOfferOnly(event.target.checked)} /><span><strong>Offer reward only</strong><span className="block text-sm text-gray-500">Hide from storefront browsing and direct purchase. Admins can use this product as a free reward. Leave off to sell it individually too.</span></span></label>
+                <div id="field-purchaseLimit" data-field="purchaseLimit">
+                  <FormField label="PURCHASE LIMIT" required helperText="Maximum units per storefront order, shared across all variants. Each product can have its own limit.">
+                    <Input aria-label="Purchase limit" type="number" min="1" max="1000" step="1" required value={purchaseLimit} onChange={event => setPurchaseLimit(event.target.value)} />
                   </FormField>
                 </div>
 

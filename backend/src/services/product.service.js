@@ -193,6 +193,8 @@ export const productService = {
     modelNumber,
     model,
     stockQuantity = 0,
+    purchaseLimit = 30,
+    offerOnly = false,
     variant = '',
     variants = [],
     warranty = '',
@@ -285,6 +287,8 @@ export const productService = {
       modelNumber: modelNumber.trim(),
       model: resolvedModel,
       stockQuantity: Number(stockQuantity) >= 0 ? Number(stockQuantity) : 0,
+      purchaseLimit,
+      offerOnly,
       variant: variant?.trim() || '',
       variants: normalizeVariants(variants),
       warranty: warranty?.trim() || '',
@@ -348,7 +352,8 @@ isActive,
       });
     }
 
-    // Search product identifiers and model details, including variants, with literal matching.
+    let searchClause;
+    // Try literal search first; fall back to typo-tolerant matches only when empty.
     if (search && search.trim()) {
       const escapedSearch = escapeRegex(search.trim());
       const searchRegex = new RegExp(escapedSearch, 'i');
@@ -360,11 +365,13 @@ isActive,
 
       if (matchedCategories.length > 0) {
         const allCatIds = await findCategoryAndDescendantIds(matchedCategories.map(c => c._id));
-        andClauses.push({ $or: [...productMatches, { categoryId: { $in: allCatIds } }] });
+        searchClause = { $or: [...productMatches, { categoryId: { $in: allCatIds } }] };
       } else {
-        andClauses.push({ $or: productMatches });
+        searchClause = { $or: productMatches };
       }
     }
+
+    if (searchClause) andClauses.push(searchClause);
 
     // Low-stock merchandising is explicitly selected by an administrator.
     if (queryParams.lowStock === 'true' || queryParams.lowStock === true || queryParams.availability === 'low-stock') {
@@ -427,7 +434,7 @@ isActive,
     // same order across paginated requests (including bulk-imported products).
     const sortOptions = { [sortField]: sortDirection, _id: 1 };
 
-    const [products, total] = await Promise.all([
+    let [products, total] = await Promise.all([
       Product.find(filter)
         .populate('categoryId', 'name slug')
         .populate('brandId', 'name slug logo isActive')
@@ -439,6 +446,18 @@ isActive,
       Product.countDocuments(filter),
     ]);
 
+    let searchMode = 'exact';
+    if (!total && searchClause) {
+      const scoped = { ...filter, $and: (filter.$and || []).filter(clause => clause !== searchClause) };
+      if (!scoped.$and.length) delete scoped.$and;
+      const candidates = await Product.find(scoped).select('name sku model modelNumber variants.name variants.sku variants.model variants.modelNumber specifications brandId').populate('brandId', 'name').lean();
+      const ids = candidates.filter(product => stockSearchScore(product, search) !== null).map(product => product._id);
+      if (ids.length) {
+        products = await Product.find({ ...scoped, _id: { $in: ids } }).populate('categoryId', 'name slug').populate('brandId', 'name slug logo isActive').sort(sortOptions).skip(skip).limit(parsedLimit).select('-__v').lean();
+        total = ids.length;
+        searchMode = 'fuzzy';
+      }
+    }
     const totalPages = Math.ceil(total / parsedLimit);
 
     if (products && products.length) {
@@ -451,6 +470,7 @@ isActive,
 
     return {
       products,
+      searchMode,
       pagination: {
         page: parsedPage,
         limit: parsedLimit,
@@ -671,6 +691,8 @@ isActive,
     if (updateData.isNewArrival !== undefined) product.isNewArrival = updateData.isNewArrival;
     if (updateData.isTrending !== undefined) product.isTrending = updateData.isTrending;
     if (updateData.isOnDemand !== undefined) product.isOnDemand = updateData.isOnDemand;
+    if (updateData.offerOnly !== undefined) product.offerOnly = updateData.offerOnly;
+    if (updateData.purchaseLimit !== undefined) product.purchaseLimit = updateData.purchaseLimit;
     if (updateData.isLowStock !== undefined) product.isLowStock = updateData.isLowStock;
     const publishingDraft = product.isActive === false && updateData.isActive === true;
     if (updateData.isActive !== undefined) product.isActive = updateData.isActive;

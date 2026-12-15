@@ -1,3 +1,5 @@
+import { calculateOfferRewards } from './offer.service.js';
+import { createProductEnquiry } from './enquirySubmission.service.js';
 import { EnquiryCounter } from '../models/EnquiryCounter.js';
 import { adminArrivalService } from './adminArrival.service.js';
 import { resolveVariant, variantStockChange, productLineKey } from '../utils/productVariants.js';
@@ -8,7 +10,7 @@ import { ALLOWED_ENQUIRY_TRANSITIONS, canonicalEnquiryStatus } from '../../../sh
 import { Enquiry } from '../models/Enquiry.js';
 import { Cart } from '../models/Cart.js';
 import { User } from '../models/User.js';
-import { calculateApplicablePrices, validateProductsAndCategoriesActive, assertQuantityAvailable, getAvailableStock } from './cart.service.js';
+import { calculateApplicablePrices, validateProductsAndCategoriesActive, assertQuantityAvailable, assertProductPurchaseLimit, getAvailableStock } from './cart.service.js';
 import { AppError } from '../utils/AppError.js';
 import { HTTP_STATUS } from '../constants/httpStatusCodes.js';
 import { ERROR_CODES } from '../constants/errorCodes.js';
@@ -80,6 +82,9 @@ export const createEnquiryFromCart = async (userId, payload = {}, options = {}) 
   // 3. Validate selected products against the live catalog.
   const productById = await validateProductsAndCategoriesActive(selectedItems.map((item) => item.productId));
 
+  const totalsByProduct = selectedItems.reduce((totals, item) => totals.set(String(item.productId), (totals.get(String(item.productId)) || 0) + item.quantity), new Map());
+  for (const [id, total] of totalsByProduct) assertProductPurchaseLimit(productById.get(id), total);
+
   for (const item of selectedItems) assertQuantityAvailable(resolveVariant(productById.get(String(item.productId)), item.variantId), item.quantity);
 
   // 4. Build Contact Snapshot
@@ -138,12 +143,16 @@ export const createEnquiryFromCart = async (userId, payload = {}, options = {}) 
     });
   }
 
+  // Recompute gifts for submitted lines only; deselected products never qualify.
+  const rewards = await calculateOfferRewards(selectedItems);
+  for (const reward of rewards) enquiryItems.push({ productId: reward.productId._id, variantId: reward.variantId, variantName: reward.variantName, productName: `${reward.productId.name} (Free reward · ${reward.offerName})`, sku: reward.productId.sku, productImageUrl: reward.productId.images?.[0]?.url || '', quantity: reward.quantity, priceShown: 0, isReward: true, offerId: reward.offerId, offerName: reward.offerName });
+
   // 8. Generate unique enquiryNumber
   const enquiryNumber = await generateUniqueEnquiryNumber(userType);
 
   // 9. Create Enquiry record with initial status 'new'
   let enquiry;
-  try { enquiry = await Enquiry.create({
+  try { const submission = await createProductEnquiry({
     source: whatsapp ? 'whatsapp' : 'storefront',
     ...(whatsapp ? { requestId: payload.requestId } : {}),
     enquiryNumber,
@@ -161,6 +170,8 @@ export const createEnquiryFromCart = async (userId, payload = {}, options = {}) 
     notifiedViaEmail: false,
     syncedToGoogleSheet: false,
   });
+    enquiry = submission.enquiry;
+    if (!submission.created) return enquiry;
 
   } catch (error) {
     if (whatsapp && error.code === 11000) {
@@ -433,7 +444,8 @@ export const updateEnquiryStatus = async (enquiryId, updateData = {}, adminUserI
         const notes = await PosSale.find({ sourceEnquiryId: enquiry._id, documentType: 'delivery-note', status: 'completed' }).session(session).lean();
         const sent = new Map();
         for (const doc of notes) for (const item of doc.items) { const key = productLineKey(item.productId, item.variantId); sent.set(key, (sent.get(key) || 0) + item.quantity - (item.returnedQuantity || 0)); }
-        if (enquiry.items.some(item => (sent.get(productLineKey(item.productId, item.variantId)) || 0) < item.quantity)) throw new AppError('Dispatch the remaining ordered items before completing this order.', 409, 'PARTIAL_DELIVERY');
+        const ordered = enquiry.items.reduce((totals,item) => { const key=productLineKey(item.productId,item.variantId); totals.set(key,(totals.get(key)||0)+item.quantity); return totals; }, new Map());
+        if ([...ordered].some(([key,quantity]) => (sent.get(key) || 0) < quantity)) throw new AppError('Dispatch the remaining ordered items before completing this order.', 409, 'PARTIAL_DELIVERY');
       }
       const noteText = note || adminNote;
       if (noteText?.trim()) {
@@ -527,14 +539,14 @@ export const createAvailabilityEnquiry = async (userId, { productId, variantId, 
   const onDemand = baseProduct.isOnDemand === true;
   const product = onDemand && !variantId ? baseProduct : resolveVariant(baseProduct, variantId);
   if (!onDemand && product.stockStatus !== 'out-of-stock' && getAvailableStock(product) !== 0) throw new AppError('This product is available. Add it to your cart for an order enquiry.', 409, ERROR_CODES.CONFLICT);
-  const enquiry = await Enquiry.create({
+  const { enquiry, created } = await createProductEnquiry({
     enquiryType: onDemand ? 'on-demand' : 'out-of-stock', enquiryNumber: await generateUniqueEnquiryNumber(user.role === 'dealer' ? 'dealer' : 'customer'), userId,
     contactName: user.fullName || user.name || 'Customer', contactEmail: user.email || '', contactPhone: user.phone || '', whatsappNumber: '',
     userType: user.role === 'dealer' ? 'dealer' : 'customer', message: message.trim(), status: 'new',
     items: [{ productId, variantId: variantId || null, variantName: product.variant || '', productName: product.name, sku: product.sku || '',
       productImageUrl: product.images?.[0]?.url || '', modelNumber: product.modelNumber || '', quantity: 1, priceShown: 0 }],
   });
-  await adminArrivalService.publish(enquiry);
+  if (created) await adminArrivalService.publish(enquiry);
   return enquiry;
 };
 

@@ -10,6 +10,9 @@ const enquiryItemSchema = new mongoose.Schema(
       required: [true, 'Product ID is required'],
     },
     variantId: { type: mongoose.Schema.Types.ObjectId, default: null },
+    isReward: { type: Boolean, default: false },
+    offerId: { type: mongoose.Schema.Types.ObjectId, ref: 'Offer', default: null },
+    offerName: { type: String, default: '' },
     variantName: { type: String, default: '' },
     productName: {
       type: String,
@@ -183,6 +186,7 @@ enquirySchema.index({ userId: 1, requestId: 1 }, { unique: true, partialFilterEx
 
 // Indexes
 enquirySchema.index({ userId: 1, createdAt: -1 });
+enquirySchema.index({ userId: 1, 'items.productId': 1, createdAt: -1 });
 enquirySchema.index({ status: 1, createdAt: -1 });
 enquirySchema.index({ userType: 1 });
 enquirySchema.index({ 'items.productId': 1 });

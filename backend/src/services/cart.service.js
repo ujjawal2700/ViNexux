@@ -1,3 +1,5 @@
+import { calculateOfferRewards } from './offer.service.js';
+import { getPurchaseLimit } from '../../../shared/purchaseLimits.js';
 import { applyDealerDiscount } from '../../../shared/dealerDiscount.js';
 import { applyInstallerPriceIncrease } from '../../../shared/installerPricing.js';
 import { getInstallerPriceIncreasePercent } from './installerPricing.service.js';
@@ -27,6 +29,11 @@ export const getAvailableStock = (product) => {
   return Number.isFinite(parsed) ? Math.max(0, Math.floor(parsed)) : null;
 };
 
+export const assertProductPurchaseLimit = (product, quantity) => {
+  const limit = Math.min(getPurchaseLimit(product), product.isLowStock ? LOW_STOCK_MAX_ORDER : 1000);
+  if (quantity > limit) throw new AppError(`Maximum ${limit} units of this product per enquiry, across all variants.`, 400, 'PURCHASE_LIMIT_EXCEEDED');
+};
+
 export const assertQuantityAvailable = (product, quantity) => {
   const availableStock = getAvailableStock(product);
   if (product?.stockStatus === 'out-of-stock' || availableStock === 0) {
@@ -48,6 +55,7 @@ export const assertQuantityAvailable = (product, quantity) => {
       ERROR_CODES.BAD_REQUEST
     );
   }
+  assertProductPurchaseLimit(product, quantity);
 };
 
 /**
@@ -59,7 +67,7 @@ export const validateProductAndCategoryActive = async (productId) => {
     throw new AppError('Product not found', HTTP_STATUS.NOT_FOUND, ERROR_CODES.NOT_FOUND);
   }
 
-  if (product.isActive === false) {
+  if (product.isActive === false || product.offerOnly === true) {
     throw new AppError(
       'Product is currently inactive and cannot be added to cart',
       HTTP_STATUS.BAD_REQUEST,
@@ -96,7 +104,7 @@ export const validateProductsAndCategoriesActive = async (productIds) => {
     if (!product) {
       throw new AppError('Product not found', HTTP_STATUS.NOT_FOUND, ERROR_CODES.NOT_FOUND);
     }
-    if (product.isActive === false) {
+    if (product.isActive === false || product.offerOnly === true) {
       throw new AppError(
         'Product is currently inactive and cannot be added to cart',
         HTTP_STATUS.BAD_REQUEST,
@@ -210,7 +218,7 @@ const formatPopulatedCart = async (cart, userId) => {
 
   await cart.populate({
     path: 'items.productId',
-    select: 'sku name categoryId brandId description images specifications isFeatured isActive standardPrice dealerPrice installerPrice stockQuantity stockStatus isLowStock modelNumber variants',
+    select: 'sku name categoryId brandId description images specifications isFeatured isActive standardPrice dealerPrice installerPrice stockQuantity stockStatus isLowStock purchaseLimit modelNumber variants',
     populate: [
       {
         path: 'categoryId',
@@ -259,6 +267,7 @@ const formatPopulatedCart = async (cart, userId) => {
     delete item.productId.installerPrice;
     for (const option of item.productId.variants || []) delete option.installerPrice;
   }
+  const rewards = await calculateOfferRewards(cart.items);
   const itemCount = items.length;
   const totalQuantity = items.reduce((sum, item) => sum + (item.quantity || 0), 0);
   const subtotal = items.reduce((sum, item) => {
@@ -273,6 +282,7 @@ const formatPopulatedCart = async (cart, userId) => {
     _id: cart._id,
     userId: cart.userId,
     items,
+    rewards,
     itemCount,
     totalQuantity,
     subtotal,
@@ -292,6 +302,9 @@ export const addToCart = async (userId, productId, quantity = 1, variantId) => {
   if (!cart) {
     cart = new Cart({ userId, items: [] });
   }
+
+  const totalForProduct = cart.items.filter(item => String(item.productId?._id || item.productId) === String(productId)).reduce((sum, item) => sum + item.quantity, 0);
+  assertProductPurchaseLimit(product, totalForProduct + quantity);
 
   const existingItemIndex = cart.items.findIndex(
     (item) => productLineKey(item.productId, item.variantId) === productLineKey(productId, variantId)
@@ -348,6 +361,8 @@ export const updateCartItem = async (userId, productId, quantity, variantId) => 
   const product = resolveVariant(await validateProductAndCategoryActive(productId), variantId);
   assertQuantityAvailable(product, quantity);
 
+  const otherQuantity = cart.items.reduce((sum, item, index) => index !== itemIndex && String(item.productId?._id || item.productId) === String(productId) ? sum + item.quantity : sum, 0);
+  assertProductPurchaseLimit(product, otherQuantity + quantity);
   cart.items[itemIndex].quantity = quantity;
   await cart.save();
 

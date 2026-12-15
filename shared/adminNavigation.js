@@ -44,7 +44,7 @@ export const ADMIN_NAV_GROUPS = [
     { label: 'CMS Static Pages', path: '/admin/cms/pages', icon: 'FileText' },
     { label: 'Footer Content', path: '/admin/cms/footer-content', icon: 'LayoutList', keywords: 'cms' },
   ] },
-  { label: 'Marketing', items: [{ label: 'Email & Push Campaigns', path: '/admin/campaigns', icon: 'Sparkles', keywords: 'notifications firebase promotions marketing mail' }] },
+  { label: 'Marketing', items: [{ label: 'Offers & Rewards', path: '/admin/offers', icon: 'Sparkles', keywords: 'campaign free gift reward poster' }, { label: 'Email & Push Campaigns', path: '/admin/campaigns', icon: 'Sparkles', keywords: 'notifications firebase promotions marketing mail' }] },
   { label: 'My Account', items: [{ label: 'My Admin Profile', path: '/admin/profile', icon: 'UserCheck' }] },
 ];
 

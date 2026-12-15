@@ -1,3 +1,4 @@
+import { getPurchaseLimit } from '../../../../shared/purchaseLimits.js';
 import '../../styles/product-gallery.css';
 import { copyText } from '../../utils/clipboard';
 import { activeVariants, hasVariants, selectedVariantProduct } from '../../../../shared/productVariants.js';
@@ -767,6 +768,7 @@ export const ProductDetailPage = () => {
             )}
 
             {!pricesVisible ? <LoginToViewPrices /> : <>
+            <p className="text-xs text-[var(--store-muted)]">Purchase limit: {getPurchaseLimit(purchaseProduct)} units per order across all variants.</p>
             {/* Quantity Stepper + Add to Cart Button (Matching Screenshot) */}
             <div className="flex flex-wrap items-center gap-3">
               {isInStock && (

@@ -56,6 +56,8 @@ const responseFor = (url, method, postData) => {
   if (pathname.endsWith('/auth/me')) return { success: true, data: { user: customer } };
   if (/\/products\/[0-9a-f]{24}$/.test(pathname)) return { success: true, data: { product } };
   if (pathname.endsWith('/products/brands') || pathname.endsWith('/admin/brands')) return { success: true, data: { brands: [], pagination } };
+  if (/\/offers\/[a-f0-9]{24}\/products$/.test(pathname)) return { success: true, data: { offer: { _id: objectId, name: 'E2E offer', minimumQuantity: 10, rewardQuantity: 1, rewardName: 'SD card' }, products: [product], pagination } };
+  if (pathname === '/api/offers') return { success: true, data: { offers: [] } };
   if (pathname.includes('/products')) return { success: true, data: { products: [product], facets: { brands: [], availability: [], specs: [] }, pagination } };
   if (pathname.endsWith('/categories/tree')) return { success: true, data: { categories: [], categoryTree: [] } };
   if (pathname.includes('/categories')) return { success: true, data: { categories: [], pagination } };

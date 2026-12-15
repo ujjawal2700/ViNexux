@@ -1,3 +1,5 @@
+import OffersPage from '../pages/public/OffersPage';
+const AdminOffersPage = lazyWithRetry(() => import('../pages/admin/AdminOffersPage'));
 import AdminTeamProfilePage from '../pages/admin/AdminTeamProfilePage';
 import AdminInstallersPage from '../pages/admin/AdminInstallersPage';
 import React, { Suspense } from 'react';
@@ -114,6 +116,8 @@ const AppRoutes = () => {
         <Route path="/" element={<HomePage />} />
           <Route path="/email-preferences" element={<EmailUnsubscribePage />} />
         <Route path="/theme-preview" element={<HomePage />} />
+        <Route path="/offers" element={<OffersPage />} />
+        <Route path="/offers/:id" element={<OffersPage />} />
         <Route path="/products" element={<ProductsPage />} />
         <Route path="/cctv-quote" element={<CctvQuotePage />} />
         <Route path="/quick-quotation" element={<Navigate to="/cctv-quote" replace />} />
@@ -222,6 +226,7 @@ const AppRoutes = () => {
       <Route element={<ProtectedRoute loginPath="/admin/login" portal="admin" />}>
         <Route element={<RoleRoute allowedRoles={[ROLES.ADMIN]} portal="admin" />}>
           <Route element={<AdminLayout />}>
+            <Route path="/admin/offers" element={<AdminOffersPage />} />
             <Route path="/admin/campaigns" element={<AdminCampaignsPage />} />
             <Route path="/admin/super-admins/:id" element={<AdminTeamProfilePage />} />
             <Route path="/admin/access/employees/:id" element={<AdminTeamProfilePage employee />} />

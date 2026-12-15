@@ -216,7 +216,7 @@ const AdminLayoutContent = () => {
           </div>
         </header>
 
-        <main className={`flex-1 px-4 pb-4 sm:px-6 sm:pb-6 lg:px-8 lg:pb-8 overflow-y-auto bg-background ${location.pathname === "/admin/pos" ? "" : "pt-4 sm:pt-6 lg:pt-8"}`}>
+        <main className={`flex-1 px-4 pb-4 sm:px-6 sm:pb-6 lg:px-8 lg:pb-8 overflow-y-auto bg-background ${(location.pathname === "/admin/pos" || location.pathname.startsWith("/admin/cms/themes")) ? "" : "pt-4 sm:pt-6 lg:pt-8"}`}>
           <Suspense fallback={<RouteFallback />}>
             <ErrorBoundary key={location.pathname} pathname={location.pathname} embedded onBack={() => {
               if (window.history.length > 1) navigate(-1);

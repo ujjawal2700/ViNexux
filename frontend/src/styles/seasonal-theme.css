@@ -149,3 +149,10 @@
 
 /* Footer symbols use the negative of the footer background, independent of brand colors. */
 .storefront-theme .store-footer svg { color: var(--store-footer-icon, #eeeeee); }
+
+.storefront-theme main :is(h1,h2,h3) { font-family: var(--store-heading-font, inherit); }
+.storefront-theme[data-style-heading-weight="normal"] main :is(h1,h2,h3) { font-weight:400; }
+.storefront-theme[data-style-heading-weight="medium"] main :is(h1,h2,h3) { font-weight:500; }
+.storefront-theme[data-style-heading-weight="bold"] main :is(h1,h2,h3) { font-weight:700; }
+.storefront-theme[data-style-heading-spacing="tight"] main :is(h1,h2,h3) { letter-spacing:-.035em; }
+.storefront-theme[data-style-heading-spacing="wide"] main :is(h1,h2,h3) { letter-spacing:.05em; }

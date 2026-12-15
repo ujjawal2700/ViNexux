@@ -77,7 +77,7 @@ for (const mobile of [false, true]) test(`${mobile ? 'mobile' : 'desktop'} editi
     if (mobile) await page.getByRole('button', { name: 'Close drawer', exact: true }).click();
   };
   await page.goto(filteredUrl); await expect(names(page)).toHaveCount(1);
-  // Repeating the same query via the button must clear filters without an input edit.
+  // The search page keeps its query; submitting clears the existing result filters.
   await expect(input).toHaveValue('Camera');
   await page.getByRole('button', { name: mobile ? 'Search products' : 'Search', exact: true }).click();
   await assertCleared('Camera');

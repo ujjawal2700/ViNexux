@@ -72,6 +72,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
   for (const query of ['Camera', 'NVR', 'Switch', 'Router', 'SSD', 'RAM', 'WiFi']) {
     await input.fill(query); await input.press('Enter');
     await expect.poll(() => new URL(page.url()).searchParams.get('search')).toBe(query);
+    await expect(input).toHaveValue(query);
     expect(new URL(page.url()).searchParams.has('page')).toBe(false);
   }
   await input.fill(''); await page.getByRole('button', { name: viewport.width < 640 ? 'Search products' : 'Search', exact: true }).click();
@@ -79,7 +80,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
   await expect(history.getByRole('button')).toHaveText(['WiFi', 'RAM', 'SSD', 'Router', 'Switch', 'NVR']);
   await history.getByRole('button', { name: 'Router', exact: true }).focus(); await page.keyboard.press('Enter');
   await expect.poll(() => new URL(page.url()).searchParams.get('search')).toBe('Router');
-  await page.reload(); await input.fill(''); await input.click();
+  await page.reload(); await expect(input).toHaveValue('Router'); await input.fill(''); await input.click();
   await expect(history.getByRole('button').first()).toHaveText('Router');
 });
 test('footer-only employees can upload an SVG QR without shared upload permission', async ({ page }) => {
@@ -97,4 +98,30 @@ test('footer-only employees can upload an SVG QR without shared upload permissio
   await page.getByLabel('Upload bank QR image 1').setInputFiles({ name: 'qr.svg', mimeType: 'image/svg+xml', buffer: svg });
   await expect(page.getByRole('img', { name: 'Bank QR Code' })).toHaveAttribute('src', 'https://example.com/qr.webp');
   expect(uploaded).toBe(true);
+});
+
+
+for (const width of [1280, 390]) test(`search text stays on results and clears after leaving or Back at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await mockApi(page); await seedBrowserSession(page, 'storefront');
+  await page.goto('/');
+  const input = page.locator('input[aria-label="Search products"]:visible').first();
+  await expect(input).toHaveValue('');
+  await input.fill('Camera'); await input.press('Enter');
+  await expect(page).toHaveURL(/\/search\?search=Camera$/);
+  await expect(input).toHaveValue('Camera');
+  await page.reload(); await expect(input).toHaveValue('Camera');
+  await input.fill('Router'); await input.press('Enter');
+  await expect(input).toHaveValue('Router');
+  await page.goBack();
+  await expect(page).toHaveURL(/\/search\?search=Camera$/);
+  await expect(input).toHaveValue('');
+  await input.fill('Camera'); await input.press('Enter');
+  await expect(input).toHaveValue('Camera');
+  await page.getByRole('link', { name: 'Vinexus home', exact: true }).filter({ visible: true }).click();
+  await expect(page).toHaveURL('/');
+  await expect(input).toHaveValue('');
+  await page.goBack();
+  await expect(page).toHaveURL(/\/search\?search=Camera$/);
+  await expect(input).toHaveValue('');
 });

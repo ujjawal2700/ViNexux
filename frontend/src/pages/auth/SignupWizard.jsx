@@ -2,7 +2,7 @@ import { ORGANISATION_TYPES } from '../../../../shared/dealerOrganisation.js';
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
-import Logo from '../../components/ui/Logo';
+import AuthShell from '../../components/auth/AuthShell';
 import dealerService from '../../services/dealerService';
 import useToast from '../../hooks/useToast';
 import { INDIA_STATES, getCitiesForState, loadPlacesForState } from '../../data/indiaStatesCities';
@@ -40,8 +40,8 @@ const plainInputClass =
 
 const LegalAcceptances = ({ prefix, agreedTerms, setAgreedTerms, agreedPrivacy, setAgreedPrivacy }) => (
   <div className="flex items-start gap-2 pt-1 text-left text-xs text-gray-700">
-    <input id={`${prefix}-legal`} type="checkbox" checked={agreedTerms && agreedPrivacy} onChange={(e) => { setAgreedTerms(e.target.checked); setAgreedPrivacy(e.target.checked); }} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--store-primary,#800020)]" />
-    <div><label htmlFor={`${prefix}-legal`} className="cursor-pointer">I accept the </label><Link to="/terms" target="_blank" rel="noopener noreferrer" className="font-bold text-primary underline">Terms &amp; Conditions</Link> and <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="font-bold text-primary underline">Privacy Policy</Link>.</div>
+    <input id={`${prefix}-legal`} aria-labelledby={`${prefix}-legal-text`} type="checkbox" checked={agreedTerms && agreedPrivacy} onChange={(e) => { setAgreedTerms(e.target.checked); setAgreedPrivacy(e.target.checked); }} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--store-primary,#800020)]" />
+    <div id={`${prefix}-legal-text`}><label htmlFor={`${prefix}-legal`} className="cursor-pointer">I accept the </label><Link to="/terms" target="_blank" rel="noopener noreferrer" className="font-bold text-primary underline">Terms &amp; Conditions</Link> and <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="font-bold text-primary underline">Privacy Policy</Link>.</div>
   </div>
 );
 
@@ -396,86 +396,21 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
     }
   };
 
-  const cardWidth =
-    step === 3
-      ? 'max-w-md'
-      : isDealer
-      ? 'max-w-4xl'
-      : 'max-w-2xl';
-
   return (
-    <div className={cn("w-full bg-white border border-gray-200/90 rounded-xl p-6 sm:p-8 shadow-sm relative z-10 transition-all duration-300", cardWidth)}>
-      {/* Brand Logo Header */}
-      <div className="flex justify-center mb-6">
-        <Link to="/" className="inline-block transition-transform hover:scale-105" aria-label="Go to home">
-          <Logo className="h-11 sm:h-12 w-auto max-w-[220px] object-contain" />
-        </Link>
-      </div>
-
-      {/* Top Segmented Tabs: Login | Register (Mega Jaipur Style) */}
-      <div className="grid grid-cols-2 rounded-md overflow-hidden bg-[#f4eff1] p-1 mb-5 border border-gray-200/60">
-        <button
-          type="button"
-          onClick={onSwitchToLogin}
-          className="py-2.5 text-xs sm:text-sm font-bold text-gray-600 hover:text-gray-900 bg-transparent rounded transition-all duration-200 cursor-pointer"
-        >
-          Login
-        </button>
-        <button
-          type="button"
-          className="py-2.5 text-xs sm:text-sm font-bold bg-primary text-white shadow-sm rounded transition-all duration-200 cursor-pointer"
-        >
-          Register
-        </button>
-      </div>
-
-      {/* Sub-tabs: Dealer / B2B vs Customer (Mega Jaipur Style) */}
-      {step === 2 && (
-        <div className="flex items-center justify-center gap-6 sm:gap-12 border-b border-gray-200 pb-2 mb-6">
-          <button
-            type="button"
-            onClick={() => handleRoleChange('dealer')}
-            className={cn(
-              "flex items-center gap-2 text-xs sm:text-sm font-bold pb-2 transition-all border-b-2 cursor-pointer",
-              role === 'dealer'
-                ? "border-primary text-primary"
-                : "border-transparent text-gray-500 hover:text-gray-800"
-            )}
-          >
-            <Building2 className="w-4 h-4" /> Dealer / B2B
-          </button>
-          <button
-            type="button"
-            onClick={() => handleRoleChange('customer')}
-            className={cn(
-              "flex items-center gap-2 text-xs sm:text-sm font-bold pb-2 transition-all border-b-2 cursor-pointer",
-              role === 'customer'
-                ? "border-primary text-primary"
-                : "border-transparent text-gray-500 hover:text-gray-800"
-            )}
-          >
-            <User className="w-4 h-4" /> Customer
-          </button>
+    <AuthShell wide={step === 2 && isDealer} title={step === 3 ? 'Verify your mobile.' : 'Create an account.'} description={step === 3 ? 'Verify your mobile number to finish creating your account.' : 'Choose your account type, add your details and get connected.'} eyebrow="ACCOUNT REGISTRATION" steps={['Your details', 'Verify mobile']} currentStep={step === 3 ? 2 : 1}>
+      <div className="auth-wizard">
+        <div className="auth-tabs" aria-label="Account access">
+          <button type="button" aria-pressed={false} onClick={onSwitchToLogin}>Login</button>
+          <button type="button" aria-pressed={true}>Register</button>
         </div>
-      )}
-
-      {/* Form Heading */}
-      {step === 2 && (
-        <div className="text-left mb-5">
-          <h2 className="text-base sm:text-lg font-bold text-gray-900">
-            Create Account {isDealer && <span className="text-primary">(Dealer / B2B)</span>}
-          </h2>
-          <p className="text-xs text-gray-500">
-            {isDealer
-              ? 'Fill in your business & KYC details for wholesale dealer access'
-              : 'Fill in your details to get started'}
-          </p>
-        </div>
-      )}
-
+        {step === 2 && <div className="auth-role-grid" aria-label="Account type">
+          <button type="button" aria-label="Customer" aria-pressed={role === 'customer'} onClick={() => handleRoleChange('customer')}><User size={20} /><span><strong>Customer</strong><small>Shop for your home or project</small></span></button>
+          <button type="button" aria-label="Dealer / B2B" aria-pressed={role === 'dealer'} onClick={() => handleRoleChange('dealer')}><Building2 size={20} /><span><strong>Dealer / B2B</strong><small>Connect your business</small></span></button>
+        </div>}
+        {step === 2 && <div className="mb-5"><h2 className="text-sm font-semibold text-gray-900">{isDealer ? 'Business & KYC details' : 'Your contact details'}</h2><p className="mt-1 text-[11px] leading-relaxed text-gray-500">{isDealer ? 'Have your business details and documents ready. Fields marked * are required.' : 'A few details to set up your account. Fields marked * are required.'}</p></div>}
       {/* Error Alert */}
       {error && (
-        <div className="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2 text-left">
+        <div role="alert" className="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2 text-left">
           <ShieldCheck className="w-4 h-4 text-rose-600 shrink-0" />
           <span>{error}</span>
         </div>
@@ -870,11 +805,11 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
         </form>
       )}
 
-      {/* STEP 3: OTP VERIFICATION (Mega Jaipur Style) */}
+      {/* Verify the registered mobile number. */}
       {step === 3 && (
         <form onSubmit={handleVerifyOtp} className="space-y-5">
           <div className="text-center space-y-1.5">
-            <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto mb-2">
+            <div className="auth-otp-icon mx-auto">
               <Phone className="w-5 h-5" />
             </div>
             <h3 className="text-sm sm:text-base font-bold text-gray-900">
@@ -950,7 +885,8 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
           </button>
         </span>
       </div>
-    </div>
+      </div>
+    </AuthShell>
   );
 };
 

@@ -91,7 +91,7 @@ async function sourceBillOrder(input, session = null, excludeNoteId = null) {
     const key = productLineKey(item.productId, item.variantId);
     dispatched.set(key, (dispatched.get(key) || 0) + item.quantity - (item.returnedQuantity || 0));
   }
-  const ordered = new Map(order.items.map(item => [productLineKey(item.productId, item.variantId), item.quantity]));
+  const ordered = order.items.reduce((totals,item) => { const key=productLineKey(item.productId,item.variantId); totals.set(key,(totals.get(key)||0)+item.quantity); return totals; }, new Map());
   for (const item of input.items) {
     const key = productLineKey(item.productId, item.variantId);
     if (item.quantity > (ordered.get(key) || 0) - (dispatched.get(key) || 0)) fail('Dispatch quantity exceeds the remaining ordered quantity.', 409);

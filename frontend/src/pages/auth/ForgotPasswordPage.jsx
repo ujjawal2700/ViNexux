@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
 import useToast from '../../hooks/useToast';
-import { KeyRound, Mail, ArrowRight, ShieldAlert, ArrowLeft } from 'lucide-react';
-import Logo from '../../components/ui/Logo';
+import { Mail, ArrowRight, ShieldAlert, ArrowLeft } from 'lucide-react';
+import AuthShell from '../../components/auth/AuthShell';
 import { startResetFlow } from '../../utils/resetFlowGuard';
 
 /**
@@ -58,36 +58,21 @@ export const ForgotPasswordPage = ({ portal = 'customer' }) => {
   };
 
   return (
-    <div className="min-h-[calc(100vh-140px)] flex items-center justify-center p-4 sm:p-6 bg-background text-foreground relative overflow-hidden">
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[550px] h-[550px] bg-primary/10 rounded-full blur-3xl pointer-events-none" />
-
-      <div className="w-full max-w-md bg-card border border-border rounded-3xl p-6 sm:p-8 shadow-2xl relative z-10 transition-all duration-300">
-        {/* Brand Logo Header */}
-        <div className="flex flex-col items-center text-center mb-6">
-          <Logo className="h-11 sm:h-12 w-auto max-w-[220px] object-contain mb-3 drop-shadow-xs" />
-          <div className="w-11 h-11 rounded-2xl bg-primary/10 flex items-center justify-center mb-3">
-            <KeyRound className="w-5 h-5 text-primary" />
-          </div>
-          <h1 className="text-lg font-bold text-foreground">
-            {isAdmin ? 'Reset administrator password' : 'Forgot your password?'}
-          </h1>
-          <p className="text-xs text-muted-foreground font-medium mt-1.5 leading-relaxed">
-            Enter the email or phone number linked to your {isAdmin ? 'administrator ' : ''}account and we&apos;ll
-            {isAdmin ? ' send a verification code by SMS to your registered mobile number.' : ' send you a verification code to reset your password.'}
-          </p>
-        </div>
-
+    <AuthShell admin={isAdmin} title={isAdmin ? 'Reset administrator password.' : 'Forgot your password?'} eyebrow="ACCOUNT RECOVERY" description={isAdmin ? 'Enter your registered details. We’ll send an SMS code to your administrator mobile.' : 'Enter your registered email or mobile number to request a password reset code.'}>
         {error && (
-          <div className="mb-5 p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-300 text-xs font-medium flex items-center gap-2.5">
+          <div role="alert" className="auth-alert flex items-center gap-2.5">
             <ShieldAlert className="w-4 h-4 text-rose-500 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          <label className="block" htmlFor="recovery-identifier">Email address or phone</label>
           <div className="relative">
             <Mail className="w-4 h-4 text-muted-foreground absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
+              id="recovery-identifier"
+              autoComplete="username"
               type="text"
               required
               autoFocus
@@ -118,8 +103,7 @@ export const ForgotPasswordPage = ({ portal = 'customer' }) => {
             Back to {isAdmin ? 'admin ' : ''}login
           </Link>
         </div>
-      </div>
-    </div>
+    </AuthShell>
   );
 };
 

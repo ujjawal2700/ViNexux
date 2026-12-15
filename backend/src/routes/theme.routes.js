@@ -35,6 +35,16 @@ router.put('/:id', asyncHandler(async (req, res) => {
   await retireRemovedMedia(theme, saved);
   ApiResponse.success(res, 'Draft saved', { theme: saved });
 }));
+router.delete('/:id', asyncHandler(async (req, res) => {
+  const { revision } = parse(z.object({ revision: z.number().int().min(0) }).strict(), req.body);
+  const theme = await find(req.params.id);
+  checkRevision(theme, { revision });
+  if (theme.published || theme.publishedAt || await WebsiteSettings.exists({ singletonKey: 'primary', activeThemeId: String(theme._id) })) throw new AppError('Only unpublished drafts can be deleted. Archive a published theme instead.',409,ERROR_CODES.CONFLICT);
+  const removed = await SeasonalTheme.findOneAndDelete({ _id:theme._id, revision, published:null, publishedAt:null });
+  if (!removed) throw new AppError('Theme changed in another session. Reload before deleting.',409,ERROR_CODES.CONFLICT);
+  await retireRemovedMedia(removed,null);
+  ApiResponse.success(res,'Theme draft deleted',{ deleted:true });
+}));
 router.post('/:id/:action', asyncHandler(async (req, res) => {
   const theme = await find(req.params.id); const action = req.params.action;
   if (!['publish', 'activate', 'archive', 'duplicate'].includes(action)) throw new AppError('Unknown theme action', 400);

@@ -310,7 +310,11 @@ describe('Phase 8.3 — Google Sheets Integration Test Suite', () => {
       assert.strictEqual(dbEnquiry.syncedToGoogleSheet, true);
     });
 
-    test('Enquiry creation succeeds even if Google Sheets provider sync fails', async () => {
+    test('Enquiry creation succeeds even if Google Sheets provider sync fails', async t => {
+      t.after(() => setGoogleSheetsProvider(devProvider));
+      // Use a separate product for this independent provider-failure case.
+      // Repeating the earlier product inside six hours must now be rejected.
+      const independentProduct = await Product.create({ ...product.toObject(), _id: new mongoose.Types.ObjectId(), sku: 'GS-FAILURE-CASE', modelNumber: 'GS-FAILURE-CASE' });
       // Set provider to failing provider
       const failingProvider = {
         appendRow: async () => {
@@ -323,7 +327,7 @@ describe('Phase 8.3 — Google Sheets Integration Test Suite', () => {
       await request(
         '/api/cart/items',
         { method: 'POST', headers: { Authorization: `Bearer ${customerToken}` } },
-        { productId: product._id.toString(), quantity: 1 }
+        { productId: independentProduct._id.toString(), quantity: 1 }
       );
 
       // Create enquiry from cart

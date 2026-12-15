@@ -22,7 +22,7 @@ export async function generateAdminQuotationPdf(quote) {
   const tableHeader = () => { ensure(36); const y = doc.y; doc.rect(40, y, width, 25).fill('#f6eef0'); doc.fillColor('#222').font('bold').fontSize(9); doc.text('Product / Service', 46, y + 7, { width: 265 }); doc.text('Qty', 313, y + 7, { width: 35, align: 'right' }); doc.text('Unit price', 354, y + 7, { width: 85, align: 'right' }); doc.text('Amount', 445, y + 7, { width: 104, align: 'right' }); doc.y = y + 32; };
   tableHeader();
   for (const line of quote.pricing.lines) {
-    doc.font('regular').fontSize(9); const label = `${line.name}${line.modelNumber ? `\nModel: ${line.modelNumber}` : ''}`; const height = Math.max(30, doc.heightOfString(label, { width: 260 }) + 12);
+    doc.font('regular').fontSize(9); const label = line.name; const height = Math.max(30, doc.heightOfString(label, { width: 260 }) + 12);
     if (doc.y + height > 740) { doc.addPage(); header(); tableHeader(); }
     doc.font('regular').fontSize(9);
     const y = doc.y; const productPath = quotationProductPath(line); doc.fillColor(productPath ? '#800020' : '#222').text(label, 46, y, { width: 260, ...(productPath ? { link: new URL(productPath, SITE_ORIGIN).href, underline: true } : {}) }); doc.fillColor('#222').text(String(line.quantity), 313, y, { width: 35, align: 'right' }); doc.text(quote.pricing.priced ? cash(line.unitPrice) : 'To confirm', 354, y, { width: 85, align: 'right' }); doc.text(quote.pricing.priced ? cash(line.amount) : 'To confirm', 445, y, { width: 104, align: 'right' }); doc.strokeColor('#ddd').moveTo(40, y + height - 5).lineTo(555, y + height - 5).stroke(); doc.y = y + height;

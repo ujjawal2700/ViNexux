@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import mongoose from 'mongoose';
-import { DEFAULT_THEME, THEME_PRESETS, DEFAULT_THEME_STYLES } from '../../../shared/seasonalThemes.js';
+import { DEFAULT_THEME, THEME_PRESETS, DEFAULT_THEME_STYLES, THEME_FONTS } from '../../../shared/seasonalThemes.js';
 export const themeStylesSchema = z.object({
-  font: z.enum(['system', 'serif', 'rounded']), heading: z.enum(['plain', 'accent', 'underline']),
+  font: z.enum(Object.keys(THEME_FONTS)), headingFont: z.enum(['inherit', ...Object.keys(THEME_FONTS)]), headingWeight: z.enum(['default', 'normal', 'medium', 'bold']), headingSpacing: z.enum(['default', 'tight', 'wide']), heading: z.enum(['plain', 'accent', 'underline']),
   buttons: z.enum(['default', 'square', 'rounded', 'pill']), cardRadius: z.enum(['default', 'square', 'soft', 'round']),
   cardShadow: z.enum(['default', 'none', 'subtle', 'lifted']), cardBorder: z.enum(['default', 'none', 'accent']), spacing: z.enum(['default', 'compact', 'airy']),
   pattern: z.enum(['auto', 'none', 'dots', 'stars', 'diagonal', 'grid']), patternSize: z.number().int().min(16).max(120),

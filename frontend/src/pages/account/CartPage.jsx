@@ -1,3 +1,4 @@
+import CartOfferRewards from '../../components/products/CartOfferRewards';
 import { productLineKey } from '../../../../shared/productVariants.js';
 import PriceGate, { LoginToViewPrices, usePriceVisibility } from '../../components/products/PriceGate';
 import { getRecentViews } from '../../utils/browsingHistory';
@@ -11,7 +12,7 @@ import categoryService from '../../services/categoryService';
 import useToast from '../../hooks/useToast';
 import ProductCard from '../../components/products/ProductCard';
 import { buildProductPath } from '../../utils/categoryUrls';
-import { getAvailableStock, getMaximumEnquiryQuantity, isOutOfStock } from '../../utils/inventory';
+import { getAvailableStock, getMaximumCartLineQuantity, isOutOfStock } from '../../utils/inventory';
 import { allowsPreferences } from '../../utils/storageConsent';
 import { Skeleton } from '../../components/ui/Skeleton';
 import {
@@ -391,7 +392,7 @@ export const CartPage = () => {
     }
     newQuantity = Number(newQuantity);
     if (!productId) return;
-    const maxAllowed = getMaximumEnquiryQuantity(product);
+    const maxAllowed = getMaximumCartLineQuantity(product, cart?.items || [], String(productId).split(':')[1]);
     if (newQuantity > maxAllowed) {
       toast.warning('The quantity limit for this enquiry has been reached.');
       return;
@@ -614,7 +615,7 @@ export const CartPage = () => {
                   const prodId = productLineKey(prod._id || item.productId || item._id, item.variantId);
                   const unitPrice = item.priceSnapshot !== undefined ? item.priceSnapshot : (prod.standardPrice || prod.price || 0);
                   const availableStock = getAvailableStock(prod);
-                  const maxAllowedQty = getMaximumEnquiryQuantity(prod);
+                  const maxAllowedQty = getMaximumCartLineQuantity(prod, cart?.items || [], item.variantId);
                   const currentQty = item.quantity || 1;
                   const isAtLimit = currentQty >= maxAllowedQty || (availableStock !== null && availableStock > 0 && currentQty >= availableStock);
                   const imgUrl = prod.images?.[0]?.url || prod.image || '';
@@ -654,6 +655,8 @@ export const CartPage = () => {
               </div>
 
             </div>
+
+            <CartOfferRewards items={items.filter(item => selectedItemIds.has(productLineKey(item.productId, item.variantId)))} />
 
             {/* Bottom Actions Row */}
             <div className="flex items-center justify-between gap-3 flex-wrap pt-2">
@@ -696,7 +699,7 @@ export const CartPage = () => {
               {/* Primary cart actions */}
               <div className="space-y-2.5 pt-2">
                 <p role="note" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">
-                  Orders placed before 5:00 pm IST are dispatched the same day. Orders placed at or after 5:00 pm IST are dispatched the next day.
+                  Orders placed before 5:00 pm IST are dispatched the same day. Orders placed at or after 5:00 pm IST are dispatched the next day only for out of kota addresses.
                 </p>
                 {/* 1. WhatsApp chat button */}
                 {selectedCount > 0 && !hasUnavailableSelection && <button

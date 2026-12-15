@@ -4,9 +4,9 @@ import { PrivacyPinRecovery } from '../../components/admin/AdminPrivacyPinForms'
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
-import { ArrowRight, ShieldCheck, Lock } from 'lucide-react';
+import { ArrowRight, ShieldCheck } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
-import Logo from '../../components/ui/Logo';
+import AuthShell from '../../components/auth/AuthShell';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^[6-9]\d{9}$/;
@@ -74,18 +74,9 @@ const AdminLoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 relative overflow-hidden bg-background bg-grid-pattern">
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-primary/10 rounded-full blur-3xl pointer-events-none"></div>
-
-      <div className="w-full max-w-md p-8 sm:p-10 rounded-3xl border border-border shadow-2xl relative z-10 bg-card">
-        <div className="flex flex-col items-center text-center mb-6">
-          <div className="relative flex items-center justify-center">
-            <Logo className="h-12 sm:h-14 w-auto max-w-[240px] object-contain drop-shadow-[0_0_15px_rgba(194,24,91,0.2)]" />
-          </div>
-        </div>
-
+    <AuthShell admin title="Administrator sign in." description="Enter your credentials. An SMS code will confirm your access." eyebrow="VI NEXUS ADMINISTRATION" steps={['Credentials', 'Verify access']} currentStep={1}>
         {error && (
-          <div className="mb-6 p-3.5 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-xs font-medium flex items-center gap-2">
+          <div role="alert" className="auth-alert flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -97,11 +88,13 @@ const AdminLoginPage = () => {
           if (!loading && !event.repeat) event.currentTarget.requestSubmit();
         }} className="space-y-5">
           <div>
-            <label className="block text-[11px] font-bold text-foreground uppercase tracking-wider mb-2">
+            <label htmlFor="admin-identifier" className="block text-[11px] font-bold text-foreground uppercase tracking-wider mb-2">
               Administrator Email / Phone
             </label>
             <input
+              id="admin-identifier"
               type="text"
+              autoComplete="username"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               placeholder="Enter Email Address or Phone Number"
@@ -111,10 +104,12 @@ const AdminLoginPage = () => {
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-foreground uppercase tracking-wider mb-2">
+            <label htmlFor="admin-password" className="block text-[11px] font-bold text-foreground uppercase tracking-wider mb-2">
               Administrator Password
             </label>
             <input
+              id="admin-password"
+              autoComplete="current-password"
               type={showPassword ? 'text' : 'password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -141,10 +136,7 @@ const AdminLoginPage = () => {
             </div>
           </div>
 
-          <p className="text-xs text-muted-foreground">
-            Location sharing is optional. Your OTP will be sent by SMS to the mobile number registered on your administrator account.
-          </p>
-          <button type="button" className="text-xs font-semibold text-primary underline" onClick={() => adminLocation.request().then(() => setError(null)).catch(error => setError(error.message))}>Share location (optional)</button>
+          <details className="rounded-lg border border-gray-200 px-3 py-2.5 text-[11px] text-gray-500"><summary className="cursor-pointer font-medium">Share location (optional)</summary><p className="my-2 leading-relaxed">Location sharing is optional and recorded with administrative actions.</p><button type="button" className="font-semibold text-[#800020] underline" onClick={() => adminLocation.request().then(() => setError(null)).catch(error => setError(error.message))}>Enable location sharing</button></details>
           <Button
             type="submit"
             variant="primary"
@@ -159,12 +151,8 @@ const AdminLoginPage = () => {
 
         <div className="mt-5 text-center"><button type="button" className="text-xs font-bold text-primary underline" onClick={() => setRecoverPin(true)}>Forgot privacy PIN?</button></div>
         <Modal isOpen={recoverPin} onClose={() => setRecoverPin(false)} title="Set or reset privacy PIN" size="sm"><PrivacyPinRecovery login /></Modal>
-        <div className="mt-6 text-center text-[11px] text-muted-foreground flex items-center justify-center gap-1.5">
-          <Lock className="w-3 h-3" />
-          <span>Non-administrator accounts are rejected by this sign-in page</span>
-        </div>
-      </div>
-    </div>
+
+    </AuthShell>
   );
 };
 

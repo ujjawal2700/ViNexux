@@ -120,6 +120,8 @@ const productSchema = new mongoose.Schema(
       default: 0,
       min: [0, 'Stock quantity cannot be negative'],
     },
+    offerOnly: { type: Boolean, default: false },
+    purchaseLimit: { type: Number, default: 30, min: 1, max: 1000, validate: Number.isSafeInteger },
     stockUpdatedAt: { type: Date, default: null },
     filterOptionIds: { type: [{ type: mongoose.Schema.Types.ObjectId }], default: [] },
     isNewArrival: { type: Boolean, default: false },

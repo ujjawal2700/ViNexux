@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import mongoose from 'mongoose';
+import supertest from '../../node_modules/supertest/index.js';
+import app from '../src/app.js';
+import { User } from '../src/models/User.js';
+import { Session } from '../src/models/Session.js';
+import { Product } from '../src/models/Product.js';
+import { Category } from '../src/models/Category.js';
+import { Brand } from '../src/models/Brand.js';
+import { Cart } from '../src/models/Cart.js';
+import { Enquiry } from '../src/models/Enquiry.js';
+import { generateAccessToken } from '../src/utils/token.util.js';
+try {
+  await mongoose.connect(process.env.MONGODB_URI);
+  await Promise.all(Object.values(mongoose.models).map(model => model.init()));
+  const request = supertest(app);
+  const account = async (role, phone) => {
+    const user = await User.create({ fullName: `${role} Buyer`, email: `${role}@limit.example.test`, phone, role, accountStatus: 'active', status: 'active', savedAddresses: [{ line1: 'Test street', city: 'Kota', state: 'Rajasthan', pincode: '324001' }] });
+    const session = await Session.create({ userId: user._id, userType: role, sessionId: randomUUID(), expiresAt: new Date(Date.now() + 3600000) });
+    return { user, token: generateAccessToken({ userId: user._id, role, sessionId: session.sessionId }) };
+  };
+  const admin = await account('admin', '9876510001'), customer = await account('customer', '9876510002');
+  const call = (method, path, body, who = customer) => request[method](`/api${path}`).auth(who.token, { type: 'bearer' }).send(body);
+  const status = (res, code = 200) => { assert.equal(res.status, code, JSON.stringify(res.body)); return res.body.data; };
+  const category = await Category.create({ name: 'Purchase limits', slug: 'purchase-limits' });
+  const brand = await Brand.create({ name: 'Limit Brand', slug: 'limit-brand', isActive: true });
+  const base = { name: 'Limited Camera', categoryId: category._id, brandId: brand._id, isActive: true, stockQuantity: 100, standardPrice: 100, images: [{ url: 'https://example.test/camera.png' }], purchaseLimit: 20 };
+  const product = await Product.create({ ...base, sku: 'LIMIT-1', modelNumber: 'LIMIT-1' });
+  const add = (quantity, variantId, productId = product._id) => call('post', '/cart/items', { productId: String(productId), quantity, ...(variantId ? { variantId: String(variantId) } : {}) });
+  const tooMany = await add(21); status(tooMany, 400); assert.equal(tooMany.body.error.code, 'PURCHASE_LIMIT_EXCEEDED');
+  status(await add(12)); status(await add(9), 400); status(await add(8));
+  const cart = status(await call('get', '/cart'));
+  assert.equal(cart.items[0].quantity, 20); assert.equal(cart.items[0].productId.purchaseLimit, 20);
+  status(await call('put', `/admin/products/${product._id}`, { purchaseLimit: 10 }, admin));
+  assert.equal((await Product.findById(product._id)).purchaseLimit, 10);
+  status(await call('put', `/admin/products/${product._id}`, { purchaseLimit: 0 }, admin), 400);
+  const enquiry = ids => ({ selectedProductIds: ids, addressId: String(customer.user.savedAddresses[0]._id), contactName: customer.user.fullName, contactEmail: customer.user.email, contactPhone: customer.user.phone, whatsappNumber: customer.user.phone, deliveryAddress: { line1: 'Test street', city: 'Kota', state: 'Rajasthan', pincode: '324001' } });
+  status(await call('post', '/enquiries', enquiry([String(product._id)])), 400);
+  assert.equal(await Enquiry.countDocuments({ userId: customer.user._id }), 0);
+  status(await call('put', `/cart/items/${product._id}`, { quantity: 10 }));
+  status(await call('post', '/enquiries', enquiry([String(product._id)])), 201);
+  const variants = await Product.create({ ...base, sku: 'LIMIT-V', modelNumber: 'LIMIT-V', variants: [{ name: 'Black', standardPrice: 100, stockQuantity: 50 }, { name: 'White', standardPrice: 100, stockQuantity: 50 }] });
+  const [a, b] = variants.variants;
+  status(await add(12, a._id, variants._id));
+  status(await add(9, b._id, variants._id), 400);
+  status(await add(8, b._id, variants._id));
+  status(await call('put', `/cart/items/${variants._id}`, { quantity: 13, variantId: String(a._id) }), 400);
+  // Even a pre-existing or forged cart cannot submit above the cap across variants.
+  await Cart.updateOne({ userId: customer.user._id }, { items: [{ productId: variants._id, variantId: a._id, quantity: 12 }, { productId: variants._id, variantId: b._id, quantity: 9 }] });
+  status(await call('post', '/enquiries/whatsapp', { ...enquiry([`${variants._id}:${a._id}`, `${variants._id}:${b._id}`]), requestId: randomUUID() }), 400);
+  assert.equal(await Enquiry.countDocuments({ userId: customer.user._id, 'items.productId': variants._id }), 0);
+  const created = status(await call('post', '/admin/products', { ...base, categoryId: String(category._id), brandId: String(brand._id), sku: 'ADMIN-LIMIT', modelNumber: 'ADMIN-LIMIT', purchaseLimit: 17 }, admin), 201);
+  assert.equal(created.purchaseLimit, 17);
+  console.log('Admin-configured product limits persist and are enforced in cart additions, updates, enquiries and across variants.');
+} finally { await mongoose.disconnect(); }

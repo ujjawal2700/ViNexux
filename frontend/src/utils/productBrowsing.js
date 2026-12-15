@@ -25,12 +25,13 @@ export function orderedProductSpecifications(product, brandName) {
   const specs = (product.specifications || []).filter(spec => spec.key?.trim() && spec.value?.trim() && !isInventorySpecification(spec.key) && (brandName || !/^(brand|manufacturer)$/i.test(spec.key.trim())));
   const has = pattern => specs.some(spec => pattern.test(spec.key.trim()));
   const list = [];
-  if (brandName && !has(/^(brand|manufacturer)$/i)) list.push({ key: 'Brand', value: brandName });
+  if (brandName) list.push({ key: 'Brand', value: brandName });
   const hsn = getProductHsnCode(product);
   if (hsn && !has(/^hsn(?:\/sac|\s*code)?$/i)) list.push({ key: 'HSN Code', value: hsn });
   if (product.variant?.trim() && !has(/^variant$/i)) list.push({ key: 'Variant', value: product.variant.trim() });
   for (const spec of specs) {
     const key = spec.key.trim();
+    if (/^(brand|manufacturer)$/i.test(key)) continue;
     list.push({ key: /^(brand|manufacturer)$/i.test(key) ? 'Brand' : key,
       value: /^(brand|manufacturer)$/i.test(key) ? brandName
         : /^hsn(?:\/sac|\s*code)?$/i.test(key) ? hsn

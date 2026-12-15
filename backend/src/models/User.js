@@ -54,6 +54,7 @@ const savedAddressSchema = new mongoose.Schema(
 
 const userSchema = new mongoose.Schema(
   {
+    enquirySubmissionVersion: { type: Number, default: 0, select: false },
     marketingPreferences: { email: { type: Boolean, default: false }, push: { type: Boolean, default: false }, updatedAt: Date },
     fullName: {
       type: String,

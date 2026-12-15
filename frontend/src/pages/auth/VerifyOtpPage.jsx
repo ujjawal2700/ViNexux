@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
-import Logo from '../../components/ui/Logo';
+import AuthShell from '../../components/auth/AuthShell';
 import useToast from '../../hooks/useToast';
-import { ArrowLeft, Check, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ShieldAlert, MessageSquare, Mail } from 'lucide-react';
 import { ROLES } from '../../constants';
 import { clearLastCustomerPhone, setLastCustomerPhone } from '../../utils/tokenStorage';
 
@@ -241,174 +241,32 @@ export const VerifyOtpPage = () => {
   };
 
   return (
-    <div className="min-h-[calc(100vh-140px)] flex items-center justify-center p-4 sm:p-6 bg-white sm:bg-[#f8fafc] text-gray-900">
-      {/* Mega Jaipur Layout Card with ViNexus Maroon Brand Styling */}
-      <div className="w-full max-w-[430px] bg-white rounded-lg sm:shadow-sm sm:border sm:border-gray-200/90 p-5 sm:p-7">
-        {/* Brand Logo Header */}
-        <div className="flex justify-center mb-5">
-          <Link to="/" className="inline-block transition-transform hover:scale-105" aria-label="Go to home">
-            <Logo className="h-10 sm:h-11 w-auto max-w-[200px] object-contain" />
-          </Link>
+    <AuthShell admin={portal === 'admin'} title="Enter your code." description={portal === 'admin' ? 'Enter the verification code sent by SMS to your registered administrator mobile.' : <>We sent a 6-digit code to <strong className="font-semibold text-gray-800">{displayIdentifier || 'your registered contact'}</strong>.</>} eyebrow={portal === 'admin' ? 'ADMINISTRATOR VERIFICATION' : 'VERIFY IT’S YOU'} steps={['Request code', 'Verify & login']} currentStep={2}>
+      <div className="auth-otp-icon">{identifier.includes('@') && portal !== 'admin' ? <Mail size={23} strokeWidth={1.6} /> : <MessageSquare size={23} strokeWidth={1.6} />}</div>
+      {mockOtpEnabled && <div className="auth-note mb-5">Mock mode is enabled. Use code {mockOtp || '123456'}.</div>}
+      {error && <div role="alert" className="auth-alert">{error}</div>}
+      {sessionConflict ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+          <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-amber-900"><ShieldAlert size={18} />Active Session Conflict Detected</div>
+          <p className="mb-4 text-xs leading-relaxed text-amber-900">Another device is currently logged in. Continuing will log out the active session.</p>
+          <button onClick={handleForceLogin} disabled={loading} className="w-full rounded-lg bg-[#800020] px-4 py-3 text-xs font-semibold text-white disabled:opacity-50">{loading ? 'Disconnecting other device...' : 'Disconnect other device & continue'}</button>
         </div>
-
-        {/* Top Segmented Header */}
-        {portal === 'admin' ? (
-          <div className="mb-6 p-2.5 bg-[#fdf2f4] border border-[#f3d5dc] rounded text-center">
-            <span className="text-xs font-bold text-[var(--store-primary,#800020)] uppercase tracking-wider">ViNexus Administrator Verification</span>
+      ) : (
+        <form onSubmit={handleVerify}>
+          <label className="block" id="otp-code-label">Verification code</label>
+          <div className="auth-otp-row" role="group" aria-labelledby="otp-code-label">
+            {digits.map((digit, index) => <input key={index} data-otp-digit ref={el => (inputRefs.current[index] = el)} type="text" inputMode="numeric" maxLength={6} aria-label={`OTP digit ${index + 1}`} aria-invalid={Boolean(error)} autoComplete={index === 0 ? 'one-time-code' : 'off'} value={digit} disabled={loading} onFocus={event => event.target.select()} onChange={event => handleDigitChange(event, index)} onKeyDown={event => handleKeyDown(event, index)} onPaste={handlePaste} />)}
           </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-2 mb-6">
-            <button
-              type="button"
-              className="py-2.5 bg-[var(--store-primary,#800020)] text-white font-bold text-xs sm:text-sm rounded text-center shadow-xs select-none"
-            >
-              Login
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/register')}
-              className="py-2.5 bg-[#fdf2f4] hover:bg-[#fae1e6] text-[var(--store-primary,#800020)] hover:text-[var(--store-primary-hover,#590016)] font-semibold text-xs sm:text-sm rounded text-center transition-colors select-none cursor-pointer"
-            >
-              Register
-            </button>
-          </div>
-        )}
-
-        {/* Back Button + Title Block */}
-        <div className="flex items-center gap-3.5 mb-4 text-left">
-          <button
-            type="button"
-            onClick={() => navigate(portal === 'admin' ? '/admin/login' : '/login', { state: { identifier } })}
-            className="w-9 h-9 rounded bg-[#fdf2f4] hover:bg-[#fae1e6] text-[var(--store-primary,#800020)] flex items-center justify-center shrink-0 transition-colors cursor-pointer border border-[#f3d5dc]"
-            title="Go back"
-            aria-label="Go back"
-          >
-            <ArrowLeft className="w-4 h-4 text-[var(--store-primary,#800020)] stroke-[2.5]" />
-          </button>
-          <div className="flex flex-col">
-            <h1 className="text-base sm:text-lg font-bold text-gray-900 leading-tight">
-              Verify OTP
-            </h1>
-            <p className="text-xs text-gray-500 font-medium mt-0.5">
-              {portal === 'admin' ? 'Code sent by SMS to your registered mobile number' : `Code sent to ${displayIdentifier}`}
-            </p>
-          </div>
-        </div>
-
-        {/* Maroon-Tinted Info Notice Banner */}
-        <div className="bg-[#fdf2f4] border border-[#f3d5dc] rounded p-2.5 sm:p-3 flex items-center gap-2.5 text-xs text-[var(--store-primary,#800020)] font-semibold mb-6">
-          <div className="w-5 h-5 rounded bg-[var(--store-primary,#800020)] flex items-center justify-center text-white shrink-0">
-            <span className="text-[9px] leading-none font-black tracking-tighter">•••</span>
-          </div>
-          <span>{mockOtpEnabled ? `Mock mode is enabled. Use code ${mockOtp || '123456'}.` : `Check your ${portal === 'admin' || !identifier.includes('@') ? 'SMS' : 'email'} for the 6-digit code`}</span>
-        </div>
-        {portal !== 'admin' && identifier.includes('@') && (
-          <p className="mb-4 text-xs leading-relaxed text-gray-500">
-            Haven’t received the OTP? Check your Spam or Junk folder, then try resending the code.
-          </p>
-        )}
-
-        {/* Error Alert Notice */}
-        {error && (
-          <div className="mb-4 p-2.5 rounded bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium text-left">
-            {error}
-          </div>
-        )}
-
-        {/* Session Conflict Handling */}
-        {sessionConflict ? (
-          <div className="w-full p-4 rounded-lg bg-amber-50 border border-amber-200 mb-5 text-left">
-            <div className="flex items-center gap-2 text-amber-800 font-bold text-xs mb-1.5">
-              <ShieldAlert className="w-4 h-4 shrink-0" />
-              Active Session Conflict Detected
-            </div>
-            <p className="text-xs text-amber-900/80 leading-relaxed mb-3">
-              Another device is currently logged in. Continuing will log out the active session.
-            </p>
-            <button
-              onClick={handleForceLogin}
-              disabled={loading}
-              className="w-full bg-[var(--store-primary,#800020)] hover:bg-[var(--store-primary-hover,#9a1b32)] text-white font-bold py-2.5 px-4 rounded text-xs transition-colors flex items-center justify-center gap-2"
-            >
-              {loading ? 'Disconnecting other device...' : 'Disconnect other device & continue'}
-            </button>
-          </div>
-        ) : (
-          <form onSubmit={handleVerify} className="w-full">
-            {/* 6 Square OTP Inputs with ViNexus Maroon Border */}
-            <div className="flex items-center justify-between gap-1.5 sm:gap-2 mb-5">
-              {digits.map((digit, index) => (
-                <input
-                  key={index}
-                  ref={(el) => (inputRefs.current[index] = el)}
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  aria-label={`OTP digit ${index + 1}`}
-                  autoComplete={index === 0 ? 'one-time-code' : 'off'}
-                  value={digit}
-                  disabled={loading}
-                  onChange={(e) => handleDigitChange(e, index)}
-                  onKeyDown={(e) => handleKeyDown(e, index)}
-                  onPaste={handlePaste}
-                  className="w-11 h-12 sm:w-12 sm:h-14 text-center text-xl sm:text-2xl font-bold text-gray-900 bg-white border-2 border-[var(--store-primary,#800020)] focus:border-[var(--store-primary-hover,#9a1b32)] focus:outline-none focus:ring-2 focus:ring-[var(--store-primary,#800020)]/20 rounded transition-all select-none disabled:opacity-50"
-                />
-              ))}
-            </div>
-
-            {/* Action Button: Verify & Login in ViNexus Maroon */}
-            <button
-              type="submit"
-              disabled={loading || otpValue.length < 6}
-              className="w-full py-3 px-4 bg-[var(--store-primary,#800020)] hover:bg-[var(--store-primary-hover,#9a1b32)] active:scale-[0.99] text-white font-bold text-sm rounded shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed mb-3.5"
-            >
-              {loading ? (
-                <span className="flex items-center gap-2">
-                  Verifying...
-                </span>
-              ) : (
-                <span className="flex items-center gap-2">
-                  <div className="w-4 h-4 rounded-full bg-white flex items-center justify-center text-[var(--store-primary,#800020)] shrink-0">
-                    <Check className="w-2.5 h-2.5 stroke-[3.5]" />
-                  </div>
-                  Verify &amp; Login
-                </span>
-              )}
-            </button>
-          </form>
-        )}
-
-        {/* Bottom Actions Row: live resend cooldown / Change Number */}
-        <div className="flex items-center justify-between text-xs pt-1 text-gray-500 font-medium">
-          <div>
-            {!mockOtpEnabled && (timer > 0 ? (
-              <span className="text-gray-400">Resend in {timer}s</span>
-            ) : (
-              <button
-                type="button"
-                onClick={handleResend}
-                disabled={resendLoading || loading}
-                className="text-[var(--store-primary,#800020)] font-bold hover:underline cursor-pointer disabled:opacity-50"
-              >
-                {resendLoading ? 'Resending...' : 'Resend OTP'}
-              </button>
-            ))}
-          </div>
-
-          <div>
-            <button
-              type="button"
-              onClick={() => navigate(portal === 'admin' ? '/admin/login' : '/login', { state: { identifier } })}
-              className="text-[var(--store-primary,#800020)] font-bold hover:underline cursor-pointer"
-            >
-              {portal === 'admin' ? 'Change Account' : 'Change Number'}
-            </button>
-          </div>
-        </div>
-
+          <p className="mb-5 text-center text-[11px] text-gray-400">You can paste the full code. We’ll verify it automatically.</p>
+          <button type="submit" disabled={loading || otpValue.length < 6} className="flex w-full items-center justify-center gap-2 px-4 py-3 font-semibold disabled:opacity-50">{loading ? 'Verifying...' : <>Verify &amp; Login <ArrowRight size={15} /></>}</button>
+        </form>
+      )}
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div aria-live="polite">{!mockOtpEnabled && (timer > 0 ? <span className="text-gray-500">Resend in {timer}s</span> : <button type="button" onClick={handleResend} disabled={resendLoading || loading} className="font-semibold text-[#800020] hover:underline disabled:opacity-50">{resendLoading ? 'Resending...' : 'Resend OTP'}</button>)}</div>
+        <button type="button" onClick={() => navigate(portal === 'admin' ? '/admin/login' : '/login', { state: { identifier } })} className="flex items-center gap-1.5 font-semibold text-[#800020] hover:underline"><ArrowLeft size={13} />{portal === 'admin' ? 'Change Account' : 'Change Number'}</button>
       </div>
-    </div>
+      <div className="mt-7 border-t border-gray-100 pt-4 text-[11px] leading-relaxed text-gray-500">{identifier.includes('@') && portal !== 'admin' ? 'Can’t find the code? Check your Spam or Junk folder before requesting another.' : 'Keep this page open while you check your SMS. Never share a verification code with anyone.'}</div>
+    </AuthShell>
   );
 };
-
 export default VerifyOtpPage;

@@ -1,6 +1,6 @@
 import { productLineKey } from '../../../shared/productVariants.js';
 import { withoutStorefrontPrices } from '../../../shared/storefrontPricing';
-import { getMaximumOrderQuantity, getAvailableStock } from '../utils/inventory';
+import { getMaximumCartLineQuantity, getAvailableStock } from '../utils/inventory';
 
 const STORAGE_KEY = 'vinexus_guest_cart';
 
@@ -32,17 +32,24 @@ export const guestCartService = {
   addItem(product, quantity = 1) {
     const productId = String(product?._id || product?.id || '');
     if (!productId) return this.getCart();
+    if (product.offerOnly) throw new Error('This product is available only as an offer reward.');
     if (product?.stockStatus === 'out-of-stock' || getAvailableStock(product) === 0) throw new Error('Out-of-stock products cannot be added to the cart.');
     const items = read();
     const existing = items.find((item) => productLineKey(item.productId, item.variantId) === productLineKey(productId, product._variantId));
-    const maximum = getMaximumOrderQuantity(product);
+    const maximum = getMaximumCartLineQuantity(product, items);
+    if (maximum < 1) throw new Error('The purchase limit for this product has been reached.');
     if (existing) existing.quantity = Math.min(maximum, existing.quantity + quantity);
     else items.push({ variantId: product._variantId || null, productId: withoutStorefrontPrices(product), quantity: Math.min(maximum, quantity) });
     return write(items);
   },
   updateItem(productId, quantity) {
-    return write(read().map((item) => productLineKey(item.productId, item.variantId) === String(productId)
-      ? { ...item, quantity: Math.min(getMaximumOrderQuantity(item.productId), Math.max(1, quantity)) } : item));
+    const items = read();
+    return write(items.map(item => {
+      if (productLineKey(item.productId, item.variantId) !== String(productId)) return item;
+      const maximum = getMaximumCartLineQuantity(item.productId, items, item.variantId);
+      if (maximum < 1) throw new Error('The purchase limit for this product has been reached.');
+      return { ...item, quantity: Math.min(maximum, Math.max(1, quantity)) };
+    }));
   },
   removeItem(productId) {
     return write(read().filter((item) => productLineKey(item.productId, item.variantId) !== String(productId)));

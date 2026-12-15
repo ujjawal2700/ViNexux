@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { mockApi, seedBrowserSession } from './mockApi.js';
-import { presetConfig, themeAssetUrl } from '../../shared/seasonalThemes.js';
+import { presetConfig, themeAssetUrl, THEME_PRESETS } from '../../shared/seasonalThemes.js';
 
 test('header and footer artwork fills full-width strips on desktop and mobile', async ({ page }, testInfo) => {
   await mockApi(page); await seedBrowserSession(page, 'storefront');
@@ -101,7 +101,7 @@ test('festival presets load matching artwork and restore bundled images', async 
   await page.goto('/admin/cms/themes/new');
   const preview = page.frameLocator('iframe');
   for (const key of ['diwali', 'holi', 'eid', 'christmas', 'independence', 'republic', 'raksha', 'default']) {
-    await page.getByLabel('Festival', { exact: true }).selectOption(key);
+    await page.getByRole('button', { name: `Use ${THEME_PRESETS[key].name} theme`, exact: true }).click();
     const config = presetConfig(key);
     if (key === 'default') {
       await expect(preview.locator('.theme-decoration-asset')).toHaveCount(0);
@@ -112,7 +112,7 @@ test('festival presets load matching artwork and restore bundled images', async 
       await expect(preview.locator('.theme-announcement')).toHaveText(config.announcement);
     }
   }
-  await page.getByLabel('Festival', { exact: true }).selectOption('holi');
+  await page.getByRole('button', { name: 'Use Holi theme', exact: true }).click();
   await page.getByRole('button', { name: 'Remove picture', exact: true }).first().click();
   await expect(page.getByAltText('header decoration')).toHaveCount(0);
   await page.getByRole('button', { name: 'Restore preset artwork', exact: true }).click();
@@ -149,14 +149,17 @@ test('admin edits an isolated festival preview, saves, publishes and activates',
   await expect(preview.locator('.theme-announcement')).toHaveText('Happy Diwali!');
   await page.getByRole('button', { name: 'Mobile', exact: true }).click();
   await expect(page.locator('iframe')).toHaveCSS('width', '390px');
-  await page.getByText('More design options', { exact: true }).click();
+  await page.getByRole('heading', { name: 'Customise design', exact: true }).click();
   await page.getByRole('button', { name: 'Playful celebration', exact: true }).click();
   await expect(preview.locator('.storefront-theme[data-theme]')).toHaveAttribute('data-style-buttons', 'pill');
   await expect(preview.locator('.theme-product-card').first()).toHaveCSS('border-radius', '22px');
+  await page.getByRole('tab', { name: 'Decorations', exact: true }).click();
   await page.getByLabel('Decoration placement', { exact: true }).selectOption('footer');
   await expect(preview.locator('.theme-decoration-header')).toHaveCount(0);
   await expect(preview.locator('.theme-decoration-footer')).toHaveCount(1);
+  await page.getByRole('tab', { name: 'Header & footer', exact: true }).click();
   await page.getByLabel('Navigation style', { exact: true }).selectOption('gradient');
+  await page.getByRole('tab', { name: 'Type & layout', exact: true }).click();
   await page.getByLabel('Font family', { exact: true }).selectOption('serif');
   await expect(preview.locator('.storefront-theme[data-theme]')).toHaveCSS('font-family', /Georgia/);
   await page.getByRole('button', { name: /Save draft/ }).click();
@@ -261,7 +264,7 @@ test('default theme applies without uploading media', async ({ page }) => {
     return route.fulfill({ json: { success: true, data } });
   });
   await page.goto('/admin/cms/themes/new');
-  await page.getByLabel('Festival', { exact: true }).selectOption('default');
+  await page.getByRole('button', { name: 'Use Store default theme', exact: true }).click();
   await expect(page.getByText('The default theme needs no special media.', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Apply to store', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Apply theme', exact: true }).click();

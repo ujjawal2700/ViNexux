@@ -73,10 +73,10 @@ test('registration submits Chittorgarh with Rajasthan after city selection', asy
   await page.getByRole('option', { name: 'Chittorgarh', exact: true }).click();
   await page.getByLabel('Latitude', { exact: false }).fill('24.88');
   await page.getByLabel('Longitude', { exact: false }).fill('74.63');
-  await page.getByRole('checkbox', { name: 'I accept the', exact: true }).check();
+  await page.getByRole('checkbox', { name: /I accept the Terms & Conditions and Privacy Policy/ }).check();
   await page.getByRole('button', { name: 'Create Account & Submit KYC' }).click();
   await expect(page.getByRole('heading', { name: 'Verify your phone number' })).toBeVisible();
-  const otp = page.locator('input[maxlength="1"]');
+  const otp = page.getByRole('textbox', { name: /^OTP digit/ });
   for (let i = 0; i < 6; i++) await otp.nth(i).fill(String(i + 1));
   await page.getByRole('button', { name: 'Verify & Submit KYC' }).click();
   await expect.poll(() => submitted?.city).toBe('Chittorgarh');

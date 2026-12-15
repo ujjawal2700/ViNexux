@@ -1,0 +1,41 @@
+import { test, expect } from '@playwright/test';
+import { mockApi, seedBrowserSession } from './mockApi.js';
+const camera={_id:'507f1f77bcf86cd799439021',name:'Trueview Camera',sku:'CAM',standardPrice:100,stockQuantity:200,purchaseLimit:200,isActive:true,images:[]};
+const coin={_id:'507f1f77bcf86cd799439022',name:'Gold Coin',sku:'COIN',stockQuantity:10,isActive:true,images:[],variants:[]};
+const offer={_id:'507f1f77bcf86cd799439023',name:'Trueview Gold Rewards',description:'100 cameras unlock a gold coin.',posterUrl:'https://example.test/offer.png',isActive:true,eligibility:'products',productIds:[camera._id],brandId:null,categoryIds:[],rewardProductId:coin._id,rewardVariantId:null,minimumQuantity:100,rewardQuantity:1,repeatReward:false};
+for(const width of [1440,390]) test(`offers lead to eligible products and cart rewards follow 99/100/99 at ${width}px`,async({page})=>{
+ await page.setViewportSize({width,height:1000});await mockApi(page);await seedBrowserSession(page,'account');
+ await page.route('**/api/offers?*',route=>route.fulfill({json:{success:true,data:{offers:[offer]}}}));
+ await page.route(`**/api/offers/${offer._id}/products*`,route=>route.fulfill({json:{success:true,data:{offer,products:[camera],pagination:{totalPages:1}}}}));
+ let cart={items:[{productId:camera,quantity:99,priceSnapshot:100}]};
+ await page.route('**/api/cart',route=>route.fulfill({json:{success:true,data:cart}}));
+ await page.route(`**/api/cart/items/${camera._id}`,route=>{cart={items:[{...cart.items[0],quantity:route.request().postDataJSON().quantity}]};return route.fulfill({json:{success:true,data:cart}});});
+ await page.route('**/api/offers/preview',route=>{const quantity=route.request().postDataJSON().items.reduce((sum,line)=>sum+line.quantity,0);return route.fulfill({json:{success:true,data:{rewards:quantity>=100?[{offerId:offer._id,offerName:offer.name,productId:coin,quantity:1,priceSnapshot:0}]:[]}}});});
+ await page.goto('/cart');
+ if(width<768){await page.getByRole('button',{name:'Open menu',exact:true}).click();await page.getByRole('link',{name:'Offers',exact:true}).click();}
+ else await page.getByRole('button',{name:'Offers',exact:true}).click();
+ await expect(page).toHaveURL('/offers');
+ await page.getByRole('link',{name:/Trueview Gold Rewards/}).click();await expect(page).toHaveURL(`/offers/${offer._id}`);await expect(page.getByRole('heading',{name:'Eligible products'})).toBeVisible();await expect(page.getByText(camera.name).first()).toBeVisible();
+ await page.getByRole('link',{name:'View cart',exact:true}).click();const rewards=page.getByRole('region',{name:'Free offer rewards'});await expect(rewards).toHaveCount(0);
+ const quantity=page.getByRole('spinbutton',{name:'Quantity for Trueview Camera'});await quantity.fill('100');await quantity.press('Enter');await expect(rewards).toContainText('Gold Coin');await expect(rewards).toContainText('FREE');await expect(rewards.getByRole('spinbutton')).toHaveCount(0);
+ await page.screenshot({path:test.info().outputPath('offer-cart.png'),fullPage:true});
+ await page.getByRole('checkbox',{name:'Select Trueview Camera',exact:true}).uncheck();await expect(rewards).toHaveCount(0);
+ await page.getByRole('checkbox',{name:'Select Trueview Camera',exact:true}).check();await expect(rewards).toContainText('Gold Coin');
+ await quantity.fill('99');await quantity.press('Enter');await expect(rewards).toHaveCount(0);
+});
+test('admin creates, edits and deletes an offer with searchable eligible and reward products',async({page})=>{
+ await mockApi(page);await seedBrowserSession(page,'admin');let offers=[],saved=[];
+ await page.route('**/api/admin/offers',route=>{if(route.request().method()==='POST'){const data=route.request().postDataJSON();saved.push(data);offers=[{...data,_id:offer._id}];return route.fulfill({json:{success:true,data:{offer:offers[0]}}});}return route.fulfill({json:{success:true,data:{offers}}});});
+ await page.route(`**/api/admin/offers/${offer._id}`,route=>{if(route.request().method()==='DELETE')offers=[];else{const data=route.request().postDataJSON();saved.push(data);offers=[{...data,_id:offer._id}];}return route.fulfill({json:{success:true,data:{offer:offers[0]}}});});
+ await page.route('**/api/admin/offers/options',route=>route.fulfill({json:{success:true,data:{brands:[],categories:[]}}}));
+ await page.route('**/api/admin/products/stock-search*',route=>route.fulfill({json:{success:true,data:{products:new URL(route.request().url()).searchParams.get('search').includes('coin')?[coin]:[camera]}}}));
+ for(const product of [camera,coin])await page.route(`**/api/admin/products/${product._id}`,route=>route.fulfill({json:{success:true,data:product}}));
+ await page.goto('/admin/offers');await page.getByRole('button',{name:'Create offer',exact:true}).click();
+ const dialog=page.getByRole('dialog');await dialog.getByLabel('Offer name',{exact:true}).fill(offer.name);await dialog.getByLabel('Poster URL').fill(offer.posterUrl);
+ const eligible=dialog.getByRole('textbox',{name:'Search eligible products'});await eligible.fill('trueview');await dialog.getByRole('button',{name:/Trueview Camera/}).click();await expect(eligible).toHaveValue('');
+ const reward=dialog.getByRole('textbox',{name:'Search reward product'});await reward.fill('coin');await dialog.getByRole('button',{name:/Gold Coin/}).click();await expect(reward).toHaveValue('');
+ await dialog.getByLabel('Qualifying quantity').fill('100');await dialog.getByLabel('Publish offer on storefront').check();await dialog.getByRole('button',{name:'Save offer',exact:true}).click();
+ await expect(page.getByRole('button',{name:offer.name,exact:true})).toBeVisible();expect(saved[0].productIds).toEqual([camera._id]);expect(saved[0].rewardProductId).toBe(coin._id);expect(saved[0].minimumQuantity).toBe(100);
+ await page.getByRole('button',{name:offer.name,exact:true}).click();await page.getByLabel('Offer name',{exact:true}).fill('Updated offer');await page.getByRole('button',{name:'Save offer',exact:true}).click();await expect(page.getByRole('button',{name:'Updated offer',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Delete',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'Delete offer',exact:true}).click();await expect(page.getByText('Create your first offer.',{exact:false})).toBeVisible();
+});

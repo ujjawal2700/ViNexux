@@ -86,6 +86,7 @@ const AdminProductsPage = () => {
   // Filters & Search
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [searchMode, setSearchMode] = useState('exact');
   const prevSearchRef = useRef(search);
 
   // Only reset page to 1 when user actually types a new search query
@@ -169,6 +170,7 @@ const AdminProductsPage = () => {
 
       const res = await adminService.getProducts(params);
       setProducts(res.data?.products || []);
+      setSearchMode(res.data?.searchMode || 'exact');
       const p = res.data?.pagination || {};
       const total = p.total ?? p.totalItems ?? p.totalCount ?? 0;
       setPagination({
@@ -334,6 +336,8 @@ const AdminProductsPage = () => {
         <Button type="button" variant="outline" onClick={() => navigate('/admin/products/google-sheet')}><FileSpreadsheet className="mr-2 h-4 w-4" />Google Sheet</Button>
         <p className="text-xs text-muted-foreground">Manage products here or edit your connected sheet and sync.</p>
       </nav>
+
+      {searchMode === 'fuzzy' && debouncedSearch.trim() && <p role="status" className="rounded-lg bg-muted px-4 py-3 text-sm text-muted-foreground">No exact matches. Showing close matches for “{debouncedSearch.trim()}”.</p>}
 
       {/* Filter & Search Bar */}
       <FilterBar

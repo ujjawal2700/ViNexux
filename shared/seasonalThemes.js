@@ -2,14 +2,25 @@ import { inverseHexColor } from './colorContrast.js';
 export const DEFAULT_THEME = {
   primary: '#800020', primaryHover: '#660019', background: '#f9fafb', surface: '#ffffff', text: '#1f2937', muted: '#6b7280', border: '#e5e7eb', footer: '#111111', footerText: '#ffffff', accent: '#f59e0b',
 };
+// Local font stacks keep typography available without external font downloads.
+export const THEME_FONTS = {
+  system: { label: 'System default', stack: 'ui-sans-serif, system-ui, sans-serif' },
+  serif: { label: 'Georgia', stack: 'Georgia, Cambria, serif' },
+  rounded: { label: 'Trebuchet MS', stack: '"Trebuchet MS", Verdana, sans-serif' },
+  arial: { label: 'Arial', stack: 'Arial, Helvetica, sans-serif' },
+  verdana: { label: 'Verdana', stack: 'Verdana, Geneva, sans-serif' },
+  palatino: { label: 'Palatino', stack: '"Palatino Linotype", "Book Antiqua", Palatino, serif' },
+  times: { label: 'Times New Roman', stack: '"Times New Roman", Times, serif' },
+  mono: { label: 'Monospace', stack: 'ui-monospace, "Courier New", monospace' },
+};
 export const DEFAULT_THEME_STYLES = {
-  font: 'system', heading: 'plain', buttons: 'default', cardRadius: 'default', cardShadow: 'default', cardBorder: 'default', spacing: 'default',
+  font: 'system', headingFont: 'inherit', headingWeight: 'default', headingSpacing: 'default', heading: 'plain', buttons: 'default', cardRadius: 'default', cardShadow: 'default', cardBorder: 'default', spacing: 'default',
   pattern: 'auto', patternSize: 32, backgroundFit: 'tile', backgroundSize: 600,
   navigation: 'solid', announcement: 'solid', footer: 'solid',
   decorationPlacement: 'both', decorationSize: 24, decorationCount: 16, headerHeight: 24, footerHeight: 36, headerImageHeight: 96, footerImageHeight: 160,
 };
 const STYLE_CHOICES = {
-  font: ['system', 'serif', 'rounded'], heading: ['plain', 'accent', 'underline'], buttons: ['default', 'square', 'rounded', 'pill'],
+  font: Object.keys(THEME_FONTS), headingFont: ['inherit', ...Object.keys(THEME_FONTS)], headingWeight: ['default', 'normal', 'medium', 'bold'], headingSpacing: ['default', 'tight', 'wide'], heading: ['plain', 'accent', 'underline'], buttons: ['default', 'square', 'rounded', 'pill'],
   cardRadius: ['default', 'square', 'soft', 'round'], cardShadow: ['default', 'none', 'subtle', 'lifted'], cardBorder: ['default', 'none', 'accent'], spacing: ['default', 'compact', 'airy'],
   pattern: ['auto', 'none', 'dots', 'stars', 'diagonal', 'grid'], backgroundFit: ['tile', 'cover', 'contain'], navigation: ['solid', 'gradient'], announcement: ['solid', 'soft', 'outline'], footer: ['solid', 'tinted'], decorationPlacement: ['both', 'header', 'footer', 'off'],
 };
@@ -112,9 +123,9 @@ export function themeVariables(config) {
     diagonal: `repeating-linear-gradient(45deg, transparent 0 10px, ${ink} 10px 11px, transparent 11px 22px)`,
     grid: `linear-gradient(${ink} 1px, transparent 1px), linear-gradient(90deg, ${ink} 1px, transparent 1px)`,
   };
-  const fonts = { system: 'ui-sans-serif, system-ui, sans-serif', serif: 'Georgia, Cambria, serif', rounded: '"Trebuchet MS", Verdana, sans-serif' };
+  const fonts = Object.fromEntries(Object.entries(THEME_FONTS).map(([key, font]) => [key, font.stack]));
   Object.assign(variables, {
-    '--store-font': fonts[styles.font], '--store-pattern-size': `${styles.patternSize}px`,
+    '--store-font': fonts[styles.font] || THEME_FONTS.system.stack, '--store-heading-font': styles.headingFont === 'inherit' ? 'inherit' : fonts[styles.headingFont] || 'inherit', '--store-pattern-size': `${styles.patternSize}px`,
     '--store-background-size': styles.backgroundFit === 'tile' ? `${styles.backgroundSize}px` : styles.backgroundFit,
     '--store-decoration-size': `${styles.decorationSize}px`, '--store-header-height': `${styles.headerHeight}px`, '--store-footer-height': `${styles.footerHeight}px`,
     '--store-pattern-image': patterns[pattern],

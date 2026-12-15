@@ -12,7 +12,7 @@ import { BrandCarouselSkeleton } from '../ui/Skeleton';
  */
 const BrandLogo = ({ brand }) => {
   const { name } = brand;
-  if (brand.logo?.url) return <img loading="lazy" decoding="async" {...logoImage(brand.logo.url)} width={160} height={80} alt={name} className="max-h-full max-w-full object-contain" />;
+  if (brand.logo?.url) return <img loading="lazy" decoding="async" {...logoImage(brand.logo.url)} width={160} height={80} alt={name} className="h-full w-full object-contain" />;
 
   switch (name) {
     case 'XPG':
