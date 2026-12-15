@@ -52,16 +52,19 @@ test('checkout displays and focuses specific contact validation errors and submi
     return route.fulfill({ status: 201, json: { success: true, data: { enquiry: { _id: id, enquiryNumber: 'ENQ-TEST' } } } });
   });
   await page.goto('/account/checkout-enquiry');
+  await page.getByRole('button',{name:'Edit contact details',exact:true}).click();
+  await page.getByRole('radio',{name:/By Courier Only/}).check();
+  await page.getByRole('radio',{name:/Bank Transfer/}).check();
   await page.getByLabel('Full Name', { exact: true }).fill('');
-  await page.getByRole('button', { name: 'Send Enquiry', exact: true }).click();
+  await page.getByRole('button', { name: 'Place order', exact: true }).click();
   await expect(page.getByLabel('Full Name', { exact: true })).toBeFocused();
   expect(attempts).toBe(0);
   await page.getByLabel('Full Name', { exact: true }).fill('Customer Name');
-  await page.getByRole('button', { name: 'Send Enquiry', exact: true }).click();
+  await page.getByRole('button', { name: 'Place order', exact: true }).click();
   await expect(page.getByLabel('Email', { exact: true })).toBeFocused();
   await expect(page.getByText('Please enter a valid email address.', { exact: true }).first()).toBeVisible();
   await page.getByLabel('Email', { exact: true }).fill('valid@example.test');
-  await page.getByRole('button', { name: 'Send Enquiry', exact: true }).click();
+  await page.getByRole('button', { name: 'Place order', exact: true }).click();
   await expect(page).toHaveURL(`/account/enquiries/${id}`);
   expect(payload.contactName).toBe('Customer Name'); expect(payload.deliveryAddress.line1).toBe('A'); expect(payload.selectedProductIds).toEqual([id]);
 });
@@ -77,7 +80,7 @@ test('out-of-stock products open a description enquiry without a WhatsApp order 
   await page.getByRole('button', { name: 'Enquire about availability', exact: true }).click();
   await expect(page.getByRole('dialog').getByLabel('Description *', { exact: true })).toBeVisible();
   expect(added).toBeUndefined();
-  await expect(page.locator('input[aria-label="Search products"]:visible').first()).toHaveAttribute('placeholder', 'Search for CCTVs and related products.');
+  await expect(page.locator('input[aria-label="Search products"]:visible').first()).toHaveAttribute('placeholder', 'Search cameras, brands & more…');
 });
 
 test('guests log in before enquiring and unavailable products are not stored in their cart', async ({ page }) => {

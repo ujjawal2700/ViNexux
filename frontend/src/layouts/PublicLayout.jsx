@@ -1,3 +1,5 @@
+import '../styles/storefront-header.css';
+import '../components/checkout/checkout.css';
 import DealerKycNotice from '../components/account/DealerKycNotice';
 import TopLineAnnouncement from '../components/ui/TopLineAnnouncement';
 import QuickQuoteTab from '../components/quotations/QuickQuoteTab';
@@ -46,7 +48,6 @@ import {
   Copy,
   X,
   User,
-  LogIn,
   Menu,
   ChevronRight,
   ChevronLeft,
@@ -115,7 +116,13 @@ const PublicLayout = () => {
   const { brands: catalogBrands } = useCatalogBrands();
 
   // Search state
-  const [headerSearch, setHeaderSearch] = useState(() => location.pathname === '/search' ? new URLSearchParams(location.search).get('search') || '' : '');
+  const [searchDraft, setSearchDraft] = useState(() => ({ key: location.key, value: location.pathname === '/search' ? new URLSearchParams(location.search).get('search') || '' : '' }));
+  // Resolve route resets before rendering the inputs. A deferred effect could
+  // otherwise erase text entered immediately after a navigation.
+  const headerSearch = searchDraft.key === location.key ? searchDraft.value
+    : location.pathname === '/search' && navigationType !== 'POP' ? searchDraft.value : '';
+  if (searchDraft.key !== location.key) setSearchDraft({ key: location.key, value: headerSearch });
+  const setHeaderSearch = useCallback(value => setSearchDraft({ key: location.key, value }), [location.key]);
   const [recentSearches, setRecentSearches] = useState(getRecentSearches);
   const [searchSuggestions, setSearchSuggestions] = useState([]);
   const [correctedSuggestion, setCorrectedSuggestion] = useState('');
@@ -754,7 +761,6 @@ const PublicLayout = () => {
     previousSearchLocation.current = location.key;
     setIsSearchOpen(false);
     if (location.pathname !== '/search' || (navigated && navigationType === 'POP')) {
-      setHeaderSearch('');
       setSearchSuggestions([]);
       setCorrectedSuggestion('');
     }
@@ -898,21 +904,20 @@ const PublicLayout = () => {
   return (
     <StorefrontScopeContext.Provider value={true}><div className="storefront-theme min-h-screen w-full max-w-full bg-[var(--store-background)] text-[var(--store-text)] flex flex-col font-sans overflow-x-clip" style={themeVariables(theme.config)} {...themeStyleAttributes(theme.config)} data-theme={theme.id || 'default'} data-decoration={theme.config.decoration} data-custom-background={Boolean(theme.config.assets?.background?.url)}>
       {/* 1. STICKY HEADER CONTAINER (Locks top announcement + main header + category nav at top when scrolling) */}
-      <header className="sticky top-0 z-50 w-full max-w-full bg-[var(--store-surface)] shadow-xs">
+      <header className="storefront-header sticky top-0 z-50 w-full max-w-full bg-[var(--store-surface)]">
         {theme.config.announcement && <div className="theme-announcement"><span className="announcement-sparkles" aria-hidden="true"><i /></span><span className="announcement-message">{theme.config.announcement}</span><span className="announcement-sparkles" aria-hidden="true"><i /></span></div>}
         <ThemeDecorations config={theme.config} placement="header" />
         
         {/* Top Announcement Bar */}
+        <div className="storefront-utility"><div className="storefront-utility-inner storefront-container">
         <TopLineAnnouncement config={websiteSettings.topLine} statusContent={
           isAuthenticated ? (
-            <span>
-              Welcome back,{' '}
-              <strong data-clarity-mask="true" className="text-[var(--store-primary)] font-bold uppercase tracking-tight">
+            <span className="storefront-welcome">
+              <span className="storefront-welcome-greeting">Welcome back,</span>
+              <strong data-clarity-mask="true" className="storefront-welcome-name text-[var(--store-primary)] font-bold uppercase tracking-tight">
                 {user?.fullName || user?.name || user?.contactPerson || 'Customer'}
               </strong>
-              <span className="top-line-announcement__status-extra">{user?.role === 'dealer' && (user.dealerStatus === 'approved' ? ' (Verified Dealer)' : ' (Dealer)')}
-              {', you are now logged in. '}
-              {user?.role === 'customer' && <Link to="/account/become-dealer" className="mx-2 font-bold text-[var(--store-primary)] underline">Become a Dealer</Link>}</span>
+
               <button
                 type="button"
                 onClick={handleLogout}
@@ -925,11 +930,16 @@ const PublicLayout = () => {
             <span>You are not logged in.</span>
           )
         } />
+        <div className="storefront-support" aria-label="Store support">
+          <a href={`tel:${activePhoneLink}`} title={`Call ${activePhoneDisplay}`}><Phone size={13} /><span>{activePhoneDisplay}</span></a>
+          <a href={activeMapUrl} target="_blank" rel="noopener noreferrer" title="Store Location - Directions to the Store"><MapPin size={13} /><span>Visit our store</span></a>
+          <a href={`https://wa.me/${activeWhatsappNumber}`} target="_blank" rel="noopener noreferrer" title="Chat on WhatsApp - Available 24/7"><WhatsAppIcon className="w-3.5 h-3.5" /><span>Chat with us<ArrowRight size={11} /></span></a>
+        </div></div></div>
 
         <DealerKycNotice />
 
         {/* MOBILE & COMPACT HEADER (< 1024px: covers mobile + 175% zoom + 250% zoom, matching Mega Jaipur) */}
-        <div className="lg:hidden bg-[var(--store-primary)] text-white px-3 sm:px-4 pt-2.5 pb-2.5 space-y-2 border-b border-[var(--store-primary-hover,#660019)]">
+        <div className="storefront-mobile lg:hidden px-3 sm:px-4 pt-3 pb-3 space-y-3">
           {/* Row 1: Hamburger Menu | White Brand Logo | Phone | WhatsApp | Account | Cart Badge */}
           <div className="flex items-center justify-between gap-2">
             {/* Left: Menu + Logo */}
@@ -1023,7 +1033,7 @@ const PublicLayout = () => {
                   type="search"
                   aria-label="Search products"
                   maxLength={200}
-                  placeholder="Search for CCTVs and related products."
+                  placeholder="Search cameras, brands & more…"
                   value={headerSearch}
                   onClick={() => { setRecentSearches(getRecentSearches()); setIsSearchOpen(true); }}
                   onFocus={() => {
@@ -1039,193 +1049,38 @@ const PublicLayout = () => {
           </div>
         </div>
 
-        {/* DESKTOP HEADER (≥ 1024px: covers 150% zoom, 125%, 100%, 80% with clear separation and zero clipping) */}
-        <div className="hidden lg:block w-full bg-[var(--store-surface)] border-b border-[var(--store-border)]">
-          <div className="storefront-container px-3 lg:px-4 2xl:px-8 py-3 flex items-center justify-between gap-2 lg:gap-2.5 xl:gap-3.5 2xl:gap-4 min-w-0">
-            {/* Logo & Brand Name */}
-            {hasCustomLogo ? (
-              <Link to="/" className="flex items-center shrink-0 group py-0.5" aria-label="Vinexus home">
-                <img
-                  {...responsiveImage(websiteSettings.logo.url, { widths: [160, 320, 560], sizes: '(max-width: 1023px) 140px, 240px' })} width={280} height={70} decoding="async"
-                  alt={websiteName || 'Vinexus'}
-                  className="h-10 lg:h-12 w-auto max-w-[240px] xl:max-w-[280px] object-contain group-hover:scale-105 transition-transform"
-                />
-              </Link>
-            ) : (
-              <Link to="/" className="flex items-center gap-2.5 shrink-0 group" aria-label="Vinexus home">
-                <Logo className="w-10 h-10 lg:w-11 lg:h-11 object-contain rounded group-hover:scale-105 transition-transform" />
-                <div className="flex flex-col text-left">
-                  <div className="flex items-center gap-1 leading-none" aria-label={websiteName}>
-                    <span className="text-2xl font-black tracking-tight text-primary">{websiteName.slice(0, 2)}</span>
-                    <span className="text-2xl font-black tracking-tight text-[var(--store-text)]">{websiteName.slice(2).trim()}</span>
-                  </div>
-                </div>
-              </Link>
-            )}
-
-            {/* Search Bar with Maroon Search Button (Expands cleanly to eliminate gap) */}
-            <form
-              ref={desktopSearchRef}
-              onSubmit={handleSearchSubmit}
-              className="store-search flex-1 min-w-0 max-w-2xl flex items-center mx-1 lg:mx-2 xl:mx-3 relative rounded-md"
-            >
-              <div className="relative w-full flex items-center">
-                <input
-                  type="search"
-                  aria-label="Search products"
-                  maxLength={200}
-                  placeholder="Search for CCTVs and related products."
-                  value={headerSearch}
+        {/* Desktop identity, search and shopping actions. Support lives in the utility strip. */}
+        <div className="storefront-desktop hidden lg:block">
+          <div className="storefront-main storefront-container">
+            <Link to="/" className="storefront-identity" aria-label="Vinexus home">
+              {hasCustomLogo ? <img className="storefront-identity-logo" {...responsiveImage(websiteSettings.logo.url, { widths: [160, 320, 560], sizes: '240px' })} width={280} height={70} decoding="async" alt={websiteName || 'Vinexus'} /> : <><Logo className="w-12 h-12 object-contain" /><span>{websiteName}</span></>}
+            </Link>
+            <form ref={desktopSearchRef} onSubmit={handleSearchSubmit} role="search" className="store-search storefront-search">
+              <Search size={18} className="storefront-search-icon" aria-hidden="true" />
+              <div className="storefront-search-input">
+                <input type="search" aria-label="Search products" maxLength={200} placeholder="Search cameras, brands & more…" value={headerSearch}
                   onClick={() => { setRecentSearches(getRecentSearches()); setIsSearchOpen(true); }}
-                  onFocus={() => {
-                    setRecentSearches(getRecentSearches());
-                    setIsSearchOpen(true);
-                  }}
-                  onChange={handleSearchChange}
-                  className="w-full h-11 px-4 bg-[var(--store-background)] hover:bg-[var(--store-surface)] focus:bg-[var(--store-surface)] text-[var(--store-text)] placeholder-gray-400 text-sm rounded-l-md border border-r-0 border-[var(--store-border)] focus:border-primary focus:outline-none transition-all shadow-inner"
-                />
-
+                  onFocus={() => { setRecentSearches(getRecentSearches()); setIsSearchOpen(true); }} onChange={handleSearchChange} />
                 {renderSearchDropdown()}
               </div>
-
-              {/* Search Button in Maroon */}
-              <button
-                type="submit"
-                className="h-11 px-3.5 lg:px-4 xl:px-6 bg-primary hover:bg-primary/90 text-white text-sm font-bold rounded-r-md flex items-center gap-1.5 transition-colors shrink-0 shadow-xs cursor-pointer active:scale-98"
-              >
-                <Search className="w-4 h-4" />
-                <span>Search</span>
-              </button>
+              <button type="submit" className="storefront-search-submit">Search<ArrowRight size={15} /></button>
             </form>
-
-            {/* Action Icons Cluster: prominent icons at 100% zoom (no store/wtsp text), 2-line details reveal at 90% zoom (>= 1600px) */}
-            <div className="flex items-center gap-1.5 lg:gap-2 xl:gap-3 2xl:gap-4 shrink-0">
-              {/* 1. Phone / Call (Icon only at 100% zoom; 2-line text reveals at 90% zoom / >= 1600px) */}
-              <a
-                href={`tel:${activePhoneLink}`}
-                className="flex items-center gap-1.5 text-[var(--store-muted)] hover:text-primary transition-colors p-1.5 lg:p-2 rounded-lg hover:bg-[var(--store-background)] group shrink-0"
-                title={`Call ${activePhoneDisplay}`}
-              >
-                <Phone className="w-6 h-6 min-[1600px]:w-5 min-[1600px]:h-5 text-[var(--store-primary)] group-hover:scale-105 transition-all shrink-0" />
-                <div className="hidden min-[1600px]:flex flex-col text-left leading-tight">
-                  <span className="text-xs font-bold text-[var(--store-text)] whitespace-nowrap">{activePhoneDisplay}</span>
-                  <span className="text-[10px] text-[var(--store-muted)] whitespace-nowrap">Call us</span>
-                </div>
-              </a>
-
-              {/* 2. Store Location / Address (Icon only at 100% zoom; 2-line text reveals at 90% zoom / >= 1600px) */}
-              <a
-                href={activeMapUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1.5 text-[var(--store-muted)] hover:text-primary transition-colors p-1.5 lg:p-2 rounded-lg hover:bg-[var(--store-background)] group shrink-0"
-                title="Store Location - Directions to the Store"
-              >
-                <MapPin className="w-6 h-6 min-[1600px]:w-5 min-[1600px]:h-5 text-[var(--store-primary)] group-hover:scale-105 transition-all shrink-0" />
-                <div className="hidden min-[1600px]:flex flex-col text-left leading-tight">
-                  <span className="text-xs font-bold text-[var(--store-text)] whitespace-nowrap">Store Location</span>
-                  <span className="text-[10px] text-[var(--store-muted)] whitespace-nowrap">Directions to the Store</span>
-                </div>
-              </a>
-
-              {/* 3. WhatsApp / Chat With Us (Icon only at 100% zoom; 2-line text reveals at 90% zoom / >= 1600px) */}
-              <a
-                href={`https://wa.me/${activeWhatsappNumber}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1.5 text-[var(--store-muted)] hover:text-primary transition-colors p-1.5 lg:p-2 rounded-lg hover:bg-[var(--store-background)] group shrink-0"
-                title="Chat on WhatsApp - Available 24/7"
-              >
-                <div className="w-6 h-6 min-[1600px]:w-5 min-[1600px]:h-5 text-[var(--store-primary)] flex items-center justify-center shrink-0 group-hover:scale-105 transition-all">
-                  <svg className="w-full h-full fill-current" viewBox="0 0 24 24">
-                    <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z" />
-                  </svg>
-                </div>
-                <div className="hidden min-[1600px]:flex flex-col text-left leading-tight">
-                  <span className="text-xs font-bold text-[var(--store-text)] whitespace-nowrap">Chat With Us</span>
-                  <span className="text-[10px] text-[var(--store-muted)] whitespace-nowrap">Available 24/7</span>
-                </div>
-              </a>
-
-              {/* 4. Login / Profile */}
-              {isAuthenticated ? (
-                <Link
-                  to={getProfileLink() || '/account/profile'}
-                  className="flex flex-col items-center text-[var(--store-muted)] hover:text-primary transition-colors text-center p-1.5 lg:p-2 rounded-lg hover:bg-[var(--store-background)] group shrink-0"
-                >
-                  <User className="w-6 h-6 min-[1600px]:w-5 min-[1600px]:h-5 group-hover:scale-105 transition-transform" />
-                  <span className="text-xs min-[1600px]:text-[11px] font-semibold mt-0.5 whitespace-nowrap">Account</span>
-                </Link>
-              ) : (
-                <Link
-                  to="/login"
-                  className="flex flex-col items-center text-[var(--store-muted)] hover:text-primary transition-colors text-center p-1.5 lg:p-2 rounded-lg hover:bg-[var(--store-background)] group shrink-0"
-                >
-                  <LogIn className="w-6 h-6 min-[1600px]:w-5 min-[1600px]:h-5 group-hover:scale-105 transition-transform" />
-                  <span className="text-xs min-[1600px]:text-[11px] font-semibold mt-0.5 whitespace-nowrap">Login</span>
-                </Link>
-              )}
-
-              {/* 5. Wishlist */}
-              <Link
-                to="/wishlist"
-                title="Wishlist"
-                className="flex flex-col items-center text-[var(--store-muted)] hover:text-primary transition-colors text-center p-1.5 lg:p-2 rounded-lg hover:bg-[var(--store-background)] group relative shrink-0"
-              >
-                <div className="relative">
-                  <Heart className="w-6 h-6 min-[1600px]:w-5 min-[1600px]:h-5 group-hover:scale-105 transition-transform" />
-                  {wishlistCount > 0 && (
-                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-primary text-white text-[9px] font-bold flex items-center justify-center shadow-xs">
-                      {wishlistCount > 99 ? '99+' : wishlistCount}
-                    </span>
-                  )}
-                </div>
-                <span className="text-xs min-[1600px]:text-[11px] font-semibold mt-0.5 whitespace-nowrap">Wishlist</span>
+            <div className="storefront-shopping">
+              <Link to={isAuthenticated ? (getProfileLink() || '/account/profile') : '/login'} className="storefront-action" aria-label={isAuthenticated ? 'Account' : 'Login'}>
+                <User size={21} strokeWidth={1.5} /><span>{isAuthenticated ? 'Account' : 'Sign in'}</span>
               </Link>
-
-              {/* 6. Offers */}
-              <button
-                type="button"
-                onClick={() => navigate('/offers')}
-                title="View Promotional Offers & Deals"
-                className="flex flex-col items-center bg-amber-500 hover:bg-amber-400 text-amber-950 shadow-sm transition-colors text-center p-1.5 lg:p-2 rounded-lg group shrink-0 cursor-pointer"
-              >
-                <div className="relative">
-                  <BadgePercent className="w-6 h-6 min-[1600px]:w-5 min-[1600px]:h-5 group-hover:scale-110 transition-transform text-primary" />
-                </div>
-                <span className="text-xs min-[1600px]:text-[11px] font-bold mt-0.5 whitespace-nowrap">Offers</span>
-              </button>
-
-              {/* 7. Cart Box */}
-              <div
-                className="relative shrink-0"
-                onMouseEnter={() => {
-                  if (cartCloseTimeoutRef.current) clearTimeout(cartCloseTimeoutRef.current);
-                  setIsCartHovered(true);
-                }}
-                onMouseLeave={() => {
-                  cartCloseTimeoutRef.current = setTimeout(() => {
-                    setIsCartHovered(false);
-                  }, 200);
-                }}
-              >
-                <Link
-                  to="/cart"
-                  className="relative flex items-center border-[1.5px] border-primary rounded-md hover:shadow-md transition-all group shrink-0 h-11 min-[1600px]:h-10 overflow-visible"
-                >
-                  <span className="flex px-2 xl:px-2.5 text-xs xl:text-sm font-bold text-[var(--store-text)] bg-[var(--store-surface)] group-hover:bg-[var(--store-background)] transition-colors whitespace-nowrap rounded-l-[5px] h-full items-center">
-                    <span className="hidden xl:inline">{cartCount} item(s) - </span>
-                    <span className="xl:hidden">{cartCount} · </span>
-                    {pricesVisible ? `₹${(Number(cartSubtotal) || 0).toLocaleString('en-IN')}` : 'Cart'}
-                  </span>
-                  <div className="relative bg-primary text-white w-10 min-[1600px]:w-9 h-full flex items-center justify-center rounded-r-[4px]">
-                    <ShoppingCart className="w-5 h-5 min-[1600px]:w-4 min-[1600px]:h-4" />
-                  </div>
-                  {cartCount > 0 && (
-                    <span className="absolute -top-2 -right-2 min-w-[22px] h-[22px] min-[1600px]:min-w-[20px] min-[1600px]:h-[20px] px-1 aspect-square rounded-full bg-[#f03a3a] text-white text-xs min-[1600px]:text-[11px] font-bold flex items-center justify-center shadow-sm z-30 pointer-events-none select-none leading-none">
-                      {cartCount > 99 ? '99+' : cartCount}
-                    </span>
-                  )}
+              <Link to="/wishlist" className="storefront-action" aria-label="Wishlist">
+                <span className="storefront-action-icon"><Heart size={21} strokeWidth={1.5} />{wishlistCount > 0 && <i className="storefront-count">{wishlistCount > 99 ? '99+' : wishlistCount}</i>}</span><span>Wishlist</span>
+              </Link>
+              <button type="button" onClick={() => navigate('/offers')} title="View Promotional Offers & Deals" className="storefront-action storefront-offers"><BadgePercent size={21} strokeWidth={1.5} /><span>Offers</span></button>
+              <div className="storefront-cart-wrapper relative shrink-0"
+                onMouseEnter={() => { if (cartCloseTimeoutRef.current) clearTimeout(cartCloseTimeoutRef.current); setIsCartHovered(true); }}
+                onMouseLeave={() => { cartCloseTimeoutRef.current = setTimeout(() => setIsCartHovered(false), 200); }}
+                onFocus={() => { if (cartCloseTimeoutRef.current) clearTimeout(cartCloseTimeoutRef.current); setIsCartHovered(true); }}
+                onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setIsCartHovered(false); }}>
+                <Link to="/cart" className="storefront-cart" aria-label={`Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}${pricesVisible ? `, ₹${(Number(cartSubtotal) || 0).toLocaleString('en-IN')}` : ''}`}>
+                  <span className="storefront-cart-icon"><ShoppingCart size={21} strokeWidth={1.6} />{cartCount > 0 && <i className="storefront-count">{cartCount > 99 ? '99+' : cartCount}</i>}</span>
+                  <span className="storefront-cart-copy"><strong>Your cart</strong><span>{pricesVisible ? `₹${(Number(cartSubtotal) || 0).toLocaleString('en-IN')}` : `${cartCount} ${cartCount === 1 ? 'item' : 'items'}`}</span></span>
                 </Link>
 
               {/* Cart Dropdown on Hover */}
@@ -1339,8 +1194,8 @@ const PublicLayout = () => {
       </div>
 
         {/* 3. CATEGORY NAVIGATION BAR WITH MEGA MENU ON HOVER (Hidden on mobile / tablet / 175%+ zoom, active on desktop >= lg) */}
-        <nav className="hidden lg:block w-full max-w-full bg-[var(--store-primary)] text-white shadow-xs relative z-40 select-none">
-          <div className="storefront-container px-2 sm:px-3 lg:px-4 2xl:px-6 flex items-center relative h-[38px] sm:h-[40px] min-w-0">
+        <nav aria-label="Product categories" className="storefront-navigation hidden lg:block w-full max-w-full relative z-40 select-none">
+          <div className="storefront-nav-inner storefront-container flex items-center relative min-w-0">
             
             {/* Scroll Left Button (if categories overflow on narrow screens) */}
             {canScrollLeft && (
@@ -1371,28 +1226,10 @@ const PublicLayout = () => {
                 onMouseEnter={() => handleMouseEnterHeader('shop-by-brand')}
                 onMouseLeave={handleMouseLeaveHeader}
               >
-                <Link
-                  to="/brands"
-                  onClick={handleHeaderClick}
-                  className={`flex items-center gap-1.5 font-bold text-xs sm:text-[13px] px-2.5 h-[29px] rounded shadow-2xs transition-colors whitespace-nowrap ${
-                    hoveredHeaderId === 'shop-by-brand'
-                      ? 'bg-[var(--store-background)] text-[var(--store-primary)]'
-                      : 'bg-[var(--store-surface)] text-[var(--store-primary)] hover:bg-[var(--store-background)]'
-                  }`}
-                >
-                  <Store className="w-3.5 h-3.5 text-[var(--store-primary)]" />
-                  <span>Shop By Brand</span>
-                </Link>
+                <Link to="/brands" onClick={handleHeaderClick} className="storefront-brand-link"><Store size={16} strokeWidth={1.6} /><span>Shop By Brand</span><ChevronDown size={13} /></Link>
               </div>
-
-
               <div className="shrink-0 h-full flex items-center relative mr-1 sm:mr-1.5">
-                <Link to="/trending" onClick={handleHeaderClick}
-                  className="flex items-center gap-1.5 font-bold text-xs sm:text-[13px] px-2.5 h-[29px] rounded shadow-2xs bg-rose-100 hover:bg-rose-200 text-rose-900 transition-colors whitespace-nowrap"
-                  title="Browse trending products">
-                  <Flame className="w-3.5 h-3.5 text-rose-700" />
-                  <span>Trending</span>
-                </Link>
+                <Link to="/trending" onClick={handleHeaderClick} className="storefront-trending" title="Browse trending products"><Flame size={15} strokeWidth={1.6} /><span>Trending</span></Link>
               </div>
 
               {categoriesLoading && <div role="status" aria-label="Loading categories" className="flex items-center gap-2 px-2">{[80, 64, 96, 72, 88, 64].map((width, index) => <Skeleton key={index} className="h-6 shrink-0 rounded" style={{ width }} />)}</div>}
@@ -1416,11 +1253,8 @@ const PublicLayout = () => {
                       <Link
                         to={`/${header.slug || slugify(header.name)}`}
                         onClick={handleHeaderClick}
-                        className={`transition-colors duration-150 select-none px-2 h-[29px] rounded flex items-center text-[14.5px] font-medium tracking-normal leading-none no-underline ${
-                          isHovered
-                            ? 'bg-[var(--store-surface)]/15 text-white'
-                            : 'text-white/90 hover:bg-[var(--store-surface)]/10 hover:text-white'
-                        }`}
+                        className={`storefront-category-link ${isHovered ? 'is-open' : ''}`}
+                        aria-current={location.pathname === `/${header.slug || slugify(header.name)}` ? 'page' : undefined}
                       >
                         <span>{header.name}</span>
                       </Link>
@@ -1701,53 +1535,12 @@ const PublicLayout = () => {
         </div>
       </Drawer>
 
-      {/* 4. ADDED TO CART FLOATING TOAST POPUP (Matching Image 2) */}
-      {addedCartToast && (
-        <div className="fixed top-20 left-4 right-4 sm:left-auto sm:right-8 z-50 sm:max-w-md w-auto sm:w-full bg-[var(--store-surface)] rounded-2xl shadow-2xl border border-[var(--store-border)] border-l-4 border-l-emerald-500 overflow-hidden animate-in slide-in-from-top-4 duration-200 text-left">
-          <div className="p-4 space-y-2.5">
-            {/* Top Row: Green Check Circle + Title + Close Button */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-                  <Check className="w-4 h-4 stroke-[3]" />
-                </div>
-                <h3 className="font-bold text-sm text-[var(--store-text)]">
-                  Added to cart
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setAddedCartToast(null)}
-                className="text-[var(--store-muted)] hover:text-[var(--store-muted)] p-1 rounded-full cursor-pointer transition-colors"
-                aria-label="Close notification"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Product Details line matching Image 2 */}
-            <p className="text-xs text-[var(--store-muted)] leading-snug pl-8 pr-1 font-medium">
-              {addedCartToast.quantity} unit · {addedCartToast.product.name}{pricesVisible ? ` · ₹${Number(addedCartToast.price).toLocaleString('en-IN')}` : ''}
-            </p>
-
-            {/* View Cart Button */}
-            <div className="pl-8 pt-1">
-              <Link
-                to="/cart"
-                onClick={() => setAddedCartToast(null)}
-                className="inline-flex items-center justify-center px-5 py-2 rounded-lg bg-[var(--store-primary)] hover:bg-[var(--store-primary-hover,#660019)] text-white text-xs font-bold uppercase tracking-wider transition-colors shadow-xs"
-              >
-                View Cart ({cartCount > 0 ? cartCount : (addedCartToast.quantity || 1)})
-              </Link>
-            </div>
-          </div>
-
-          {/* Progress Bar (Auto-Dismiss in 5s) */}
-          <div className="w-full bg-emerald-100 h-1 overflow-hidden">
-            <div className="bg-emerald-500 h-full animate-shrink-progress" />
-          </div>
-        </div>
-      )}
+      {addedCartToast && <div className="cart-added" role="status" aria-live="polite">
+        <div className="cart-added-heading"><span><Check size={13} />Added to your cart</span><button type="button" onClick={() => setAddedCartToast(null)} aria-label="Close notification"><X size={16} /></button></div>
+        <div className="cart-added-product"><Image src={addedCartToast.product.images?.[0]?.url || addedCartToast.product.image} alt={addedCartToast.product.name || 'Product'} className="cart-added-image" /><div><strong>{addedCartToast.product.name}</strong><span>{addedCartToast.quantity} {addedCartToast.quantity === 1 ? 'unit' : 'units'}{pricesVisible ? ` · ₹${Number(addedCartToast.price).toLocaleString('en-IN')}` : ''}</span></div></div>
+        <div className="cart-added-actions"><button type="button" onClick={() => setAddedCartToast(null)}>Keep shopping</button><Link to="/cart" onClick={() => setAddedCartToast(null)}>View Cart ({cartCount > 0 ? cartCount : (addedCartToast.quantity || 1)})<ArrowRight size={13} /></Link></div>
+        <div className="cart-added-timer"><div className="animate-shrink-progress" /></div>
+      </div>}
 
       {/* 5. MAIN PAGE CONTENT (Natural Height Flow Matching Mega Jaipur) */}
       <main className="w-full max-w-full flex flex-col min-w-0 flex-1 overflow-x-hidden">
@@ -1755,7 +1548,7 @@ const PublicLayout = () => {
           <Outlet />
         </Suspense>
       </main>
-      <QuickQuoteTab />
+      {!['/cart', '/account/checkout-enquiry'].includes(location.pathname) && <QuickQuoteTab />}
 
 
       <ThemeDecorations config={theme.config} placement="footer" />

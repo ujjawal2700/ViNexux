@@ -18,8 +18,11 @@ test('saves WhatsApp lead before chat opens, even without a WhatsApp message, an
     captured = route.request().postDataJSON();
     await route.fulfill({ status: 201, json: { success: true, data: { enquiry: lead, whatsappUrl: buildWhatsAppOrderLink(lead, '9876543211') } } });
   });
-  await page.goto('/cart'); await page.getByRole('button', { name: 'Order on WhatsApp', exact: true }).click();
+  await page.goto('/cart?channel=whatsapp'); await page.getByRole('button', { name: 'Continue to checkout', exact: true }).first().click();
+  await page.getByRole('button',{name:'Edit contact details',exact:true}).click();
   await page.getByLabel('Full Name', { exact: true }).fill('Customer Name');
+  await page.getByRole('radio',{name:/By Courier Only/}).check();
+  await page.getByRole('radio',{name:/Bank Transfer/}).check();
   await page.getByRole('button', { name: 'Save & Open WhatsApp', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'WhatsApp order details saved' })).toBeVisible();
   expect(chatCountAtSave).toBe(0);
@@ -62,7 +65,10 @@ test('save failure keeps entered details and retries the same request without op
   await setup(page); const requests = [];
   await page.route('**/api/enquiries/whatsapp', route => { requests.push(route.request().postDataJSON()); return route.fulfill(requests.length === 1 ? { status: 503, json: { success: false, message: 'Unable to save lead. Try again.' } } : { status: 201, json: { success: true, data: { enquiry: lead, whatsappUrl: buildWhatsAppOrderLink(lead, '9876543211') } } }); });
   await page.goto('/account/checkout-enquiry?channel=whatsapp');
+  await page.getByRole('button',{name:'Edit contact details',exact:true}).click();
   await page.getByLabel('Full Name', { exact: true }).fill('Customer Name');
+  await page.getByRole('radio',{name:/By Courier Only/}).check();
+  await page.getByRole('radio',{name:/Bank Transfer/}).check();
   await page.getByRole('button', { name: 'Save & Open WhatsApp', exact: true }).click();
   await expect(page.getByText('Unable to save lead. Try again.')).toBeVisible();
   expect(await page.evaluate(() => window.chatOpens)).toEqual([]);
@@ -79,6 +85,8 @@ test('product WhatsApp button carries selected product into the details form', a
   await page.route('**/api/cart/items', route => route.fulfill({ json: { success: true, data: { cart: { items: [{ productId: product, quantity: 1 }] } } } }));
   await page.goto(`/products/${productId}`);
   await page.getByRole('button', { name: 'Order on WhatsApp', exact: true }).click();
+  await expect(page).toHaveURL('/cart?channel=whatsapp');
+  await page.getByRole('button',{name:'Continue to checkout',exact:true}).first().click();
   await expect(page).toHaveURL('/account/checkout-enquiry?channel=whatsapp');
   expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('vinexus_enquiry_selected_products')))).toEqual([productId]);
   expect(await page.evaluate(() => window.chatOpens)).toEqual([]);

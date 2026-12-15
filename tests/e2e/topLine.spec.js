@@ -126,7 +126,7 @@ test('failed saves retain the text and allow retry; top-line-only read permissio
   await expect(page.getByRole('link', { name: 'Website / SEO Settings', exact: true })).toHaveCount(0);
 });
 
-test('top line preserves its one-third/two-thirds split and uses only monochrome dot presets', async ({ page }, testInfo) => {
+test('top line preserves desktop columns, stacks readable mobile messages and uses monochrome dots', async ({ page }, testInfo) => {
   const state = await setup(page, { saved: { ...defaults, enabled: true, text: 'Our customer message', animation: 'scroll', effect: 'floating-dots' } });
   for (const width of [1280, 390, 320]) {
     await page.setViewportSize({ width, height: 844 }); await page.goto('/');
@@ -138,9 +138,9 @@ test('top line preserves its one-third/two-thirds split and uses only monochrome
     expect(effectBounds.height).toBeGreaterThanOrEqual(barBounds.height - 1);
     await expect(bar.locator(':scope > .top-line-dots')).toHaveCount(1);
     const bounds = await bar.evaluate(element => ({ full: element.getBoundingClientRect().width, height: element.getBoundingClientRect().height, status: element.querySelector('.top-line-announcement__status').getBoundingClientRect().width, custom: element.querySelector('.top-line-announcement__custom').getBoundingClientRect().width }));
-    expect(Math.abs(bounds.status * 3 - bounds.full)).toBeLessThan(2);
-    expect(Math.abs(bounds.custom - bounds.status * 2)).toBeLessThan(2);
-    expect(bounds.height).toBeGreaterThanOrEqual(44); expect(bounds.height).toBeLessThanOrEqual(60);
+    if(width >= 640) { expect(Math.abs(bounds.status * 3 - bounds.full)).toBeLessThan(2);expect(Math.abs(bounds.custom - bounds.status * 2)).toBeLessThan(2); }
+    else { expect(Math.abs(bounds.status - bounds.full)).toBeLessThan(2);expect(Math.abs(bounds.custom - bounds.full)).toBeLessThan(2); }
+    expect(bounds.height).toBeGreaterThanOrEqual(40); expect(bounds.height).toBeLessThanOrEqual(110);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     expect(await bar.locator('.top-line-dots i').evaluateAll(dots => [...new Set(dots.map(dot => getComputedStyle(dot).backgroundColor))].sort())).toEqual(['rgb(0, 0, 0)', 'rgb(255, 255, 255)']);
     await page.screenshot({ path: testInfo.outputPath(`top-line-split-${width}.png`), fullPage: false });
@@ -190,6 +190,6 @@ test('default welcome is centered without a divider until a custom announcement 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(custom).toBeHidden(); await expect(status).toHaveCSS('border-right-width', '0px');
   state.saved = { ...defaults, enabled: true, text: 'Custom announcement' }; await page.reload();
-  await expect(custom).toBeVisible(); await expect(status).toHaveCSS('border-right-width', '1px');
-  expect(Math.abs((await status.boundingBox()).width / (await bar.boundingBox()).width - 1 / 3)).toBeLessThan(0.01);
+  await expect(custom).toBeVisible(); await expect(status).toHaveCSS('border-right-width', '0px');
+  expect(Math.abs((await status.boundingBox()).width - (await bar.boundingBox()).width)).toBeLessThan(2);
 });

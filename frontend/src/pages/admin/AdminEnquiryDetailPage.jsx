@@ -1,3 +1,4 @@
+import OrderPreferences from '../../components/checkout/OrderPreferences';
 import { isAvailabilityEnquiry as isRequestEnquiry } from '../../../../shared/enquiryConversation.js';
 import SendToBillingButton from '../../components/admin/SendToBillingButton';
 import { ALLOWED_ENQUIRY_TRANSITIONS as ALLOWED_STATUS_TRANSITIONS, ENQUIRY_STATUS_LABELS, canonicalEnquiryStatus } from '../../../../shared/enquiryStatuses.js';
@@ -292,6 +293,7 @@ const AdminEnquiryDetailPage = () => {
               </div>
             )}
 
+              <OrderPreferences order={enquiry} />
             {enquiry.message && (
               <div className="pt-2 border-t border-border">
                 <span className="text-xs font-bold text-muted-foreground flex items-center gap-1.5 mb-1">

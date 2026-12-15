@@ -325,7 +325,7 @@ export const ProductDetailPage = () => {
       if (whatsapp === true) {
         sessionStorage.setItem('vinexus_enquiry_selected_products', JSON.stringify([`${product._id}${variantId ? `:${variantId}` : ''}`]));
         window.dispatchEvent(new CustomEvent('cart-updated', { detail: { cart: updatedCart } }));
-        navigate('/account/checkout-enquiry?channel=whatsapp');
+        navigate('/cart?channel=whatsapp');
         return;
       }
       window.dispatchEvent(

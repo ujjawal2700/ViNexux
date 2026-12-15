@@ -1,3 +1,4 @@
+import './account-profile.css';
 import { DEALER_DOCUMENT_LABELS } from '../../../../shared/dealerDocuments.js';
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
@@ -28,6 +29,7 @@ import {
   Trash2,
   LogOut,
   FileSpreadsheet,
+  ChevronDown,
 } from 'lucide-react';
 
 const KYC_DOC_TYPES = [
@@ -51,6 +53,8 @@ export const ProfilePage = ({ children }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const activeTab = children ? (location.pathname.startsWith('/account/received-quotations') ? 'received-quotations' : location.pathname.startsWith('/account/quotations') ? 'quotations' : location.pathname === '/account/kyc' ? 'kyc' : 'become-dealer') : location.pathname === '/account/enquiries' ? 'enquiries' : location.pathname === '/account/invoices' ? 'invoices' : 'profile';
+
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   // Modals state
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -117,14 +121,15 @@ export const ProfilePage = ({ children }) => {
   };
 
   return (
-    <div className="w-full max-w-[1920px] mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8 bg-gray-50 min-h-[calc(100vh-220px)]">
+    <div className="account-page w-full max-w-[1920px] mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8 bg-gray-50 min-h-[calc(100vh-220px)]">
       
       {/* 2-Column Responsive Dashboard Layout */}
-      <div className="flex flex-col md:flex-row gap-6 lg:gap-8 items-start">
+      <div className="account-layout flex flex-col md:flex-row gap-6 lg:gap-8 items-start">
         
         {/* LEFT COLUMN: ACCOUNT SIDEBAR (Mega Jaipur Style with ViNexus Maroon) */}
-        <aside className="w-full md:w-64 lg:w-72 shrink-0">
-          <div className="bg-white rounded-xl border border-gray-200 p-3 sm:p-4 shadow-2xs space-y-1">
+        <aside className="account-sidebar w-full md:w-64 lg:w-72 shrink-0">
+          <button type="button" className="account-menu-toggle" aria-expanded={mobileNavOpen} aria-controls="account-navigation-content" onClick={() => setMobileNavOpen(value => !value)}><span><User size={18} />Account menu</span><ChevronDown size={17} /></button>
+          <div id="account-navigation-content" className={`account-navigation-content bg-white rounded-xl border border-gray-200 p-3 sm:p-4 shadow-2xs space-y-1 ${mobileNavOpen ? 'is-open' : ''}`}>
             
             {/* Header: ACCOUNT */}
             <div className="px-3 pt-1 pb-3 text-left">
@@ -134,7 +139,7 @@ export const ProfilePage = ({ children }) => {
             </div>
 
             {/* Sidebar Navigation Items */}
-            <nav className="space-y-1" aria-label="Account sidebar">
+            <nav className="space-y-1" aria-label="Account sidebar" onClick={event => { if (event.target.closest('a,button')) setMobileNavOpen(false); }}>
               
               {/* 1. My Profile (Replaces "My Orders" per user specification) */}
               <Link
@@ -210,10 +215,10 @@ export const ProfilePage = ({ children }) => {
           {/* TAB 1: MY PROFILE */}
           {/* ========================================================= */}
           {activeTab === 'profile' && (
-            <div className="space-y-6 text-left animate-in fade-in-50 duration-200">
+            <div className="account-profile-content space-y-6 text-left animate-in fade-in-50 duration-200">
               
               {/* Header Row */}
-              <div className="border-b border-gray-200 pb-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="account-profile-header border-b border-gray-200 pb-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="text-left">
                   <span className="text-xs font-bold uppercase tracking-wider text-[var(--store-primary)]">
                     Account Overview
@@ -241,7 +246,7 @@ export const ProfilePage = ({ children }) => {
 
               <AccountBalanceSummary />
               {/* Personal Information Card */}
-              <div className="bg-white p-5 sm:p-7 rounded-xl border border-gray-200 shadow-2xs space-y-5">
+              <div className="account-personal-card bg-white p-5 sm:p-7 rounded-xl border border-gray-200 shadow-2xs space-y-5">
                 <div className="pb-3 border-b border-gray-100 flex items-center justify-between">
                   <h2 className="text-base font-bold text-gray-900">Personal Information</h2>
                   <Link
@@ -253,7 +258,7 @@ export const ProfilePage = ({ children }) => {
                   </Link>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6 text-xs">
+                <div className="account-personal-grid grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6 text-xs">
                   {/* Full Name */}
                   <div className="space-y-1.5 bg-gray-50/80 hover:bg-gray-50 p-4 rounded-xl border border-gray-200/80 transition-colors">
                     <span className="text-gray-500 font-semibold flex items-center gap-2">
@@ -419,7 +424,7 @@ export const ProfilePage = ({ children }) => {
               )}
 
               {/* Saved Addresses Section */}
-              <div className="bg-white p-5 sm:p-7 rounded-xl border border-gray-200 shadow-2xs space-y-4">
+              <div className="account-address-card bg-white p-5 sm:p-7 rounded-xl border border-gray-200 shadow-2xs space-y-4">
                 <div className="pb-3 border-b border-gray-100 flex items-center justify-between">
                   <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
                     <MapPin className="w-4 h-4 text-[var(--store-primary)]" />

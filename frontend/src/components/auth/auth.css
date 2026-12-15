@@ -86,3 +86,19 @@
   .auth-fields [data-otp-digit] { height: 52px; font-size: 22px; border-radius: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { .auth-scene * { transition: none!important; } }
+/* Consistent readable type across sign-in, registration, OTP and recovery. */
+.auth-wrap { max-width:540px; }.auth-wrap-wide { max-width:900px; }
+.auth-heading { max-width:490px; }.auth-heading h1 { font-size:34px; }.auth-heading>p:last-child { font-size:15px;max-width:450px; }.auth-heading .auth-portal-label { font-size:12px; }
+.auth-fields { font-size:15px;line-height:1.65; }
+.auth-fields :is(.text-xs,[class*="text-[9px]"],[class*="text-[10px]"],[class*="text-[11px]"]) { font-size:14px;line-height:1.7; }
+.auth-fields .text-sm { font-size:15px; }.auth-fields h2 { font-size:18px; }
+.auth-fields label { font-size:14px; }.auth-fields label>span { font-size:14px; }
+.auth-fields input:not([type=checkbox]):not([type=radio]):not([type=file]):not([data-otp-digit]),.auth-fields select,.auth-fields textarea { font-size:16px;min-height:50px; }
+.auth-fields input::placeholder,.auth-fields textarea::placeholder { color:#877e8a; }
+.auth-tabs button { font-size:15px;min-height:44px; }.auth-fields button[type=submit] { font-size:16px;min-height:50px; }
+.auth-channel strong { font-size:15px; }.auth-channel>svg { width:19px;height:19px; }.auth-role-grid strong { font-size:15px; }.auth-role-grid small { font-size:13px;line-height:1.6;color:#786b77; }.auth-role-grid button>span { min-width:0; }
+.auth-note,.auth-alert { font-size:14px;line-height:1.75; }.auth-progress { gap:12px; }.auth-progress li { font-size:13px;line-height:1.5; }.auth-progress li>span { width:26px;height:26px;font-size:12px; }
+.auth-fields [data-otp-digit] { height:62px;font-size:30px; }.auth-fields .auth-account-footer { font-size:14px; }.auth-bottomline { font-size:13px; }.auth-wizard input[type=file] { font-size:14px; }
+.auth-fields details,.auth-fields .border-t.text-\[11px\] { font-size:14px;line-height:1.7; }
+@media(max-width:700px){.auth-heading h1{font-size:30px;}.auth-heading>p:last-child{font-size:15px;}.auth-fields [data-otp-digit]{height:56px;font-size:28px;}.auth-progress{gap:10px;}.auth-progress li{font-size:12px;}.auth-bottomline{font-size:13px;gap:10px;}}
+@media(max-width:359px){.auth-role-grid{grid-template-columns:minmax(0,1fr);}.auth-frame,.auth-frame-wide{padding-inline:18px;}.auth-progress{gap:8px;}.auth-progress li{font-size:11px;}}

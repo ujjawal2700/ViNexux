@@ -115,5 +115,5 @@ test('stale cart out-of-stock items cannot be selected for checkout or WhatsApp 
   await page.goto('/cart');
   await expect(page.getByRole('checkbox', { name: `Select ${product.name}`, exact: true })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Order on WhatsApp', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Send Enquiry', exact: true }).first()).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Continue to checkout', exact: true }).first()).toBeDisabled();
 });

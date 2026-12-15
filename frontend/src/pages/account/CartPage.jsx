@@ -1,9 +1,10 @@
+import CheckoutSteps from '../../components/checkout/CheckoutSteps';
 import CartOfferRewards from '../../components/products/CartOfferRewards';
 import { productLineKey } from '../../../../shared/productVariants.js';
 import PriceGate, { LoginToViewPrices, usePriceVisibility } from '../../components/products/PriceGate';
 import { getRecentViews } from '../../utils/browsingHistory';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
 import cartService from '../../services/cartService';
 import guestCartService from '../../services/guestCartService';
@@ -20,17 +21,12 @@ import {
   Trash2,
   Plus,
   Minus,
-  FileText,
+  ArrowRight,
   ShieldCheck,
   Store,
   ChevronRight,
 } from 'lucide-react';
 
-const WhatsAppIcon = ({ className = 'w-4 h-4' }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="M.057 24l1.687-6.163A11.86 11.86 0 0 1 .157 11.891C.16 5.335 5.495 0 12.05 0a11.82 11.82 0 0 1 8.413 3.488 11.82 11.82 0 0 1 3.48 8.414c-.003 6.557-5.338 11.892-11.893 11.892a11.9 11.9 0 0 1-5.688-1.448L.057 24Zm6.597-3.807a9.86 9.86 0 0 0 5.392 1.592c5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884a9.86 9.86 0 0 0 1.746 5.634l-.999 3.648 3.742-.981Zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414Z" />
-  </svg>
-);
 
 const CartQuantityInput = ({ quantity, maximum, disabled, productName, onSave, className }) => {
   const [draft, setDraft] = useState(null);
@@ -71,6 +67,8 @@ export const CartPage = () => {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const pricesVisible = usePriceVisibility();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const checkoutPath = `/account/checkout-enquiry${searchParams.get('channel') === 'whatsapp' ? '?channel=whatsapp' : ''}`;
   const toast = useToast();
 
   const [cart, setCart] = useState(null);
@@ -122,7 +120,9 @@ export const CartPage = () => {
         const id = productLineKey(item.productId || item._id, item.variantId);
         if (id && !isOutOfStock(item.productId)) ids.add(String(id));
       });
-      setSelectedItemIds(ids);
+      let chosen = [];
+      if (checkoutPath.includes('whatsapp')) { try { chosen = JSON.parse(sessionStorage.getItem('vinexus_enquiry_selected_products') || '[]'); } catch { /* Ignore stale selections. */ } }
+      setSelectedItemIds(Array.isArray(chosen) && chosen.length ? new Set([...ids].filter(id => chosen.includes(id))) : ids);
     } catch (err) {
       console.error('Cart fetch error:', err);
       if (err.response?.status === 401) {
@@ -131,7 +131,7 @@ export const CartPage = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, checkoutPath]);
 
   // 2. Fetch Recently Viewed / Popular Products for bottom section
   useEffect(() => {
@@ -523,14 +523,7 @@ export const CartPage = () => {
       return;
     }
     sessionStorage.setItem('vinexus_enquiry_selected_products', JSON.stringify([...selectedItemIds]));
-    navigate('/account/checkout-enquiry');
-  };
-
-  // Collect contact details and save the lead before opening WhatsApp.
-  const handleChatOnWhatsApp = () => {
-    if (hasUnavailableSelection || selectedItemIds.size === 0) return;
-    sessionStorage.setItem('vinexus_enquiry_selected_products', JSON.stringify([...selectedItemIds]));
-    navigate('/account/checkout-enquiry?channel=whatsapp');
+    navigate(checkoutPath);
   };
 
   if (!isAuthenticated && !authLoading) {
@@ -564,18 +557,10 @@ export const CartPage = () => {
   }
 
   return (
-    <div className={`storefront-container px-3 sm:px-6 lg:px-8 2xl:px-12 py-6 space-y-8 bg-white text-gray-900 min-h-screen ${items.length ? 'pb-24 md:pb-6' : ''}`}>
+    <div className={`cart-studio storefront-container px-3 sm:px-6 lg:px-8 2xl:px-12 py-6 space-y-8 bg-white text-gray-900 min-h-screen ${items.length ? 'pb-24 md:pb-6' : ''}`}>
 
-      {/* 1. TOP HEADER (Matching Mega Jaipur Reference Image) */}
-      <div className="flex items-baseline gap-2.5 border-b border-gray-200 pb-3">
-        <h1 className="text-xl sm:text-2xl font-bold text-[#420b45] flex items-center gap-2 tracking-tight">
-          <ShoppingCart className="w-5 h-5 sm:w-6 sm:h-6 text-[#420b45]" />
-          <span>My Cart</span>
-        </h1>
-        <span className="text-xs sm:text-sm text-gray-500 font-normal">
-          {items.length} {items.length === 1 ? 'item' : 'items'} · Ready for checkout
-        </span>
-      </div>
+      <CheckoutSteps step={1} />
+      <div className="checkout-page-title"><div><p className="checkout-eyebrow">CHOSEN BY YOU</p><h1>My Cart</h1><p>{items.length} {items.length === 1 ? 'item' : 'items'} · Review your selection before checkout.</p></div><Link to="/products">Continue shopping<ArrowRight size={14} /></Link></div>
 
       {/* 2. CART CONTENT (Table Format + Order Summary) */}
       {items.length === 0 ? (
@@ -603,7 +588,7 @@ export const CartPage = () => {
               LEFT COLUMN: PRODUCTS TABLE WITH CHECKBOXES (Matching Mega Jaipur)
              ======================================================== */}
           <div className="lg:col-span-8 min-w-0 space-y-4">
-            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-2xs">
+            <div className="cart-products bg-white rounded-xl border border-gray-200 overflow-hidden shadow-2xs">
               <div className="space-y-3 p-3">
                 <label className="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-xs font-semibold text-gray-800">
                   <input type="checkbox" checked={selectedLineCount === items.length} onChange={handleToggleSelectAll} className="h-4 w-4 accent-[var(--store-primary)]" />
@@ -620,35 +605,18 @@ export const CartPage = () => {
                   const isAtLimit = currentQty >= maxAllowedQty || (availableStock !== null && availableStock > 0 && currentQty >= availableStock);
                   const imgUrl = prod.images?.[0]?.url || prod.image || '';
                   return (
-                    <div key={prodId} data-cart-item={prodId} className={`min-w-0 rounded-lg border border-gray-200 bg-white p-3 sm:p-4 ${selectedItemIds.has(prodId) ? '' : 'opacity-60'}`}>
-                      <div className="flex items-start gap-2.5">
-                        <input type="checkbox" disabled={isOutOfStock(prod)} aria-label={`Select ${prod.name || 'product'}`} checked={selectedItemIds.has(prodId)} onChange={() => handleToggleSelectItem(prodId)} className="mt-3 h-4 w-4 shrink-0 accent-[var(--store-primary)]" />
-                        <Link to={buildProductPath(prod)} className="flex h-16 w-16 shrink-0 items-center justify-center rounded border border-gray-200 bg-white p-1">
-                          {imgUrl ? <img loading="lazy" decoding="async" src={imgUrl} alt={prod.name || 'Product'} className="max-h-full max-w-full object-contain" /> : <span className="text-[10px] text-gray-400">No image</span>}
-                        </Link>
-                        <div className="min-w-0 flex-1">
-                          <Link to={buildProductPath(prod)} className="block break-words [overflow-wrap:anywhere] text-sm font-semibold leading-snug text-gray-900">{prod.name || 'Vinexus Product'}</Link>
-                          {isOutOfStock(prod) && <Link to={buildProductPath(prod)} className="text-xs font-semibold text-orange-700 underline">Out of stock · Enquire about availability</Link>}
-                          <p className="mt-1 break-words [overflow-wrap:anywhere] text-xs text-gray-600">Model Number: {prod.modelNumber || prod.model || '—'}</p>
-                          <p className="mt-1 text-[11px] font-semibold text-gray-800"><PriceGate>{formatCurrency(unitPrice)}</PriceGate>{pricesVisible ? ' each' : ''}</p>
-                        </div>
-                        <button type="button" onClick={() => handleRemoveItem(prodId, prod.name)} disabled={updatingItemId === prodId} aria-label={`Remove ${prod.name || 'product'}`} className="p-1 text-gray-500 hover:text-rose-600"><Trash2 className="h-4 w-4" /></button>
-                      </div>
-                      <div className="mt-3 flex items-end justify-between gap-2 border-t border-gray-100 pt-2.5">
-                        <div>
-                          <div className="inline-flex items-center overflow-hidden rounded border border-gray-300 bg-white">
-                            <button type="button" onClick={() => handleUpdateQuantity(prodId, (item.quantity || 1) - 1, prod)} disabled={(item.quantity || 1) <= 1 || updatingItemId === prodId} aria-label="Decrease quantity" className="flex h-8 w-8 items-center justify-center disabled:opacity-30"><Minus className="h-4 w-4" /></button>
-                            <CartQuantityInput quantity={item.quantity || 1} maximum={maxAllowedQty} disabled={updatingItemId === prodId} productName={prod.name} onSave={(value) => handleUpdateQuantity(prodId, value, prod)} className="h-8 w-14 border-x border-gray-200 text-xs font-semibold" />
-                            <button type="button" onClick={() => handleUpdateQuantity(prodId, (item.quantity || 1) + 1, prod)} disabled={updatingItemId === prodId || isAtLimit} aria-label="Increase quantity" className="flex h-8 w-8 items-center justify-center disabled:opacity-30"><Plus className="h-4 w-4" /></button>
-                          </div>
-                          {isAtLimit && (
-                            <p className="mt-1 text-[10px] font-semibold text-[var(--store-primary)]">
-                              Enquiry quantity limit reached
-                            </p>
-                          )}
-                        </div>
-                        <span className="text-sm font-bold text-[var(--store-primary)]"><PriceGate>{formatCurrency(unitPrice * (item.quantity || 1))}</PriceGate></span>
-                      </div>
+                    <div key={prodId} data-cart-item={prodId} className={`cart-product cart-product-row ${selectedItemIds.has(prodId) ? '' : 'opacity-60'}`}>
+                      <input type="checkbox" disabled={isOutOfStock(prod)} aria-label={`Select ${prod.name || 'product'}`} checked={selectedItemIds.has(prodId)} onChange={() => handleToggleSelectItem(prodId)} className="cart-row-select" />
+                      <Link to={buildProductPath(prod)} className="cart-row-image">{imgUrl ? <img loading="lazy" decoding="async" src={imgUrl} alt={prod.name || 'Product'} /> : <span>No image</span>}</Link>
+                      <div className="cart-row-name"><Link to={buildProductPath(prod)} title={prod.name}>{prod.name || 'Vinexus Product'}</Link>{isOutOfStock(prod) && <Link to={buildProductPath(prod)} className="cart-row-unavailable">Out of stock · Enquire about availability</Link>}</div>
+                      <span className="cart-row-price"><PriceGate>{formatCurrency(unitPrice)}</PriceGate>{pricesVisible && <small>each</small>}</span>
+                      <div className="cart-row-quantity"><div className="cart-quantity-control">
+                        <button type="button" onClick={() => handleUpdateQuantity(prodId,(item.quantity || 1)-1,prod)} disabled={(item.quantity || 1)<=1 || updatingItemId===prodId} aria-label="Decrease quantity"><Minus size={13}/></button>
+                        <CartQuantityInput quantity={item.quantity || 1} maximum={maxAllowedQty} disabled={updatingItemId===prodId} productName={prod.name} onSave={value => handleUpdateQuantity(prodId,value,prod)} className="cart-row-quantity-input" />
+                        <button type="button" onClick={() => handleUpdateQuantity(prodId,(item.quantity || 1)+1,prod)} disabled={updatingItemId===prodId || isAtLimit} aria-label="Increase quantity"><Plus size={13}/></button>
+                      </div>{isAtLimit && <small title="Maximum quantity reached">Max quantity</small>}</div>
+                      <span className="cart-row-total"><PriceGate>{formatCurrency(unitPrice*(item.quantity || 1))}</PriceGate></span>
+                      <button type="button" onClick={() => handleRemoveItem(prodId,prod.name)} disabled={updatingItemId===prodId} aria-label={`Remove ${prod.name || 'product'}`} className="cart-row-remove"><Trash2 size={15}/></button>
                     </div>
                   );
                 })}
@@ -658,21 +626,13 @@ export const CartPage = () => {
 
             <CartOfferRewards items={items.filter(item => selectedItemIds.has(productLineKey(item.productId, item.variantId)))} />
 
-            {/* Bottom Actions Row */}
-            <div className="flex items-center justify-between gap-3 flex-wrap pt-2">
-              <Link
-                to="/"
-                className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-[#d2b8d5] rounded-md text-xs sm:text-[13px] font-semibold text-[var(--store-primary)] hover:bg-[#fcf8fd] hover:border-[var(--store-primary)] transition-all shadow-2xs active:scale-98"
-              >
-                <span>Continue Shopping</span>
-              </Link>
-            </div>
+
           </div>
 
           {/* ========================================================
               RIGHT COLUMN: ORDER SUMMARY CARD (Matching Reference Image)
              ======================================================== */}
-          <div className="lg:col-span-4 min-w-0 lg:sticky lg:top-24 space-y-4">
+          <div className="cart-summary min-w-0 lg:col-span-4 space-y-4">
             <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-2xs space-y-4 text-left">
               <h2 className="text-base font-semibold text-[#420b45] tracking-tight">
                 Order Summary
@@ -689,7 +649,7 @@ export const CartPage = () => {
               </div>
 
               <div className="border-t border-gray-200 pt-3 flex items-baseline justify-between">
-                <span className="text-sm font-semibold text-gray-900">Grand Total</span>
+                <span className="text-sm font-semibold text-gray-900">Product total</span>
                 <span className="text-xl sm:text-2xl font-bold text-[var(--store-primary)]">
                   <PriceGate>{formatCurrency(grandTotal)}</PriceGate>
                 </span>
@@ -701,32 +661,12 @@ export const CartPage = () => {
                 <p role="note" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">
                   Orders placed before 5:00 pm IST are dispatched the same day. Orders placed at or after 5:00 pm IST are dispatched the next day only for out of kota addresses.
                 </p>
-                {/* 1. WhatsApp chat button */}
-                {selectedCount > 0 && !hasUnavailableSelection && <button
-                  type="button"
-                  onClick={handleChatOnWhatsApp}
-                  disabled={selectedCount === 0}
-                  className="w-full h-11 rounded-md bg-[#25D366] hover:bg-[#20bd5a] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold tracking-wide flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer active:scale-98"
-                >
-                  <WhatsAppIcon className="w-4 h-4 text-white" />
-                  <span>Order on WhatsApp</span>
-                </button>}
-
-                {/* 2. Send Enquiry Web Form Button */}
-                <button
-                  type="button"
-                  onClick={handleProceedCheckout}
-                  disabled={selectedCount === 0}
-                  className="w-full h-11 rounded-md bg-[var(--store-primary)] hover:bg-[var(--store-primary-hover)] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold tracking-wide flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer active:scale-98"
-                >
-                  <FileText className="w-4 h-4" />
-                  <span>Send Enquiry</span>
-                </button>
+                <button type="button" onClick={handleProceedCheckout} disabled={selectedCount === 0 || hasUnavailableSelection} className="cart-continue"><span>Continue to checkout</span><ArrowRight size={16} /></button>
               </div>
 
               <div className="flex items-center justify-center gap-1.5 text-[11px] text-gray-500 font-medium pt-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 stroke-[2]" />
-                <span>Selected products are ready to send as an enquiry</span>
+                <span>Choose delivery and payment in the next step</span>
               </div>
             </div>
           </div>
@@ -808,7 +748,7 @@ export const CartPage = () => {
 
       {items.length > 0 && <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-gray-200 bg-white px-4 py-3 shadow-[0_-6px_20px_rgba(0,0,0,0.08)] md:hidden">
         <div className="min-w-0 flex-1"><p className="text-[10px] text-gray-600">TOTAL ({selectedCount} ITEMS)</p><p className="truncate text-base font-bold text-[var(--store-primary)]"><PriceGate>{formatCurrency(grandTotal)}</PriceGate></p></div>
-        <button type="button" onClick={handleProceedCheckout} disabled={selectedCount === 0} className="min-h-10 rounded-md bg-[var(--store-primary)] px-4 text-xs font-bold text-white disabled:opacity-50">Send Enquiry</button>
+        <button type="button" onClick={handleProceedCheckout} disabled={selectedCount === 0} className="min-h-10 rounded-md bg-[var(--store-primary)] px-4 text-xs font-bold text-white disabled:opacity-50">Continue to checkout</button>
       </div>}
 
       {/* 4. FOOTER is rendered automatically by PublicLayout below this main container */}

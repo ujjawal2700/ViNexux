@@ -1,3 +1,4 @@
+import { SHIPPING_METHODS, PAYMENT_METHODS } from '../../../shared/checkoutOptions.js';
 import { calculateOfferRewards } from './offer.service.js';
 import { createProductEnquiry } from './enquirySubmission.service.js';
 import { EnquiryCounter } from '../models/EnquiryCounter.js';
@@ -147,6 +148,14 @@ export const createEnquiryFromCart = async (userId, payload = {}, options = {}) 
   const rewards = await calculateOfferRewards(selectedItems);
   for (const reward of rewards) enquiryItems.push({ productId: reward.productId._id, variantId: reward.variantId, variantName: reward.variantName, productName: `${reward.productId.name} (Free reward · ${reward.offerName})`, sku: reward.productId.sku, productImageUrl: reward.productId.images?.[0]?.url || '', quantity: reward.quantity, priceShown: 0, isReward: true, offerId: reward.offerId, offerName: reward.offerName });
 
+  // Snapshot the store's configured destination, never a client-supplied payee.
+  let paymentDestination;
+  if (payload.paymentMethod) {
+    const settings = await FooterContent.findOne({ isActive: true }).lean();
+    const account = (settings?.bankAccounts || []).find(row => payload.paymentMethod === 'upi' ? row.upiId : row.accountNumber);
+    if (account) paymentDestination = payload.paymentMethod === 'upi' ? { upiId: account.upiId, accountName: account.accountName } : { accountName: account.accountName, bankName: account.bankName, accountNumber: account.accountNumber, ifscCode: account.ifscCode };
+  }
+
   // 8. Generate unique enquiryNumber
   const enquiryNumber = await generateUniqueEnquiryNumber(userType);
 
@@ -162,6 +171,10 @@ export const createEnquiryFromCart = async (userId, payload = {}, options = {}) 
     contactPhone,
     whatsappNumber,
     deliveryAddress,
+    shippingMethod: payload.shippingMethod,
+    paymentMethod: payload.paymentMethod,
+    paymentReference: payload.paymentReference,
+    paymentDestination,
     userType,
     items: enquiryItems,
     message,
@@ -189,7 +202,7 @@ export const createEnquiryFromCart = async (userId, payload = {}, options = {}) 
   const itemsText = enquiryItems
     .map((item) => `${item.productName} — Qty ${item.quantity} × ₹${item.priceShown} = ₹${item.quantity * item.priceShown}`)
     .join('\n');
-  const adminText = `Enquiry: ${enquiryNumber}\nName: ${contactName}\nEmail: ${contactEmail}\nPhone: ${contactPhone}\nAddress: ${addressText}\n\nProducts:\n${itemsText}\n\nMessage: ${message || '-'}`;
+  const adminText = `Enquiry: ${enquiryNumber}\nName: ${contactName}\nEmail: ${contactEmail}\nPhone: ${contactPhone}\nAddress: ${addressText}\nShipping: ${SHIPPING_METHODS[enquiry.shippingMethod] || "Not specified"}\nPayment method: ${PAYMENT_METHODS[enquiry.paymentMethod] || "Not specified"}\nPayment reference: ${enquiry.paymentReference || "Not supplied"} (unverified)\n\nProducts:\n${itemsText}\n\nMessage: ${message || '-'}`;
   const emailJobs = [];
   if (footer?.email) {
     emailJobs.push(emailService.sendEmail({ to: footer.email, subject: `New enquiry ${enquiryNumber}`, text: adminText }));

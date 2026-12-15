@@ -45,10 +45,10 @@ test('cart WhatsApp button collects contact and delivery details before opening 
   await mockApi(page); await seedBrowserSession(page, 'account');
   await page.route('**/api/cart', route => route.fulfill({ json: { success: true, data: { cart: { items: [{ productId: product, quantity: 2, priceSnapshot: 100 }] } } } }));
   await page.goto('/cart');
-  await page.getByRole('button', { name: 'Order on WhatsApp', exact: true }).click();
-  await expect(page).toHaveURL('/account/checkout-enquiry?channel=whatsapp');
-  await expect(page.getByLabel('Full Name', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Save & Open WhatsApp', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Continue to checkout', exact: true }).first().click();
+  await expect(page).toHaveURL('/account/checkout-enquiry');
+  await expect(page.getByRole('button',{name:'Edit contact details',exact:true})).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Place order', exact: true })).toBeVisible();
 });
 
 test('main product image loads eagerly at high priority with gallery-sized responsive images', async ({ page }) => {

@@ -101,3 +101,18 @@ test.each([0, 3])('Installer WhatsApp orders snapshot final pricing with %s%% pr
   expect(new URL(res.body.data.whatsappUrl).searchParams.get('text')).toContain(`Estimated Total: ₹${discount ? '213.4' : '220'}`);
   expect(JSON.stringify(res.body)).not.toContain('dealerDiscountPercent');
 });
+
+test.each([['courier','bank'],['transport','upi']])('saves %s shipping and %s payment with the configured destination', async (shippingMethod,paymentMethod) => {
+  FooterContent.findOne.mockReturnValue({ lean: async () => ({ bankAccounts: [{ accountName:'VI Nexus',bankName:'Test Bank',accountNumber:'1234567890',ifscCode:'TEST0001234',upiId:'vinexus@testupi' }],whatsappNumbers:[{number:'9876543211'}] }) });
+  const res=await submit({shippingMethod,paymentMethod,paymentReference:'UTR-12345'});
+  expect(res.status).toBe(201);
+  expect(stored.toObject()).toMatchObject({shippingMethod,paymentMethod,paymentReference:'UTR-12345',status:'new'});
+  expect(stored.paymentDestination.toObject()).toEqual(paymentMethod === 'upi' ? {upiId:'vinexus@testupi',accountName:'VI Nexus'} : {accountName:'VI Nexus',bankName:'Test Bank',accountNumber:'1234567890',ifscCode:'TEST0001234'});
+  const text=new URL(res.body.data.whatsappUrl).searchParams.get('text');
+  expect(text).toContain('Shipping:');expect(text).toContain('UTR-12345');expect(text).toContain('pending verification');
+  const retry=await submit({shippingMethod:'transport',paymentMethod:paymentMethod === 'upi' ? 'bank' : 'upi',paymentReference:'changed'});
+  expect(retry.status).toBe(201);expect(stored.paymentReference).toBe('UTR-12345');expect(Enquiry.create).toHaveBeenCalledTimes(1);
+});
+test.each([{shippingMethod:'pickup'},{paymentMethod:'cash'},{paymentReference:'a'.repeat(151)},{paymentDestination:{upiId:'attacker@upi'}}])('rejects unsupported or client supplied payment details %j',async extra=>{
+  expect((await submit(extra)).status).toBe(400);expect(Enquiry.create).not.toHaveBeenCalled();
+});

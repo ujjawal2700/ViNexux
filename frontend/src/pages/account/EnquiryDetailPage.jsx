@@ -1,3 +1,4 @@
+import OrderPreferences from '../../components/checkout/OrderPreferences';
 import { isAvailabilityEnquiry as isRequestEnquiry } from '../../../../shared/enquiryConversation.js';
 import EnquiryConversation from '../../components/ui/EnquiryConversation';
 import React, { useState, useEffect, useCallback } from 'react';
@@ -243,6 +244,7 @@ export const EnquiryDetailPage = () => {
                 </div>
               </div>
 
+              <OrderPreferences order={enquiry} />
               {!isRequestEnquiry(enquiry) && enquiry.deliveryAddress && (
                 <div className="space-y-2 pt-3 border-t border-slate-300">
                   <span className="text-xs font-bold uppercase text-slate-700 tracking-wider flex items-center gap-1">

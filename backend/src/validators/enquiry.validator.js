@@ -1,11 +1,15 @@
 import { z } from 'zod';
 import mongoose from 'mongoose';
+import { SHIPPING_METHODS, PAYMENT_METHODS } from '../../../shared/checkoutOptions.js';
 import { ENQUIRY_STATUSES } from '../../../shared/enquiryStatuses.js';
 
 const isValidObjectId = (val) => mongoose.Types.ObjectId.isValid(val);
 
 export const createEnquirySchema = {
   body: z.object({
+    shippingMethod: z.enum(Object.keys(SHIPPING_METHODS)).optional(),
+    paymentMethod: z.enum(Object.keys(PAYMENT_METHODS)).optional(),
+    paymentReference: z.string().trim().max(150).optional(),
     message: z
       .string()
       .trim()

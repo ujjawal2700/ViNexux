@@ -190,14 +190,14 @@ test('submitting a cart enquiry leaves stock unchanged', async () => {
   jest.spyOn(User, 'updateOne').mockResolvedValue({ matchedCount: 1 });
   jest.spyOn(Enquiry, 'findOne').mockReturnValue({ sort() { return this; }, select() { return this; }, session() { return this; }, lean: async () => null });
   jest.spyOn(Enquiry, 'create').mockResolvedValue([record]);
-  jest.spyOn(FooterContent, 'findOne').mockReturnValue({ lean: async () => null });
+  jest.spyOn(FooterContent, 'findOne').mockReturnValue({ lean: async () => ({bankAccounts:[{bankName:'Test Bank',accountName:'VI Nexus',accountNumber:'123456',ifscCode:'TEST0001234'}]}) });
   jest.spyOn(emailService, 'sendEmail').mockResolvedValue({ success: true });
   jest.spyOn(googleSheetsService, 'syncEnquiryToSheet').mockResolvedValue({ success: true });
   jest.spyOn(Product, 'findOneAndUpdate').mockRejectedValue(new Error('Unexpected stock update during submission'));
-  await createEnquiryFromCart(adminId, { addressId: enquiryId, selectedProductIds: [productId], whatsappNumber: '9876543210' });
+  await createEnquiryFromCart(adminId, { addressId: enquiryId, selectedProductIds: [productId], whatsappNumber: '9876543210', shippingMethod:'courier', paymentMethod:'bank', paymentReference:'UTR-WEB' });
   expect(adminArrivalService.publish).toHaveBeenCalledWith(record);
   expect(product.stockQuantity).toBe(10);
-  expect(Enquiry.create).toHaveBeenCalledWith([expect.objectContaining({ status: 'new' })], { session: submissionSession });
+  expect(Enquiry.create).toHaveBeenCalledWith([expect.objectContaining({ status: 'new', shippingMethod:'courier', paymentMethod:'bank', paymentReference:'UTR-WEB',paymentDestination:expect.objectContaining({bankName:'Test Bank',accountNumber:'123456'}) })], { session: submissionSession });
   expect(Product.findOneAndUpdate).not.toHaveBeenCalled();
 });
 

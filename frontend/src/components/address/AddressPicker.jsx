@@ -13,12 +13,14 @@ import { Plus, MapPin } from 'lucide-react';
  * When adding a new address, shows only the address form for focused entry.
  * After saving, displays all saved address cards with the new one selected.
  */
-export const AddressPicker = ({ selectedAddressId, onSelect }) => {
+export const AddressPicker = ({ selectedAddressId, onSelect, compact = false }) => {
   const toast = useToast();
   const [addresses, setAddresses] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const [editing, setEditing] = useState(null);
 
   const fetchAddresses = useCallback(async () => {
     setIsLoading(true);
@@ -53,6 +55,7 @@ export const AddressPicker = ({ selectedAddressId, onSelect }) => {
       const list = res.data?.addresses || res.addresses || (Array.isArray(res.data) ? res.data : []);
       setAddresses(list);
       setIsAdding(false);
+      if (compact) setChoosing(false);
       // Auto-select the newly created address (it's the last entry returned).
       const newest = list[list.length - 1];
       if (newest) onSelect(newest._id, newest);
@@ -64,6 +67,19 @@ export const AddressPicker = ({ selectedAddressId, onSelect }) => {
     }
   };
 
+  const handleEdit = async data => {
+    setIsSaving(true);
+    try {
+      const res = await addressService.updateAddress(editing._id,data);
+      const list = res.data?.addresses || res.addresses || (Array.isArray(res.data) ? res.data : []);
+      setAddresses(list);
+      const updated = list.find(row => row._id === editing._id);
+      if (updated) onSelect(updated._id,updated);
+      setEditing(null);setChoosing(false);toast.success('Delivery address updated.');
+    } catch(err) { toast.error(err.response?.data?.message || 'Unable to update this address.'); }
+    finally { setIsSaving(false); }
+  };
+
   if (isLoading) {
     return (
       <div className="space-y-3">
@@ -72,6 +88,10 @@ export const AddressPicker = ({ selectedAddressId, onSelect }) => {
       </div>
     );
   }
+
+  const selected = addresses.find(row => row._id === selectedAddressId);
+  if (editing) return <AddressForm key={editing._id} initialValues={editing} onSubmit={handleEdit} onCancel={() => setEditing(null)} isSaving={isSaving} />;
+  if (compact && selected && !choosing && !isAdding) return <div className="checkout-address-summary"><MapPin size={17}/><div><strong>Deliver to {selected.label || 'selected address'}</strong><p>{[selected.line1,selected.line2,selected.city,selected.state,selected.pincode].filter(Boolean).join(', ')}</p></div><button type="button" onClick={() => setChoosing(true)}>Edit delivery address</button></div>;
 
   // When adding a new address, show ONLY the clean new address form
   if (isAdding) {
@@ -106,10 +126,11 @@ export const AddressPicker = ({ selectedAddressId, onSelect }) => {
           address={addr}
           selectable
           selected={selectedAddressId === addr._id}
-          onSelect={() => onSelect(addr._id, addr)}
+          onSelect={() => { onSelect(addr._id, addr); if(compact) setChoosing(false); }}
         />
       ))}
 
+      {compact && selected && <div className="checkout-address-actions"><button type="button" onClick={() => setEditing(selected)}>Edit selected address</button><button type="button" onClick={() => setChoosing(false)}>Done</button></div>}
       <Button
         type="button"
         variant="outline"

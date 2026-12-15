@@ -1,4 +1,5 @@
 import '../audit/audit.js';
+import { SHIPPING_METHODS, PAYMENT_METHODS } from '../../../shared/checkoutOptions.js';
 import mongoose from 'mongoose';
 import { ENQUIRY_STATUSES } from '../../../shared/enquiryStatuses.js';
 
@@ -126,6 +127,10 @@ const enquirySchema = new mongoose.Schema(
       required: function () { return this.enquiryType === 'order'; },
       trim: true,
     },
+    shippingMethod: { type: String, enum: Object.keys(SHIPPING_METHODS) },
+    paymentMethod: { type: String, enum: Object.keys(PAYMENT_METHODS) },
+    paymentReference: { type: String, trim: true, maxlength: 150 },
+    paymentDestination: { type: new mongoose.Schema({ accountName: String, bankName: String, accountNumber: String, ifscCode: String, upiId: String }, { _id: false }) },
     deliveryAddress: {
       type: deliveryAddressSchema,
       default: () => ({}),
