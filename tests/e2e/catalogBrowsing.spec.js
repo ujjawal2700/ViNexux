@@ -113,6 +113,7 @@ for (const width of [1280, 390]) test(`search text stays on results and clears a
   await page.reload(); await expect(input).toHaveValue('Camera');
   await input.fill('Router'); await input.press('Enter');
   await expect(input).toHaveValue('Router');
+  // Back must clear the draft even before the new results route finishes rendering.
   await page.goBack();
   await expect(page).toHaveURL(/\/search\?search=Camera$/);
   await expect(input).toHaveValue('');

@@ -67,3 +67,32 @@ test('saved delivery summary edits the address and submits the updated snapshot'
  await page.getByRole('radio',{name:/By Courier Only/}).check();await page.getByRole('radio',{name:/Bank Transfer/}).check();
  await page.getByRole('button',{name:'Place order',exact:true}).click();await expect.poll(()=>captured?.deliveryAddress.line1).toBe('42 Updated Road');
 });
+
+for (const viewport of [{width:320,height:568},{width:390,height:844},{width:768,height:600},{width:1440,height:900}]) test(`checkout action stays reachable with a long order at ${viewport.width}px`,async({page})=>{
+ await page.setViewportSize(viewport);await setup(page);
+ const items=Array.from({length:12},(_,index)=>({productId:{...product,_id:`507f1f77bcf86cd7994390${String(index+20).padStart(2,'0')}`,name:`Outdoor security camera with extended product description ${index+1}`},quantity:2,priceSnapshot:1500}));
+ await page.route('**/api/cart',route=>route.fulfill({json:{success:true,data:{cart:{items}}}}));
+ await page.goto('/account/checkout-enquiry');
+ const actions=page.getByRole('region',{name:'Order actions'}),submit=actions.getByRole('button',{name:'Place order',exact:true});
+ await expect(submit).toBeVisible();await expect(actions).toContainText('36,000.00');
+ const checkReachable=async()=>{
+  await expect.poll(()=>submit.evaluate(element=>{
+   const rect=element.getBoundingClientRect();
+   return rect.top>=0&&rect.bottom<=innerHeight&&rect.left>=0&&rect.right<=innerWidth&&element.contains(document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2));
+  })).toBe(true);
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ };
+ // Check the first screen without letting Playwright scroll to the button.
+ expect(await page.evaluate(()=>scrollY)).toBe(0);await checkReachable();
+ await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight/2));await checkReachable();
+ await page.getByLabel('Order notes (optional)',{exact:true}).scrollIntoViewIfNeeded();
+ await expect.poll(async()=>{
+  const field=await page.getByLabel('Order notes (optional)',{exact:true}).boundingBox(),bar=await actions.boundingBox();
+  return field.y+field.height<=bar.y;
+ }).toBe(true);
+ await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));await checkReachable();
+ await page.screenshot({path:`/tmp/vinexus-checkout-fixed-action-${viewport.width}.png`});
+ // The pinned action still submits the existing form and focuses missing details.
+ await submit.click();await expect(page.getByRole('alert').filter({hasText:'Please choose a shipping method.'}).first()).toBeVisible();
+ await checkReachable();
+});

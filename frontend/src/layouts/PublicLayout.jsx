@@ -123,6 +123,13 @@ const PublicLayout = () => {
     : location.pathname === '/search' && navigationType !== 'POP' ? searchDraft.value : '';
   if (searchDraft.key !== location.key) setSearchDraft({ key: location.key, value: headerSearch });
   const setHeaderSearch = useCallback(value => setSearchDraft({ key: location.key, value }), [location.key]);
+  useEffect(() => {
+    // Back can return to the same location key before a pending search route
+    // commits. Clear on the history event as well as on rendered route changes.
+    const clearHistorySearch = () => setSearchDraft(current => ({ ...current, value: '' }));
+    window.addEventListener('popstate', clearHistorySearch);
+    return () => window.removeEventListener('popstate', clearHistorySearch);
+  }, []);
   const [recentSearches, setRecentSearches] = useState(getRecentSearches);
   const [searchSuggestions, setSearchSuggestions] = useState([]);
   const [correctedSuggestion, setCorrectedSuggestion] = useState('');

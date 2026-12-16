@@ -307,12 +307,16 @@ export const CheckoutEnquiryPage = () => {
         <div className="checkout-summary-items">{items.map((item,index) => <div key={productLineKey(item.productId,item.variantId) || index}><Image src={item.productId?.images?.[0]?.url} alt={item.productId?.name || 'Product'} className="checkout-summary-image" /><span><strong>{item.productId?.name || 'Equipment'}</strong><small>{item.quantity} × {formatCurrency(item.priceSnapshot || 0)}</small></span><b>{formatCurrency((item.priceSnapshot || 0)*item.quantity)}</b></div>)}</div>
         <Link to="/cart" className="checkout-edit">Edit items<ArrowRight size={13} /></Link>
         <CartOfferRewards items={items} />
-        <div className="checkout-total"><span>Product total</span><strong>{formatCurrency(subtotal)}</strong></div>
         <p className="checkout-footnote">Shipping charges are confirmed separately.</p>
-        <Button type="submit" fullWidth isLoading={isSubmitting} isDisabled={isSubmitting} rightIcon={<ArrowRight size={16} />}>{whatsapp ? 'Save & Open WhatsApp' : 'Place order'}</Button>
         <Link className="checkout-channel" to={whatsapp ? "/account/checkout-enquiry" : "/account/checkout-enquiry?channel=whatsapp"}>{whatsapp ? 'Place order on the website instead' : 'Prefer to send your order via WhatsApp?'}</Link>
         <p className="checkout-assurance"><ShieldCheck size={15} /><span>Saved to your account. Our team will confirm availability, delivery and payment.</span></p>
       </aside>
+      <div className="checkout-actionbar" role="region" aria-label="Order actions">
+        <div className="checkout-actionbar-inner">
+          <div className="checkout-total"><span>Product total</span><strong>{formatCurrency(subtotal)}</strong></div>
+          <Button className="checkout-submit" type="submit" isLoading={isSubmitting} isDisabled={isSubmitting} rightIcon={<ArrowRight size={16} />}>{whatsapp ? 'Save & Open WhatsApp' : 'Place order'}</Button>
+        </div>
+      </div>
     </form>
   </div>;
 };
