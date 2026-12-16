@@ -1,4 +1,6 @@
-.trending-track { --trending-columns: 2; --trending-gap: 12px; container-type: inline-size; display: flex; overflow-x: auto; scrollbar-width: none; border-radius: 14px; padding: 2px 0; }
+.home-merchandising { width:100%;max-width:none;margin-inline:0;padding-inline:0; }
+.home-merchandising-heading { padding-inline:16px; }
+.trending-track { --trending-columns: 2; --trending-gap: 12px; container-type: inline-size; display: flex; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
 .trending-track:focus-visible { outline: 2px solid var(--store-primary); outline-offset: 4px; }
 .trending-group { display: flex; flex: none; gap: var(--trending-gap); padding-right: var(--trending-gap); }
 .product-carousel-item { flex: none; width: calc((100cqw - (var(--trending-columns) - 1) * var(--trending-gap)) / var(--trending-columns)); }
@@ -10,7 +12,10 @@
 .trending-caption { min-height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 10px; font-size: 12px; line-height: 1.4; color: white; background: linear-gradient(110deg, var(--store-primary), color-mix(in srgb, var(--store-primary) 78%, #211321)); }
 .trending-arrow { position: absolute; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--store-surface); color: var(--store-primary); border: 1px solid var(--store-border); box-shadow: 0 3px 12px #0001; cursor: pointer; }
 .trending-arrow:hover { background: var(--store-primary); color: white; }
+.trending-arrow-previous { left:8px; }.trending-arrow-next { right:8px; }
 @media (min-width: 640px) { .trending-track { --trending-columns: 3; } }
 @media (min-width: 768px) { .trending-track { --trending-columns: 4; } }
 @media (min-width: 1024px) { .trending-track { --trending-columns: 6; } }
+@media (min-width: 1024px) { .home-merchandising-heading { padding-inline:24px; } }
+@media (min-width: 1800px) { .trending-track { --trending-columns: 7; } }
 @media (prefers-reduced-motion: reduce) { .trending-artwork img { transition: none; } }

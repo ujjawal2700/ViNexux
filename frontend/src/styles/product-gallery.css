@@ -25,3 +25,12 @@
 @container (max-width: 320px) {
   .product-action svg { display: none; }
 }
+
+.product-overview,.product-specifications { font-size:16px;line-height:1.65; }
+.product-overview table,.product-specifications { table-layout:fixed; }
+.product-overview td,.product-specifications td { overflow-wrap:anywhere;vertical-align:top; }
+.product-overview td:first-child { display:table-cell;width:45%; }
+.product-overview td:first-child>svg { display:inline-block;vertical-align:middle;margin-right:8px;width:18px;height:18px; }
+.product-overview td:first-child>span:first-child:not(:only-child) { margin-right:8px; }
+.product-specifications td:first-child { width:35%; }
+@media(min-width:1024px){.product-overview,.product-specifications{font-size:17px;}.product-specifications td:first-child{width:25%;}}

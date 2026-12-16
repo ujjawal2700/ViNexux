@@ -74,3 +74,15 @@
 .storefront-header .storefront-welcome-greeting { flex-shrink:0;white-space:nowrap; }
 .storefront-header .top-line-announcement__status .storefront-welcome-name { flex:0 1 auto;min-width:0;max-width:45%;margin:0;line-height:22px;vertical-align:baseline; }
 .storefront-header .top-line-announcement__status .storefront-welcome>button { flex-shrink:0;align-self:center;line-height:22px;min-height:32px;margin:0;padding:0;font-size:inherit; }
+
+/* Readable navigation and shopping controls at normal browser zoom. */
+.storefront-header .top-line-announcement__status,.storefront-support { font-size:15px; }
+.storefront-support>a>svg { width:20px;height:20px; }
+.storefront-search input,.storefront-mobile .store-search input { font-size:16px; }
+.storefront-search-submit { font-size:15px;min-height:44px; }
+.storefront-action { font-size:14px;gap:8px; }
+.storefront-cart-copy strong,.storefront-cart-copy>span { font-size:14px; }
+.storefront-count { font-size:11px; }
+.storefront-brand-link,.storefront-trending { font-size:15px; }
+.storefront-category-link { font-size:15px; }
+@media(min-width:1024px) and (max-width:1439px){.storefront-main{gap:24px;}.storefront-shopping{gap:14px;}.storefront-search-submit{padding-inline:14px;gap:10px;}}

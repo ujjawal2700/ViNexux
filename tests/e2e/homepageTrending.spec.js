@@ -66,7 +66,7 @@ test('homepage shows scrolling trending cards and compact unboxed brand logos', 
     await track.evaluate(el => { el.scrollLeft = 0; });
     const bounds = await track.boundingBox();
     const boxes = await cards.evaluateAll(elements => elements.map(el => { const rect = el.getBoundingClientRect(); return { left: rect.left, right: rect.right, height: rect.height }; }));
-    expect(boxes.filter(box => box.left >= bounds.x - 1 && box.right <= bounds.x + bounds.width + 1)).toHaveLength(6);
+    expect(boxes.filter(box => box.left >= bounds.x - 1 && box.right <= bounds.x + bounds.width + 1)).toHaveLength(width >= 1800 ? 7 : 6);
     expect(boxes[0].height).toBeLessThan(310);
     const artwork = await cards.first().locator('.trending-artwork').boundingBox();
     const productImage = cards.first().getByRole('img', { name: products[0].name, exact: true });

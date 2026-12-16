@@ -70,8 +70,8 @@ export default function TrendingProducts({ products = [], title = 'Trending Prod
   };
 
   if (!products.length) return null;
-  return <section className="storefront-container px-3 sm:px-6 lg:px-8 2xl:px-12 space-y-4" aria-label={label}>
-    <div className="flex items-center justify-between gap-4">
+  return <section className="home-merchandising space-y-4" aria-label={label}>
+    <div className="home-merchandising-heading flex items-center justify-between gap-4">
       <div><p className="text-[10px] sm:text-xs font-semibold uppercase tracking-[.18em] text-[var(--store-primary)]">{eyebrow}</p>
         <h2 className="mt-1 text-lg sm:text-xl font-bold tracking-tight text-[var(--store-text)]">{title}</h2></div>
       {viewAll && <Link to={viewAll} className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-[var(--store-primary)]">View all <ArrowUpRight size={16} /></Link>}
@@ -93,8 +93,8 @@ export default function TrendingProducts({ products = [], title = 'Trending Prod
         </div>)}
       </div>
       {products.length > 1 && <>
-        <button type="button" className="trending-arrow -left-2 sm:-left-4" onClick={() => navigate(-1)} aria-label={`Previous ${label.toLowerCase()}`}><ChevronLeft size={22} /></button>
-        <button type="button" className="trending-arrow -right-2 sm:-right-4" onClick={() => navigate(1)} aria-label={`Next ${label.toLowerCase()}`}><ChevronRight size={22} /></button>
+        <button type="button" className="trending-arrow trending-arrow-previous" onClick={() => navigate(-1)} aria-label={`Previous ${label.toLowerCase()}`}><ChevronLeft size={22} /></button>
+        <button type="button" className="trending-arrow trending-arrow-next" onClick={() => navigate(1)} aria-label={`Next ${label.toLowerCase()}`}><ChevronRight size={22} /></button>
       </>}
     </div>
   </section>;

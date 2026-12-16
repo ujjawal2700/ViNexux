@@ -18,6 +18,7 @@ import { WebsiteSettingsProvider } from './context/WebsiteSettingsProvider';
 import StorageConsentBanner from './components/ui/StorageConsentBanner';
 import ScrollToTop from './components/ui/ScrollToTop';
 import PromotionalOfferModal from './components/ui/PromotionalOfferModal';
+import TemporarySnowfall from './components/ui/TemporarySnowfall';
 
 function MaintenanceGate({ children }) {
   const { settings, loading } = useWebsiteSettings();
@@ -38,6 +39,7 @@ function App() {
   return (
     <ThemeProvider>
       <PwaSupport />
+      <TemporarySnowfall />
       <WebsiteSettingsProvider>
         <MaintenanceGate>
         <SeasonalThemeProvider>

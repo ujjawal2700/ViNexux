@@ -672,8 +672,8 @@ export const ProductDetailPage = () => {
               </div>
 
           {/* Product Overview Specs Table (Matching Given Image) */}
-          <div className="border border-[var(--store-border)] rounded-xl overflow-hidden shadow-2xs bg-[var(--store-surface)] text-xs">
-            <table className="w-full text-left border-collapse">
+          <div className="product-overview border border-[var(--store-border)] rounded-xl overflow-hidden shadow-2xs bg-[var(--store-surface)]">
+            <table aria-label="Product details" className="w-full text-left border-collapse">
               <tbody>
                 <tr className="border-b border-[var(--store-border)] hover:bg-[var(--store-background)]/50">
                   <td className="px-4 py-2.5 font-medium text-[var(--store-muted)] flex items-center gap-2">
@@ -860,7 +860,7 @@ export const ProductDetailPage = () => {
 
         {/* Alternating Row Table Matching Given Image 2 */}
         <div className="bg-[var(--store-surface)] rounded-xl border border-[var(--store-border)] overflow-hidden shadow-2xs">
-          <table className="w-full text-left border-collapse text-xs sm:text-sm" style={{ fontFamily: 'inherit' }}>
+          <table aria-label="Product specifications" className="product-specifications w-full text-left border-collapse" style={{ fontFamily: 'inherit' }}>
             <tbody>
               {fullSpecifications.map((spec, idx) => (
                 <tr
@@ -872,7 +872,7 @@ export const ProductDetailPage = () => {
                   <td className="px-5 sm:px-6 py-3.5 font-medium text-[var(--store-muted)] w-1/4 sm:w-1/5 select-none">
                     {spec.key}
                   </td>
-                  <td className="px-5 sm:px-6 py-3.5 font-medium text-[var(--store-text)] text-xs sm:text-sm">
+                  <td className="px-5 sm:px-6 py-3.5 font-medium text-[var(--store-text)]">
                     {spec.key === 'Product URL' ? (
                       <a href={spec.value} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[var(--store-primary)] underline underline-offset-2 hover:text-[#650019]">
                         View Product <ExternalLink className="w-3 h-3" />
@@ -882,7 +882,7 @@ export const ProductDetailPage = () => {
                         {spec.value}
                       </Link>
                     ) : spec.key === 'Key Features' ? (
-                      <div className="whitespace-pre-line font-sans font-normal text-[var(--store-text)] text-xs sm:text-sm leading-relaxed">
+                      <div className="whitespace-pre-line font-sans font-normal text-[var(--store-text)] leading-relaxed">
                         {spec.value}
                       </div>
                     ) : spec.value}
