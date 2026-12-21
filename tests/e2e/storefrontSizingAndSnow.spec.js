@@ -21,7 +21,7 @@ for(const width of [390,1440,1920,2560])test(`full-width product rows and readab
   expect((await card.boundingBox()).width).toBeCloseTo((width-(expectedColumns-1)*gap)/expectedColumns,0);
  }
  const search=page.locator('input[aria-label="Search products"]:visible').first();await expect(search).toHaveCSS('font-size','16px');
- if(width>=1024){await expect(page.locator('.storefront-action').first()).toHaveCSS('font-size','14px');await expect(page.locator('.storefront-category-link').first()).toHaveCSS('font-size','15px');}
+ if(width>=1024){await expect(page.locator('.storefront-action').first()).toHaveCSS('font-size','14px');await expect(page.locator('.catalog-category').first()).toHaveCSS('font-size',width>=1800?'16px':'15px');}
  await page.screenshot({path:`/tmp/vinexus-storefront-sizing-${width}.png`,fullPage:false});
  await page.goto(`/products/${products[0]._id}`);
  const details=page.getByRole('table',{name:'Product details',exact:true}),specs=page.getByRole('table',{name:'Product specifications',exact:true});
@@ -34,16 +34,14 @@ for(const width of [390,1440,1920,2560])test(`full-width product rows and readab
  await details.scrollIntoViewIfNeeded();await page.screenshot({path:`/tmp/vinexus-product-sizing-${width}.png`});
 });
 
-test('temporary snowfall follows routes, allows clicks and respects reduced motion',async({page})=>{
+test('permanent falling-snow mounts only on storefront routes and cleans up on admin navigation',async({page})=>{
  await page.setViewportSize({width:1440,height:900});await page.emulateMedia({reducedMotion:'no-preference'});await setup(page);await page.goto('/');
- const overlay=page.locator('[data-temporary-snowfall]');
- await expect(overlay.locator('canvas')).toHaveCount(1);await expect(overlay).toHaveAttribute('aria-hidden','true');await expect(overlay).toHaveCSS('pointer-events','none');
- await page.locator('.storefront-action').filter({hasText:'Offers'}).click();await expect(page).toHaveURL('/offers');await expect(overlay.locator('canvas')).toHaveCount(1);
+ const overlay=page.locator('[data-storefront-snowfall]');await expect(overlay.locator('canvas')).toHaveCount(1);await expect(overlay).toHaveCSS('pointer-events','none');await expect(overlay.locator('canvas')).toHaveCSS('pointer-events','none');await expect(overlay).toHaveAttribute('aria-hidden','true');
+ await page.locator('.storefront-action').filter({hasText:'Scheme & Offers'}).click();await expect(page).toHaveURL('/offers');await expect(overlay.locator('canvas')).toHaveCount(1);
  await page.goto('/login');await expect(overlay.locator('canvas')).toHaveCount(1);
- await page.goto('/admin/login');await expect(page.getByLabel('Administrator Email / Phone')).toBeVisible();await expect(overlay).toHaveCount(0);
- await seedBrowserSession(page,'admin');await page.goto('/admin');await expect(page).toHaveURL(/\/admin(?:\/dashboard)?$/);await expect(overlay).toHaveCount(0);
- await page.goto('/products');await expect(page.locator('.storefront-header')).toBeVisible();await expect(overlay.locator('canvas')).toHaveCount(1);
- await page.emulateMedia({reducedMotion:'reduce'});await expect(overlay).toHaveCount(0);
- await page.emulateMedia({reducedMotion:'no-preference'});await expect(overlay.locator('canvas')).toHaveCount(1);
- await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ await page.goto('/admin/login');await expect(overlay).toHaveCount(0);await expect(page.locator('canvas')).toHaveCount(0);
+ await seedBrowserSession(page,'admin');await page.goto('/admin/dashboard');await expect(overlay).toHaveCount(0);await expect(page.locator('canvas')).toHaveCount(0);
+ await page.goto('/products');await expect(overlay.locator('canvas')).toHaveCount(1);
+ await page.emulateMedia({reducedMotion:'reduce'});await expect(overlay.locator('canvas')).toHaveCount(1);
+ await page.goto('/admin/dashboard');await expect(page.locator('canvas')).toHaveCount(0);
 });

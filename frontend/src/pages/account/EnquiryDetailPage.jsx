@@ -88,7 +88,7 @@ export const EnquiryDetailPage = () => {
 
   if (isLoading) {
     return (
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-12 space-y-6 bg-background">
+      <div className="account-area max-w-5xl mx-auto px-4 sm:px-6 py-12 space-y-6 bg-background">
         <Skeleton className="h-6 w-32" />
         <Skeleton className="h-10 w-64" />
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -105,7 +105,7 @@ export const EnquiryDetailPage = () => {
 
   if (error || !enquiry) {
     return (
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-16">
+      <div className="account-area max-w-4xl mx-auto px-4 sm:px-6 py-16">
         <ErrorState title="Enquiry Not Found" description={error || "The requested enquiry does not exist or you do not have permission to view it."} />
         <div className="text-center mt-6">
           <Link to="/account/enquiries">
@@ -126,7 +126,7 @@ export const EnquiryDetailPage = () => {
   );
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-8 bg-background text-slate-900 min-h-screen">
+    <div className="account-area max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-8 bg-background text-slate-900 min-h-screen">
       
       {/* Header */}
       <div className="border-b border-slate-300 pb-6 space-y-3">

@@ -77,6 +77,7 @@ router.use('/admin/brands', adminBrandRoutes);
 router.use('/admin/dealers', adminDealerRoutes);
 router.use('/admin/dealer-accounts', dealerAccountsRoutes);
 router.use('/admin/enquiries', adminEnquiryRoutes);
+router.use('/admin/orders', adminEnquiryRoutes);
 router.use('/admin/installers', adminInstallerRoutes);
 router.use('/admin/customers', adminCustomerRoutes);
 router.use('/admin/sessions', adminSessionRoutes);

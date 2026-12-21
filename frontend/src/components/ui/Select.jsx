@@ -139,7 +139,7 @@ export const Select = React.forwardRef(({
                     className={cn(
                       'flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer select-none outline-none transition-colors my-0.5',
                       isSelected
-                        ? 'bg-[var(--store-primary,#800020)] text-white focus:bg-[var(--store-primary,#800020)] focus:text-white font-bold shadow-xs'
+                        ? 'bg-[var(--store-action,#800020)] text-white focus:bg-[var(--store-action,#800020)] focus:text-white font-bold shadow-xs'
                         : 'text-gray-800 focus:bg-[var(--store-primary,#800020)]/10 focus:text-[var(--store-primary,#800020)] hover:bg-[var(--store-primary,#800020)]/10 hover:text-[var(--store-primary,#800020)]',
                       opt.disabled && 'opacity-40 cursor-not-allowed pointer-events-none'
                     )}

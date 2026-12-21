@@ -137,7 +137,7 @@ const enquirySchema = new mongoose.Schema(
     },
     userType: {
       type: String,
-      enum: ['customer', 'dealer'],
+      enum: ['customer', 'dealer', 'installer'],
       required: [true, 'User type is required'],
     },
     items: {

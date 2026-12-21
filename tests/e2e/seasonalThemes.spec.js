@@ -6,7 +6,7 @@ test('header and footer artwork fills full-width strips on desktop and mobile', 
   await mockApi(page); await seedBrowserSession(page, 'storefront');
   await page.route('**/api/content/theme', route => route.fulfill({ json: { success: true, data: { theme: { id: 'diwali', config: presetConfig('diwali') } } } }));
   for (const width of [1280, 390]) {
-    await page.setViewportSize({ width, height: 900 }); await page.goto('/');
+    await page.setViewportSize({ width, height: 900 }); await page.goto('/theme-preview');
     for (const slot of ['header', 'footer']) {
       const strip = page.locator(`.theme-decoration-asset.theme-decoration-${slot}`);
       await strip.scrollIntoViewIfNeeded();
@@ -173,21 +173,19 @@ test('admin edits an isolated festival preview, saves, publishes and activates',
   await page.getByRole('dialog').getByRole('button', { name: 'Activate theme', exact: true }).click();
   await expect(page.getByText('Live: Diwali campaign.', { exact: false })).toBeVisible();
   await page.goto('/');
-  await expect(page.locator('.storefront-theme[data-theme]')).toHaveAttribute('data-theme', id);
-  await expect(page.locator('.theme-announcement')).toHaveText('Happy Diwali!');
-  await expect(page.locator('.storefront-theme[data-theme]')).toHaveAttribute('data-style-buttons', 'pill');
-  await expect(page.locator('.theme-product-card').first()).toHaveCSS('border-radius', '22px');
+  await expect(page.locator('.storefront-theme[data-theme]')).toHaveCount(0);
+  await expect(page.locator('.theme-announcement')).toHaveCount(0);
   expect(stored.published.styles.navigation).toBe('gradient');
   expect(stored.published.styles.decorationPlacement).toBe('footer');
   await expect(page.locator('.theme-decoration-header')).toHaveCount(0);
 });
 
-test('public theme failure falls back to original black footer', async ({ page }) => {
+test('public storefront stays neutral when seasonal theme endpoint fails', async ({ page }) => {
   await mockApi(page); await seedBrowserSession(page, 'storefront');
   await page.route('**/api/content/theme', route => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ success: false, message: 'Unavailable' }) }));
   await page.goto('/');
-  await expect(page.locator('.storefront-theme[data-theme]')).toHaveAttribute('data-theme', 'default');
-  await expect(page.locator('footer').first()).toHaveCSS('background-color', 'rgb(17, 17, 17)');
+  await expect(page.locator('.storefront-theme[data-theme]')).toHaveCount(0);
+  await expect(page.locator('footer').first()).toHaveCSS('background-color', 'rgb(25, 30, 41)');
 });
 
 test('new campaigns upload all three images immediately and apply without a separate save step', async ({ page }) => {
@@ -225,9 +223,8 @@ test('new campaigns upload all three images immediately and apply without a sepa
   expect(Object.keys(stored.published.assets).sort()).toEqual(['background', 'footer', 'header']);
   expect(stored.published.announcement).toBe('Festival images ready');
   await page.goto('/products');
-  await expect(page.locator('.storefront-theme[data-theme]')).toHaveAttribute('data-theme', id);
-  await expect(page.locator('.storefront-theme[data-theme] > main')).toHaveCSS('background-image', /theme-test\/background\.png/);
-  await expect(page.locator('.theme-decoration-header img')).toHaveCSS('object-fit', 'contain');
+  await expect(page.locator('.storefront-theme[data-theme]')).toHaveCount(0);
+  await expect(page.locator('.theme-decoration-header')).toHaveCount(0);
 });
 
 for (const width of [320, 390]) {

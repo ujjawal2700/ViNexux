@@ -1,3 +1,4 @@
+import { useProductSchemes } from '../../hooks/useProductSchemes';
 import { getPurchaseLimit } from '../../../../shared/purchaseLimits.js';
 import '../../styles/product-gallery.css';
 import { copyText } from '../../utils/clipboard';
@@ -404,6 +405,7 @@ export const ProductDetailPage = () => {
     return purchaseProduct?.warranty || purchaseProduct?.specifications?.find((s) => s.key.toLowerCase().includes('warranty'))?.value || 'Not specified';
   }, [purchaseProduct]);
 
+  const productSchemes = useProductSchemes(product);
   const fullSpecifications = useMemo(() => orderedProductSpecifications(purchaseProduct, brandName), [purchaseProduct, brandName]);
 
   // Product Images Gallery (Safe for hooks order)
@@ -427,7 +429,7 @@ export const ProductDetailPage = () => {
 
   if (isLoading) {
     return (
-      <div className="storefront-container px-3 sm:px-6 lg:px-8 2xl:px-12 py-6 space-y-6 bg-[var(--store-surface)]">
+      <div className="product-detail-page storefront-container px-3 sm:px-6 lg:px-8 2xl:px-12 py-6 space-y-6 bg-[var(--store-surface)]">
         <Skeleton className="h-5 w-48" />
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-6">
           <div className="lg:col-span-5 xl:col-span-4">
@@ -450,7 +452,7 @@ export const ProductDetailPage = () => {
   }
 
   return (
-    <div className="storefront-container px-3 sm:px-6 lg:px-8 2xl:px-12 py-4 sm:py-6 space-y-6 bg-[var(--store-surface)] text-[var(--store-text)] font-sans">
+    <div className="product-detail-page storefront-container px-3 sm:px-6 lg:px-8 2xl:px-12 py-4 sm:py-6 space-y-6 bg-[var(--store-surface)] text-[var(--store-text)] font-sans">
       
       {/* 1. TOP BREADCRUMBS (Matching Given Image - No left gap) */}
       <div className="flex items-center justify-between gap-3 border-b border-[var(--store-border)] pb-3">
@@ -467,7 +469,7 @@ export const ProductDetailPage = () => {
                 ) : (
                   <Link
                     to={crumb.path}
-                    className="shrink-0 hover:text-[#650019] transition-colors"
+                    className="shrink-0 hover:text-[var(--store-primary-hover)] transition-colors"
                   >
                     {crumb.label}
                   </Link>
@@ -617,7 +619,7 @@ export const ProductDetailPage = () => {
                   <img
                     src={product.brandId.logo.url}
                     alt={brandName}
-                    className="max-h-12 max-w-24 object-contain transition-transform group-hover/brand:scale-105"
+                    className="product-brand-logo max-h-12 max-w-24 object-contain transition-transform group-hover/brand:scale-105"
                   />
                 ) : (
                   <span className="group-hover/brand:underline">{brandName}</span>
@@ -671,6 +673,7 @@ export const ProductDetailPage = () => {
                 </button>
               </div>
 
+          {productSchemes.length > 0 && <section aria-label="Available product offers" className="flex flex-wrap gap-2">{productSchemes.map(offer=><Link key={offer._id} to={`/offers/${offer._id}`} className="rounded-full border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-950">Offer · {offer.name} ↗</Link>)}</section>}
           {/* Product Overview Specs Table (Matching Given Image) */}
           <div className="product-overview border border-[var(--store-border)] rounded-xl overflow-hidden shadow-2xs bg-[var(--store-surface)]">
             <table aria-label="Product details" className="w-full text-left border-collapse">
@@ -704,7 +707,7 @@ export const ProductDetailPage = () => {
                         href={product.productUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-[var(--store-primary)] underline underline-offset-2 hover:text-[#650019]"
+                        className="inline-flex items-center gap-1.5 text-[var(--store-primary)] underline underline-offset-2 hover:text-[var(--store-primary-hover)]"
                       >
                         View Product <ExternalLink className="w-3 h-3" />
                       </a>
@@ -866,7 +869,7 @@ export const ProductDetailPage = () => {
                 <tr
                   key={idx}
                   className={`transition-colors ${
-                    idx % 2 === 0 ? 'bg-[#fcfbfc]' : 'bg-[var(--store-surface)]'
+                    idx % 2 === 0 ? 'product-spec-row-tinted' : 'product-spec-row'
                   } border-b border-[var(--store-border)] last:border-b-0`}
                 >
                   <td className="px-5 sm:px-6 py-3.5 font-medium text-[var(--store-muted)] w-1/4 sm:w-1/5 select-none">
@@ -874,7 +877,7 @@ export const ProductDetailPage = () => {
                   </td>
                   <td className="px-5 sm:px-6 py-3.5 font-medium text-[var(--store-text)]">
                     {spec.key === 'Product URL' ? (
-                      <a href={spec.value} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[var(--store-primary)] underline underline-offset-2 hover:text-[#650019]">
+                      <a href={spec.value} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[var(--store-primary)] underline underline-offset-2 hover:text-[var(--store-primary-hover)]">
                         View Product <ExternalLink className="w-3 h-3" />
                       </a>
                     ) : spec.key === 'Brand' && brandUrl ? (

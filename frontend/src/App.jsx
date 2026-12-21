@@ -1,3 +1,4 @@
+import { ProductSchemesProvider } from './context/ProductSchemesContext';
 import EmployeeWorkSession from './components/admin/EmployeeWorkSession';
 import MicrosoftClarity from './components/ui/MicrosoftClarity';
 import PwaSupport from './components/ui/PwaSupport';
@@ -18,7 +19,6 @@ import { WebsiteSettingsProvider } from './context/WebsiteSettingsProvider';
 import StorageConsentBanner from './components/ui/StorageConsentBanner';
 import ScrollToTop from './components/ui/ScrollToTop';
 import PromotionalOfferModal from './components/ui/PromotionalOfferModal';
-import TemporarySnowfall from './components/ui/TemporarySnowfall';
 
 function MaintenanceGate({ children }) {
   const { settings, loading } = useWebsiteSettings();
@@ -39,7 +39,6 @@ function App() {
   return (
     <ThemeProvider>
       <PwaSupport />
-      <TemporarySnowfall />
       <WebsiteSettingsProvider>
         <MaintenanceGate>
         <SeasonalThemeProvider>
@@ -52,7 +51,7 @@ function App() {
             <ScrollToTop />
             <GoogleAnalytics />
             <MicrosoftClarity />
-            <AppRoutes />
+            <ProductSchemesProvider><AppRoutes /></ProductSchemesProvider>
             <StorefrontOverlayScope>
               <CustomerEmailPrompt />
               <StorageConsentBanner />

@@ -259,17 +259,13 @@ const AppRoutes = () => {
             <Route path="/admin/installers" element={<AdminInstallersPage />} /><Route path="/admin/installers/:id" element={<AdminInstallersPage />} />
             <Route path="/admin/customers" element={<AdminCustomersPage />} />
             <Route path="/admin/customers/:id" element={<AdminCustomerDetailPage />} />
-            {/* B2C / B2B enquiry split - both routes render the same
-                AdminEnquiriesPage, locked to a userType via prop. */}
-            {/* key forces a fresh mount when switching scopes directly via
-                nav (userTypeFilter etc. are initialized once from the
-                forcedUserType prop, so a remount - not just a re-render -
-                is what resets them correctly). */}
             <Route path="/admin/whatsapp-orders/:id" element={<AdminEnquiryDetailPage />} />
             <Route path="/admin/whatsapp-orders" element={<AdminEnquiriesPage key="whatsapp" source="whatsapp" />} />
-            <Route path="/admin/enquiries/customers" element={<AdminEnquiriesPage key="customer" forcedUserType="customer" />} />
-            <Route path="/admin/enquiries/dealers" element={<AdminEnquiriesPage key="dealer" forcedUserType="dealer" />} />
-            <Route path="/admin/enquiries" element={<Navigate to="/admin/enquiries/customers" replace />} />
+            <Route path="/admin/enquiries/customers" element={<Navigate to="/admin/enquiries" replace />} />
+            <Route path="/admin/enquiries/dealers" element={<Navigate to="/admin/enquiries" replace />} />
+            <Route path="/admin/enquiries" element={<AdminEnquiriesPage key="availability" recordKind="availability" />} />
+            <Route path="/admin/orders" element={<AdminEnquiriesPage key="orders" recordKind="order" />} />
+            <Route path="/admin/orders/:id" element={<AdminEnquiryDetailPage />} />
             <Route path="/admin/enquiries/:id" element={<AdminEnquiryDetailPage />} />
             <Route path="/admin/sessions" element={<AdminSessionsPage />} />
             <Route path="/admin/ledger" element={<AdminLedgerPage />} />

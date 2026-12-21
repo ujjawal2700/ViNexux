@@ -28,7 +28,7 @@ const reply = (res, data) => ApiResponse.success(res, 'Access control', data);
 export const roleInput = z.object({
   name: z.string().trim().min(2).max(80), description: z.string().trim().max(300).default(''), isActive: z.boolean().default(true),
   workSchedule: employeeScheduleSchema.optional(),
-  permissions: z.object(Object.fromEntries(ADMIN_SECTIONS.map(({ key }) => [key, z.object({ read: z.boolean(), write: z.boolean() }).strict().default({ read: false, write: false })]))).strict(),
+  permissions: z.object(Object.fromEntries(ADMIN_SECTIONS.map(({ key }) => [key, ['orders', 'enquiries'].includes(key) ? z.object({ read: z.boolean(), write: z.boolean() }).strict().optional() : z.object({ read: z.boolean(), write: z.boolean() }).strict().default({ read: false, write: false })]))).strict(),
 }).strict();
 export const employeeInput = z.object({
   fullName: z.string().trim().min(2).max(100), email: z.string().trim().email().max(254).toLowerCase(),

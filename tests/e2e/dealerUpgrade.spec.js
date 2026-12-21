@@ -27,7 +27,7 @@ test('customer completes remaining dealer details and documents, then becomes a 
   await page.getByRole('navigation', { name: 'Account sidebar' }).getByRole('link', { name: 'Become a Dealer' }).click();
   await expect(page.getByRole('heading', { name: 'Become a Dealer', exact: true })).toBeVisible();
   await page.getByRole('region', { name: 'Dealer document uploads' }).screenshot({ path: '/tmp/vinexus-upload-controls-desktop.png' });
-  for (const [label, value] of [['Company / firm name', details.companyName], ['GSTIN', details.gstin], ['PAN number', details.pan], ['WhatsApp number', details.whatsappNumber], ['Aadhaar number', details.aadhaarNumber], ['Business address', details.address], ['Pincode', details.pincode]]) {
+  for (const [label, value] of [['Company / firm name', details.companyName], ['GSTIN', details.gstin], ['PAN number', details.pan], ['WhatsApp number', details.whatsappNumber], ['Business address', details.address], ['Pincode', details.pincode]]) {
     await page.getByLabel(label, { exact: false }).fill(value);
   }
   await page.getByRole('combobox', { name: 'State *', exact: true }).selectOption('Rajasthan');
@@ -39,7 +39,7 @@ test('customer completes remaining dealer details and documents, then becomes a 
   expect(writes[0].msmeNumber).toBe('');
   const submit = page.getByRole('button', { name: 'Submit for dealer verification' });
   await expect(submit).toBeDisabled();
-  for (const label of ['GST certificate (required)', 'Aadhaar front photo (required)', 'Aadhaar back photo (required)']) {
+  for (const label of ['GST certificate (required)']) {
     await page.getByLabel(label, { exact: false }).setInputFiles({ name: 'certificate.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 fixture') });
     await expect(page.getByRole('status').filter({ hasText: 'Document uploaded.' })).toBeVisible();
   }
@@ -98,7 +98,6 @@ test('a rejected customer can correct their dealer application and resubmit', as
   await page.goto('/account/become-dealer');
   await expect(page.getByText('Application rejected: Correct the business address.')).toBeVisible();
   await page.getByLabel('Business address', { exact: false }).fill('Corrected address');
-  await page.getByLabel('Aadhaar number', { exact: false }).fill(details.aadhaarNumber);
   await page.getByRole('button', { name: 'Save business details', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Submit for dealer verification' })).toBeEnabled();
   await page.getByRole('button', { name: 'Submit for dealer verification' }).click();

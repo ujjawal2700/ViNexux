@@ -4,8 +4,8 @@ import { DEFAULT_TOP_LINE, TOP_LINE_MAX_LENGTH, TOP_LINE_EFFECTS, TOP_LINE_FONT_
 import { canAdmin, sectionForAdminPath } from '../../shared/adminAccess.js';
 import { visibleAdminNavigation } from '../../shared/adminNavigation.js';
 
-test('existing sites keep their normal login line until a custom message is enabled', () => {
-  expect(DEFAULT_TOP_LINE).toEqual({ enabled: false, text: '', animation: 'static', textSpeed: 'normal', textColor: '', textIntensity: 100, fontSize: 12, fontWeight: 'regular', fontStyle: 'normal', fontFamily: 'theme', underline: false, effect: 'floating-dots', effectSpeed: 'normal', effectDensity: 'medium' });
+test('existing top-line settings stay compatible with the billboard and require enabling a message', () => {
+  expect(DEFAULT_TOP_LINE).toEqual({ enabled: false, text: '', animation: 'static', textSpeed: 'normal', textColor: '', textIntensity: 100, fontSize: 12, fontWeight: 'regular', fontStyle: 'normal', fontFamily: 'theme', underline: false, effect: 'floating-dots', effectSpeed: 'normal', effectDensity: 'medium', motionPreset: 'none', graphic: null, graphicLabel: '' });
   expect(topLineSchema.body.parse({ ...DEFAULT_TOP_LINE, enabled: true, text: '  Welcome to ViNexus ₹  ' }).text).toBe('Welcome to ViNexus ₹');
 });
 test('enabled text is required and movement and length are validated', () => {

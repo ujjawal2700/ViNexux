@@ -75,7 +75,6 @@ export const signupSchema = {
         ['gstin', data.gstin, 'GSTIN is required'],
         ['pan', data.pan, 'PAN number is required'],
         ['whatsappNumber', data.whatsappNumber, 'WhatsApp number is required'],
-        ['aadhaarNumber', data.aadhaarNumber, 'Aadhaar number is required'],
         ['address', data.address, 'Business address is required'],
         ['city', data.city, 'City is required'],
         ['state', data.state, 'State is required'],

@@ -22,7 +22,7 @@ const StorageConsentBanner = () => {
   return (
     <aside
       aria-label="Cookie and browser storage choices"
-      className="fixed bottom-0 left-0 right-0 w-full z-[999] bg-white/95 backdrop-blur-md border-t border-gray-200 shadow-[0_-8px_30px_rgba(0,0,0,0.15)] animate-in slide-in-from-bottom-5 duration-300"
+      className="fixed bottom-0 left-0 right-0 w-full z-[999] bg-card/95 backdrop-blur-md border-t border-gray-200 shadow-[0_-8px_30px_rgba(0,0,0,0.15)] animate-in slide-in-from-bottom-5 duration-300"
     >
       <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 py-3 sm:py-4">
         <div className="w-full flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 lg:gap-6">
@@ -113,7 +113,7 @@ const StorageConsentBanner = () => {
             <button
               type="button"
               onClick={() => choose(true)}
-              className="flex-1 sm:flex-initial rounded-lg bg-[var(--store-primary,#800020)] hover:bg-[var(--store-primary-hover,#660019)] px-4 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs transition-colors cursor-pointer text-center"
+              className="flex-1 sm:flex-initial rounded-lg bg-[var(--store-action,#800020)] hover:bg-[var(--store-primary-hover,#660019)] px-4 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs transition-colors cursor-pointer text-center"
             >
               Allow optional storage
             </button>

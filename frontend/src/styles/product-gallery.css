@@ -34,3 +34,12 @@
 .product-overview td:first-child>span:first-child:not(:only-child) { margin-right:8px; }
 .product-specifications td:first-child { width:35%; }
 @media(min-width:1024px){.product-overview,.product-specifications{font-size:17px;}.product-specifications td:first-child{width:25%;}}
+.product-specifications .product-spec-row-tinted{background:color-mix(in srgb,var(--store-background) 65%,var(--store-surface));}
+.product-specifications .product-spec-row{background:var(--store-surface);}
+.product-specifications tr:hover{background:color-mix(in srgb,var(--store-primary) 5%,var(--store-surface));}
+.product-detail-page :is(.product-specifications,.product-overview) td{color:var(--store-text);}
+.product-detail-page :is(.product-specifications,.product-overview) td:first-child{color:var(--store-muted);}
+.dark .product-detail-page .product-actions button:last-child{background:var(--store-action);color:#fff;}
+.dark .product-detail-page [class*="bg-amber-"]{background:#3a3023;color:#f0ca8a;}
+.dark .product-detail-page [class*="text-amber-"]{color:#f0ca8a;}
+.dark .product-detail-page .product-brand-logo{background:#fff;border-radius:5px;padding:3px;}

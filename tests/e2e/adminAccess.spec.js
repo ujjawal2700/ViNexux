@@ -41,13 +41,14 @@ test('super admin builds a custom role, creates an employee and inspects the cha
   await modal.getByLabel('Description', { exact: true }).fill('Maintain product inventory and view reports.');
   await modal.getByLabel('Products & inventory', { exact: true }).selectOption('both');
   await modal.getByLabel('Analytics reports', { exact: true }).selectOption('read');
-  await modal.getByLabel('B2C enquiries', { exact: true }).selectOption('read');
-  await modal.getByLabel('B2B enquiries', { exact: true }).selectOption('none');
+  await modal.getByLabel('Enquiry', { exact: true }).selectOption('read');
+  await modal.getByLabel('Orders', { exact: true }).selectOption('none');
   await modal.screenshot({ path: testInfo.outputPath('role-studio.png') });
   await modal.getByRole('button', { name: 'Save role', exact: true }).click();
   await expect(modal).toHaveCount(0);
   expect(roles[0].permissions.products).toEqual({ read: true, write: true });
-  expect(roles[0].permissions['enquiries-dealers']).toEqual({ read: false, write: false });
+  expect(roles[0].permissions.enquiries).toEqual({ read: true, write: false });
+  expect(roles[0].permissions.orders).toEqual({ read: false, write: false });
   await page.getByRole('tab', { name: 'Employees', exact: true }).click();
   await page.getByRole('button', { name: 'Add employee', exact: true }).click();
   await modal.getByLabel('Employee name', { exact: true }).fill('Asha Singh');

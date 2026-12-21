@@ -1,3 +1,6 @@
+import StorefrontBrowseNav from '../components/navigation/StorefrontBrowseNav';
+import StorefrontSnowfall from '../components/ui/StorefrontSnowfall';
+import ThemeToggle from '../components/ui/ThemeToggle';
 import '../styles/storefront-header.css';
 import '../components/checkout/checkout.css';
 import DealerKycNotice from '../components/account/DealerKycNotice';
@@ -26,7 +29,7 @@ import Logo from '../components/ui/Logo';
 import useWebsiteSettings from '../hooks/useWebsiteSettings';
 import { Drawer } from '../components/ui/Drawer';
 import { Skeleton } from '../components/ui/Skeleton';
-import { slugify, buildCategoryPath, buildProductPath, buildBrandUrl } from '../utils/categoryUrls';
+import { buildCategoryPath, buildProductPath } from '../utils/categoryUrls';
 import useCatalogBrands from '../hooks/useCatalogBrands';
 import { openStorageChoices } from '../utils/storageConsent';
 import WhatsAppIcon from '../components/ui/WhatsAppIcon';
@@ -49,8 +52,6 @@ import {
   X,
   User,
   Menu,
-  ChevronRight,
-  ChevronLeft,
   ChevronDown,
   ArrowRight,
   Laptop as LaptopIcon,
@@ -135,6 +136,15 @@ const PublicLayout = () => {
   const [correctedSuggestion, setCorrectedSuggestion] = useState('');
   const [isSearching, setIsSearching] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const helpMenuRef = useRef(null);
+  useEffect(() => {
+    const dismissHelp = event => {
+      const menu = helpMenuRef.current;
+      if (menu?.open && !menu.contains(event.target)) menu.removeAttribute('open');
+    };
+    document.addEventListener('pointerdown', dismissHelp, true);
+    return () => document.removeEventListener('pointerdown', dismissHelp, true);
+  }, []);
   const desktopSearchRef = useRef(null);
   const mobileSearchRef = useRef(null);
   const searchDebounceRef = useRef(null);
@@ -225,25 +235,6 @@ const PublicLayout = () => {
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [categoriesError, setCategoriesError] = useState(null);
   const [categoryRetry, setCategoryRetry] = useState(0);
-  const [hoveredHeaderId, setHoveredHeaderId] = useState(null);
-  const closeTimeoutRef = useRef(null);
-
-  // Responsive category bar positioning & horizontal scrolling
-  const [windowWidth, setWindowWidth] = useState(
-    typeof window !== 'undefined' ? window.innerWidth : 1200
-  );
-  const [dropdownLeft, setDropdownLeft] = useState(16);
-  const headerItemRefs = useRef({});
-  const categoryNavRef = useRef(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(false);
-
-  useEffect(() => {
-    const onResize = () => setWindowWidth(window.innerWidth);
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
-
   // Re-read on navigation/focus so admin catalog edits are reflected without
   // a hardcoded menu or a persistent stale cache.
   useEffect(() => {
@@ -270,7 +261,7 @@ const PublicLayout = () => {
 
   // Category Tree: Headers -> Mains -> Subs
   const categoryTree = useMemo(() => {
-    const headers = allCategories.filter((c) => !c.parentId);
+    const headers = allCategories.filter(c => !c.parentId && !['offers','scheme-offers','scheme-and-offers'].includes(c.slug) && !/^(offers|scheme\s*&\s*offers)$/i.test(c.name?.trim()));
     return headers.map((header) => {
       const mains = allCategories.filter((c) => {
         const pId = c.parentId?._id || c.parentId;
@@ -294,110 +285,6 @@ const PublicLayout = () => {
       };
     });
   }, [allCategories]);
-
-  const checkNavScroll = useCallback(() => {
-    const el = categoryNavRef.current;
-    if (!el) return;
-    setCanScrollLeft(el.scrollLeft > 10);
-    setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 10);
-  }, []);
-
-  useEffect(() => {
-    checkNavScroll();
-    window.addEventListener('resize', checkNavScroll);
-    return () => window.removeEventListener('resize', checkNavScroll);
-  }, [categoryTree, checkNavScroll]);
-
-  const scrollNav = (direction) => {
-    if (categoryNavRef.current) {
-      const scrollAmount = 280;
-      categoryNavRef.current.scrollBy({
-        left: direction === 'left' ? -scrollAmount : scrollAmount,
-        behavior: 'smooth',
-      });
-      setTimeout(checkNavScroll, 300);
-    }
-  };
-
-  const handleCategoryWheel = (e) => {
-    if (categoryNavRef.current && e.deltaY !== 0) {
-      categoryNavRef.current.scrollLeft += e.deltaY;
-      checkNavScroll();
-    }
-  };
-
-  const megaMenuRef = useRef(null);
-
-  const hoveredHeader = useMemo(() => {
-    if (!hoveredHeaderId) return null;
-    return categoryTree.find((h) => String(h._id) === String(hoveredHeaderId));
-  }, [categoryTree, hoveredHeaderId]);
-
-  // Click outside listener for Mega Menu
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (megaMenuRef.current && !megaMenuRef.current.contains(e.target)) {
-        const isHeaderItem = Object.values(headerItemRefs.current).some(
-          (el) => el && el.contains(e.target)
-        );
-        if (!isHeaderItem) {
-          setHoveredHeaderId(null);
-        }
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const handleMouseEnterHeader = (headerId) => {
-    if (closeTimeoutRef.current) {
-      clearTimeout(closeTimeoutRef.current);
-    }
-    setHoveredHeaderId(headerId);
-    const el = headerItemRefs.current[headerId];
-    if (el) {
-      const rect = el.getBoundingClientRect();
-      setDropdownLeft(rect.left);
-    }
-  };
-
-  const handleMouseLeaveHeader = () => {
-    closeTimeoutRef.current = setTimeout(() => {
-      setHoveredHeaderId(null);
-    }, 200);
-  };
-
-  const handleHeaderClick = () => {
-    if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
-    setHoveredHeaderId(null);
-  };
-
-  // Divide main categories into 3 balanced columns matching Mega Jaipur screenshot
-  const dropdownColumns = useMemo(() => {
-    if (!hoveredHeader || !hoveredHeader.mainCategories) return [[], [], []];
-    const mains = hoveredHeader.mainCategories;
-    const col1 = [];
-    const col2 = [];
-    const col3 = [];
-    let w1 = 0, w2 = 0, w3 = 0;
-
-    mains.forEach((main) => {
-      const hasSubs = main.subCategories && main.subCategories.length > 0;
-      const weight = hasSubs ? 1 + main.subCategories.length * 0.7 : 1;
-      if (w1 <= w2 && w1 <= w3) {
-        col1.push(main);
-        w1 += weight;
-      } else if (w2 <= w1 && w2 <= w3) {
-        col2.push(main);
-        w2 += weight;
-      } else {
-        col3.push(main);
-        w3 += weight;
-      }
-    });
-
-    return [col1, col2, col3];
-  }, [hoveredHeader]);
 
   // Close mobile drawer on route change
   useEffect(() => {
@@ -428,7 +315,7 @@ const PublicLayout = () => {
       const rawItems = cart?.items || [];
       // Filter valid items where product exists
       const items = rawItems.filter((i) => i && (i.productId?._id || i.productId));
-      
+
       // 1 product in cart = 1, 2 products = 2 (Count of distinct products)
       const count = items.length;
 
@@ -908,41 +795,23 @@ const PublicLayout = () => {
     return null;
   };
 
+  const seasonalPreview = location.pathname === '/theme-preview';
+
   return (
-    <StorefrontScopeContext.Provider value={true}><div className="storefront-theme min-h-screen w-full max-w-full bg-[var(--store-background)] text-[var(--store-text)] flex flex-col font-sans overflow-x-clip" style={themeVariables(theme.config)} {...themeStyleAttributes(theme.config)} data-theme={theme.id || 'default'} data-decoration={theme.config.decoration} data-custom-background={Boolean(theme.config.assets?.background?.url)}>
-      {/* 1. STICKY HEADER CONTAINER (Locks top announcement + main header + category nav at top when scrolling) */}
-      <header className="storefront-header sticky top-0 z-50 w-full max-w-full bg-[var(--store-surface)]">
-        {theme.config.announcement && <div className="theme-announcement"><span className="announcement-sparkles" aria-hidden="true"><i /></span><span className="announcement-message">{theme.config.announcement}</span><span className="announcement-sparkles" aria-hidden="true"><i /></span></div>}
-        <ThemeDecorations config={theme.config} placement="header" />
-        
+    <StorefrontScopeContext.Provider value={true}><div className="storefront-theme min-h-screen w-full max-w-full bg-[var(--store-background)] text-[var(--store-text)] flex flex-col font-sans overflow-x-clip" style={seasonalPreview ? themeVariables(theme.config) : undefined} {...(seasonalPreview ? themeStyleAttributes(theme.config) : {})} data-theme={seasonalPreview ? theme.id || 'preview' : undefined} data-decoration={seasonalPreview ? theme.config.decoration : undefined} data-custom-background={seasonalPreview && Boolean(theme.config.assets?.background?.url)}>
+      <StorefrontSnowfall />
+      {/* The billboard scrolls with the page; only navigation stays pinned. */}
+      <div className="storefront-billboard-row">
+        {seasonalPreview && theme.config.announcement && <div className="theme-announcement"><span className="announcement-sparkles" aria-hidden="true"><i /></span><span className="announcement-message">{theme.config.announcement}</span><span className="announcement-sparkles" aria-hidden="true"><i /></span></div>}
+        {seasonalPreview && <ThemeDecorations config={theme.config} placement="header" />}
+
         {/* Top Announcement Bar */}
         <div className="storefront-utility"><div className="storefront-utility-inner storefront-container">
-        <TopLineAnnouncement config={websiteSettings.topLine} statusContent={
-          isAuthenticated ? (
-            <span className="storefront-welcome">
-              <span className="storefront-welcome-greeting">Welcome back,</span>
-              <strong data-clarity-mask="true" className="storefront-welcome-name text-[var(--store-primary)] font-bold uppercase tracking-tight">
-                {user?.fullName || user?.name || user?.contactPerson || 'Customer'}
-              </strong>
+          <TopLineAnnouncement config={websiteSettings.topLine} />
+        </div></div>
 
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="font-bold text-[var(--store-primary)] hover:underline cursor-pointer transition-colors inline-block ml-0.5"
-              >
-                Logout
-              </button>
-            </span>
-          ) : (
-            <span>You are not logged in.</span>
-          )
-        } />
-        <div className="storefront-support" aria-label="Store support">
-          <a href={`tel:${activePhoneLink}`} title={`Call ${activePhoneDisplay}`}><Phone size={13} /><span>{activePhoneDisplay}</span></a>
-          <a href={activeMapUrl} target="_blank" rel="noopener noreferrer" title="Store Location - Directions to the Store"><MapPin size={13} /><span>Visit our store</span></a>
-          <a href={`https://wa.me/${activeWhatsappNumber}`} target="_blank" rel="noopener noreferrer" title="Chat on WhatsApp - Available 24/7"><WhatsAppIcon className="w-3.5 h-3.5" /><span>Chat with us<ArrowRight size={11} /></span></a>
-        </div></div></div>
-
+      </div>
+      <header className="storefront-header sticky top-0 z-50 w-full max-w-full bg-[var(--store-surface)]">
         <DealerKycNotice />
 
         {/* MOBILE & COMPACT HEADER (< 1024px: covers mobile + 175% zoom + 250% zoom, matching Mega Jaipur) */}
@@ -1030,7 +899,7 @@ const PublicLayout = () => {
           </div>
 
           {/* Row 2: Full-width Pill Search Bar with Autocomplete */}
-          <div ref={mobileSearchRef} className="relative w-full">
+          <div ref={mobileSearchRef} className="storefront-mobile-search-row relative w-full">
             <form onSubmit={handleSearchSubmit} className="store-search flex w-full items-center relative rounded-full bg-[#fdfbf7] shadow-inner border border-[var(--store-border)] overflow-visible">
               <button type="submit" className="pl-3.5 pr-1.5 text-[var(--store-muted)] hover:text-primary transition-colors cursor-pointer" aria-label="Search products">
                 <Search className="h-4 w-4" />
@@ -1053,10 +922,11 @@ const PublicLayout = () => {
                 {renderSearchDropdown()}
               </div>
             </form>
+            <ThemeToggle adminOnly={false} />
           </div>
         </div>
 
-        {/* Desktop identity, search and shopping actions. Support lives in the utility strip. */}
+        {/* Desktop identity, search and shopping actions, with compact support controls. */}
         <div className="storefront-desktop hidden lg:block">
           <div className="storefront-main storefront-container">
             <Link to="/" className="storefront-identity" aria-label="Vinexus home">
@@ -1073,13 +943,26 @@ const PublicLayout = () => {
               <button type="submit" className="storefront-search-submit">Search<ArrowRight size={15} /></button>
             </form>
             <div className="storefront-shopping">
+              <details ref={helpMenuRef} className="storefront-help"
+                onKeyDown={event => { if (event.key === 'Escape') { event.currentTarget.removeAttribute('open'); event.currentTarget.querySelector('summary')?.focus(); } }}>
+                <summary className="storefront-action" aria-label="Store help"><Phone size={21} strokeWidth={1.5} /><span>Help</span></summary>
+                <div className="storefront-help-popover">
+                  <p className="storefront-help-heading">How can we help?</p>
+                  <div className="storefront-support" aria-label="Store support">
+                    <a href={`tel:${activePhoneLink}`} title={`Call ${activePhoneDisplay}`}><Phone size={20} /><span>{activePhoneDisplay}</span></a>
+                    <a href={activeMapUrl} target="_blank" rel="noopener noreferrer" title="Store Location - Directions to the Store"><MapPin size={20} /><span>Visit our store</span></a>
+                    <a href={`https://wa.me/${activeWhatsappNumber}`} target="_blank" rel="noopener noreferrer" title="Chat on WhatsApp - Available 24/7"><WhatsAppIcon className="w-5 h-5" /><span>Chat with us<ArrowRight size={14} /></span></a>
+                  </div>
+                </div>
+              </details>
+              <ThemeToggle adminOnly={false} />
               <Link to={isAuthenticated ? (getProfileLink() || '/account/profile') : '/login'} className="storefront-action" aria-label={isAuthenticated ? 'Account' : 'Login'}>
                 <User size={21} strokeWidth={1.5} /><span>{isAuthenticated ? 'Account' : 'Sign in'}</span>
               </Link>
               <Link to="/wishlist" className="storefront-action" aria-label="Wishlist">
                 <span className="storefront-action-icon"><Heart size={21} strokeWidth={1.5} />{wishlistCount > 0 && <i className="storefront-count">{wishlistCount > 99 ? '99+' : wishlistCount}</i>}</span><span>Wishlist</span>
               </Link>
-              <button type="button" onClick={() => navigate('/offers')} title="View Promotional Offers & Deals" className="storefront-action storefront-offers"><BadgePercent size={21} strokeWidth={1.5} /><span>Offers</span></button>
+              <button type="button" onClick={() => navigate('/offers')} title="View Scheme & Offers" className="storefront-action storefront-offers"><BadgePercent size={21} strokeWidth={1.5} /><span>Scheme &amp; Offers</span></button>
               <div className="storefront-cart-wrapper relative shrink-0"
                 onMouseEnter={() => { if (cartCloseTimeoutRef.current) clearTimeout(cartCloseTimeoutRef.current); setIsCartHovered(true); }}
                 onMouseLeave={() => { cartCloseTimeoutRef.current = setTimeout(() => setIsCartHovered(false), 200); }}
@@ -1200,264 +1083,13 @@ const PublicLayout = () => {
         </div>
       </div>
 
-        {/* 3. CATEGORY NAVIGATION BAR WITH MEGA MENU ON HOVER (Hidden on mobile / tablet / 175%+ zoom, active on desktop >= lg) */}
-        <nav aria-label="Product categories" className="storefront-navigation hidden lg:block w-full max-w-full relative z-40 select-none">
-          <div className="storefront-nav-inner storefront-container flex items-center relative min-w-0">
-            
-            {/* Scroll Left Button (if categories overflow on narrow screens) */}
-            {canScrollLeft && (
-              <button
-                type="button"
-                onClick={() => scrollNav('left')}
-                className="hidden md:flex absolute left-1 top-1/2 -translate-y-1/2 z-20 w-5 h-5 rounded-full bg-[var(--store-surface)] text-[var(--store-primary)] shadow-md items-center justify-center hover:bg-[var(--store-background)] transition-all cursor-pointer"
-                aria-label="Scroll categories left"
-              >
-                <ChevronLeft className="w-3 h-3" />
-              </button>
-            )}
-
-            {/* Category Nav Row: exact compact height matching Mega Jaipur */}
-            <div
-              ref={categoryNavRef}
-              onScroll={checkNavScroll}
-              onWheel={handleCategoryWheel}
-              className="flex-1 min-w-0 flex items-center overflow-x-auto scrollbar-none h-full pr-8"
-              style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-            >
-              {/* Shop By Brand Button */}
-              <div
-                ref={(el) => {
-                  if (el) headerItemRefs.current['shop-by-brand'] = el;
-                }}
-                className="shrink-0 h-full flex items-center relative mr-1 sm:mr-1.5"
-                onMouseEnter={() => handleMouseEnterHeader('shop-by-brand')}
-                onMouseLeave={handleMouseLeaveHeader}
-              >
-                <Link to="/brands" onClick={handleHeaderClick} className="storefront-brand-link"><Store size={16} strokeWidth={1.6} /><span>Shop By Brand</span><ChevronDown size={13} /></Link>
-              </div>
-              <div className="shrink-0 h-full flex items-center relative mr-1 sm:mr-1.5">
-                <Link to="/trending" onClick={handleHeaderClick} className="storefront-trending" title="Browse trending products"><Flame size={15} strokeWidth={1.6} /><span>Trending</span></Link>
-              </div>
-
-              {categoriesLoading && <div role="status" aria-label="Loading categories" className="flex items-center gap-2 px-2">{[80, 64, 96, 72, 88, 64].map((width, index) => <Skeleton key={index} className="h-6 shrink-0 rounded" style={{ width }} />)}</div>}
-              {categoriesError && <button className="px-3 text-xs" onClick={() => setCategoryRetry((value) => value + 1)}>{categoriesError}. Retry</button>}
-              {!categoriesLoading && !categoriesError && categoryTree.length === 0 && <span className="px-3 text-xs">No categories available</span>}
-              {/* Horizontal Categories with compact gaps and clear readable font matching Mega Jaipur */}
-              <div className="flex items-center gap-1 h-full whitespace-nowrap">
-                {categoryTree.map((header) => {
-                  const isHovered = hoveredHeaderId === header._id;
-
-                  return (
-                    <div
-                      key={header._id || header.slug}
-                      ref={(el) => {
-                        if (el) headerItemRefs.current[header._id] = el;
-                      }}
-                      className="shrink-0 h-full flex items-center relative"
-                      onMouseEnter={() => handleMouseEnterHeader(header._id)}
-                      onMouseLeave={handleMouseLeaveHeader}
-                    >
-                      <Link
-                        to={`/${header.slug || slugify(header.name)}`}
-                        onClick={handleHeaderClick}
-                        className={`storefront-category-link ${isHovered ? 'is-open' : ''}`}
-                        aria-current={location.pathname === `/${header.slug || slugify(header.name)}` ? 'page' : undefined}
-                      >
-                        <span>{header.name}</span>
-                      </Link>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Scroll Right Button (if categories overflow on narrow screens) */}
-            {canScrollRight && (
-              <button
-                type="button"
-                onClick={() => scrollNav('right')}
-                className="hidden md:flex absolute right-1 top-1/2 -translate-y-1/2 z-20 w-5 h-5 rounded-full bg-[var(--store-surface)] text-[var(--store-primary)] shadow-md items-center justify-center hover:bg-[var(--store-background)] transition-all cursor-pointer"
-                aria-label="Scroll categories right"
-              >
-                <ChevronRight className="w-3 h-3" />
-              </button>
-            )}
-          </div>
-
-          {/* Mega Menu Dropdown Card (matching user reference screenshot) */}
-          {hoveredHeader && hoveredHeader.mainCategories && hoveredHeader.mainCategories.length > 0 && (
-            <div
-              ref={megaMenuRef}
-              className="absolute top-full z-50 pt-1 pointer-events-auto"
-              style={{
-                left: `${Math.max(12, Math.min(dropdownLeft, windowWidth - Math.min(840, windowWidth - 24) - 12))}px`,
-                width: `${Math.min(840, windowWidth - 24)}px`,
-              }}
-              onMouseEnter={() => {
-                if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
-              }}
-              onMouseLeave={handleMouseLeaveHeader}
-            >
-              {/* Upward arrow connecting dropdown to category above */}
-              <div
-                className="absolute -top-1 w-0 h-0 border-x-[7px] border-x-transparent border-b-[7px] border-b-[var(--store-primary)] z-50 pointer-events-none"
-                style={{
-                  left: `${Math.max(20, Math.min(dropdownLeft - Math.max(12, Math.min(dropdownLeft, windowWidth - Math.min(840, windowWidth - 24) - 12)) + 16, Math.min(840, windowWidth - 24) - 40))}px`,
-                }}
-              />
-
-              <div className="w-full bg-[var(--store-surface)] rounded-md shadow-2xl border border-[var(--store-border)] overflow-hidden text-left animate-in fade-in slide-in-from-top-1 duration-150">
-                {/* Dropdown Header Bar (Solid Maroon theme) */}
-                <div className="bg-[var(--store-primary)] text-white px-4 py-2.5 flex items-center">
-                  <div className="flex items-center gap-2.5 font-bold text-sm sm:text-base tracking-wide text-white">
-                    <div className="w-6 h-6 rounded bg-[var(--store-surface)]/15 flex items-center justify-center shrink-0">
-                      {getHeaderCategoryIcon(hoveredHeader.name, hoveredHeader.slug)}
-                    </div>
-                    <span>{hoveredHeader.name}</span>
-                  </div>
-                </div>
-
-                {/* Dropdown Body: 3-column grid matching user screenshot */}
-                <div className="p-3.5 sm:p-4 grid grid-cols-1 md:grid-cols-3 gap-3 max-h-[75vh] overflow-y-auto bg-[var(--store-surface)]">
-                  {dropdownColumns.map((col, colIdx) => (
-                    <div key={colIdx} className="flex flex-col gap-2.5">
-                      {col.map((main) => {
-                        const hasSubs = main.subCategories && main.subCategories.length > 0;
-                        const headerSlug = hoveredHeader.slug || slugify(hoveredHeader.name);
-                        const mainSlug = main.slug || slugify(main.name);
-
-                        if (hasSubs) {
-                          return (
-                            <div
-                              key={main._id}
-                              className="border border-[var(--store-border)]/90 rounded-md p-3.5 bg-[var(--store-surface)] hover:border-[var(--store-primary)]/40 transition-all shadow-2xs flex flex-col justify-start"
-                            >
-                              {/* Main Category Header with Divider Line */}
-                              <Link
-                                to={`/${headerSlug}/${mainSlug}`}
-                                onClick={() => setHoveredHeaderId(null)}
-                                className="text-[13px] sm:text-[13.5px] font-bold text-[var(--store-primary)] flex items-center gap-2 pb-2 border-b border-[var(--store-border)] hover:text-[var(--store-primary-hover,#660019)] transition-colors no-underline group"
-                              >
-                                <span className="text-[var(--store-primary)] text-sm leading-none font-bold">•</span>
-                                <span>{main.name}</span>
-                              </Link>
-
-                              {/* Subcategories vertical list */}
-                              <div className="pt-2 pl-2 space-y-1">
-                                {main.subCategories.map((sub) => {
-                                  const subSlug = sub.slug || slugify(sub.name);
-                                  return (
-                                    <Link
-                                      key={sub._id}
-                                      to={`/${headerSlug}/${mainSlug}/${subSlug}`}
-                                      onClick={() => setHoveredHeaderId(null)}
-                                      className="block text-[12px] sm:text-[12.5px] text-[var(--store-muted)] hover:text-[var(--store-primary)] px-2 py-1 rounded-md border border-transparent hover:border-[var(--store-primary)]/25 hover:bg-[var(--store-primary)]/5 transition-all duration-150 leading-snug no-underline"
-                                    >
-                                      {sub.name}
-                                    </Link>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          );
-                        }
-
-                        // Standalone Main Category Card (like Branded Laptop, Laptop Battery, Laptop Adaptor)
-                        return (
-                          <Link
-                            key={main._id}
-                            to={`/${headerSlug}/${mainSlug}`}
-                            onClick={() => setHoveredHeaderId(null)}
-                            className="border border-[var(--store-border)]/90 rounded-md px-3.5 py-2.5 bg-[var(--store-surface)] hover:border-[var(--store-primary)] hover:bg-[var(--store-primary)]/5 hover:shadow-xs transition-all duration-200 flex items-center justify-between group select-none cursor-pointer no-underline"
-                          >
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span className="text-[var(--store-muted)] text-sm leading-none font-bold group-hover:text-[var(--store-primary)] transition-colors">•</span>
-                              <span className="text-[12.5px] sm:text-[13px] font-medium text-[var(--store-text)] group-hover:text-[var(--store-primary)] group-hover:font-semibold transition-all leading-tight truncate">
-                                {main.name}
-                              </span>
-                            </div>
-                            <ChevronRight className="w-3.5 h-3.5 text-[var(--store-muted)] group-hover:text-[var(--store-primary)] group-hover:translate-x-0.5 transition-all duration-200 shrink-0 ml-1.5 opacity-60 group-hover:opacity-100" />
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Shop By Brand Mega Dropdown Card */}
-          {hoveredHeaderId === 'shop-by-brand' && catalogBrands && catalogBrands.length > 0 && (
-            <div
-              ref={megaMenuRef}
-              className="absolute top-full z-50 pt-1 pointer-events-auto"
-              style={{
-                left: `${Math.max(12, Math.min(dropdownLeft, windowWidth - Math.min(840, windowWidth - 24) - 12))}px`,
-                width: `${Math.min(840, windowWidth - 24)}px`,
-              }}
-              onMouseEnter={() => {
-                if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
-              }}
-              onMouseLeave={handleMouseLeaveHeader}
-            >
-              {/* Upward arrow connecting dropdown to button above */}
-              <div
-                className="absolute -top-1 w-0 h-0 border-x-[7px] border-x-transparent border-b-[7px] border-b-[var(--store-primary)] z-50 pointer-events-none"
-                style={{
-                  left: `${Math.max(20, Math.min(dropdownLeft - Math.max(12, Math.min(dropdownLeft, windowWidth - Math.min(840, windowWidth - 24) - 12)) + 16, Math.min(840, windowWidth - 24) - 40))}px`,
-                }}
-              />
-
-              <div className="w-full bg-[var(--store-surface)] rounded-md shadow-2xl border border-[var(--store-border)] overflow-hidden text-left animate-in fade-in slide-in-from-top-1 duration-150">
-                {/* Dropdown Header Bar */}
-                <div className="bg-[var(--store-primary)] text-white px-4 py-2.5 flex items-center justify-between">
-                  <div className="flex items-center gap-2.5 font-bold text-sm sm:text-base tracking-wide text-white">
-                    <div className="w-6 h-6 rounded bg-[var(--store-surface)]/15 flex items-center justify-center shrink-0">
-                      <Store className="w-4 h-4 text-white" />
-                    </div>
-                    <span>Featured Brands</span>
-                  </div>
-                  <Link
-                    to="/brands"
-                    onClick={() => setHoveredHeaderId(null)}
-                    className="text-xs font-semibold text-white/90 hover:text-white hover:underline flex items-center gap-1"
-                  >
-                    <span>View All Brands ({catalogBrands.length})</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
-
-                {/* Brands Grid */}
-                <div className="p-3.5 sm:p-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 max-h-[70vh] overflow-y-auto bg-[var(--store-surface)]">
-                  {catalogBrands.slice(0, 24).map((brand) => (
-                    <Link
-                      key={brand._id || brand.name}
-                      to={buildBrandUrl(brand.name)}
-                      onClick={() => setHoveredHeaderId(null)}
-                      className="border border-[var(--store-border)] rounded-md p-2.5 bg-[var(--store-surface)] hover:border-[var(--store-primary)] hover:bg-[var(--store-primary)]/5 hover:shadow-xs transition-all flex items-center justify-between group no-underline"
-                    >
-                      <span className="text-xs font-bold text-[var(--store-text)] group-hover:text-[var(--store-primary)] transition-colors truncate">
-                        {brand.name}
-                      </span>
-                      {brand.count > 0 && (
-                        <span className="text-[10px] text-[var(--store-muted)] font-medium ml-1.5 shrink-0">
-                          {brand.count}
-                        </span>
-                      )}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-        </nav>
+        <StorefrontBrowseNav categories={categoryTree} brands={catalogBrands} loading={categoriesLoading} error={categoriesError} onRetry={() => setCategoryRetry(value => value + 1)} />
       </header>
 
       {/* MOBILE NAVIGATION DRAWER */}
       <Drawer
         overlayClassName="storefront-theme"
-        overlayStyle={{ ...themeVariables(theme.config), backgroundColor: 'rgba(0, 0, 0, 0.4)' }}
+        overlayStyle={{ ...(seasonalPreview ? themeVariables(theme.config) : {}), backgroundColor: 'rgba(0, 0, 0, 0.4)' }}
         isOpen={isMobileMenuOpen}
         onClose={() => setIsMobileMenuOpen(false)}
         position="left"
@@ -1500,7 +1132,7 @@ const PublicLayout = () => {
               { to: '/invoices', label: 'Invoices', icon: FileText },
               { to: '/brands', label: 'Brands', icon: Store },
               { to: '/trending', label: 'Trending', icon: Flame, highlight: false },
-              { to: '/offers', label: 'Offers', icon: BadgePercent, highlight: true },
+              { to: '/offers', label: 'Scheme & Offers', icon: BadgePercent, highlight: true },
             ].map(({ to, label, icon: Icon, highlight }) => (
               <Link
                 key={to}
@@ -1558,7 +1190,7 @@ const PublicLayout = () => {
       {!['/cart', '/account/checkout-enquiry'].includes(location.pathname) && <QuickQuoteTab />}
 
 
-      <ThemeDecorations config={theme.config} placement="footer" />
+      {seasonalPreview && <ThemeDecorations config={theme.config} placement="footer" />}
 
       {footerData && <footer className="store-footer w-full bg-[#111111] px-5 sm:px-6 pt-9 text-left text-white/90 border-t border-[#2b2b2b]">
         <div className={`store-footer-grid storefront-container grid grid-cols-1 sm:grid-cols-2 ${hasBankDetails && whatsappList.length > 0 ? 'xl:grid-cols-5' : hasBankDetails || whatsappList.length > 0 ? 'xl:grid-cols-4' : 'xl:grid-cols-3'} gap-x-8 gap-y-9 pb-9`}>

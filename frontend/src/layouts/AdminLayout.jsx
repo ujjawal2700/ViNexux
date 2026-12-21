@@ -1,3 +1,4 @@
+import ThemeToggle from '../components/ui/ThemeToggle';
 import AdminPrivacyGuard, { useAdminPrivacy } from '../components/admin/AdminPrivacyGuard';
 import AdminArrivalAlerts from '../components/admin/AdminArrivalAlerts';
 import AdminSidebarNav from '../components/admin/AdminSidebarNav';
@@ -77,30 +78,17 @@ const AdminLayoutContent = () => {
       const version = ++requestVersion;
       try {
         let counts;
-        if (canAdmin(access, 'dashboard', 'read')) {
-          const response = await apiClient.get('/admin/dashboard', { skipGlobalLoader: true });
-          const summary = response.data.data || response.data;
-          const whatsappResponse = canAdmin(access, 'whatsapp-orders', 'read') ? await apiClient.get('/admin/enquiries', { params: { source: 'whatsapp', status: 'new', limit: 1 }, skipGlobalLoader: true }) : null;
-          counts = {
-            '/admin/whatsapp-orders': whatsappResponse?.data?.data?.pagination?.total || 0,
-            '/admin/dealers': summary.dealers?.pending || 0,
-            '/admin/enquiries/customers': summary.enquiries?.b2c?.new || 0,
-            '/admin/enquiries/dealers': summary.enquiries?.b2b?.new || 0,
-          };
-        } else {
-          // Employees without dashboard access can only count queues their role can read.
-          const queues = [
-            ['whatsapp-orders', '/admin/whatsapp-orders', '/admin/enquiries', { source: 'whatsapp', status: 'new' }],
-            ['dealers', '/admin/dealers', '/admin/dealers', { status: 'pending' }],
-            ['enquiries-customers', '/admin/enquiries/customers', '/admin/enquiries', { userType: 'customer', status: 'new' }],
-            ['enquiries-dealers', '/admin/enquiries/dealers', '/admin/enquiries', { userType: 'dealer', status: 'new' }],
-          ].filter(([section]) => canAdmin(access, section, 'read'));
-          const results = await Promise.allSettled(queues.map(async ([, path, url, params]) => {
-            const response = await apiClient.get(url, { params: { ...params, limit: 1 }, skipGlobalLoader: true });
-            return [path, response.data.data?.pagination?.total || 0];
-          }));
-          counts = Object.fromEntries(results.flatMap(result => result.status === 'fulfilled' ? [result.value] : []));
-        }
+        const queues=[
+          ['whatsapp-orders','/admin/whatsapp-orders','/admin/enquiries',{source:'whatsapp',status:'new'}],
+          ['dealers','/admin/dealers','/admin/dealers',{status:'pending'}],
+          ['enquiries','/admin/enquiries','/admin/enquiries',{status:'new'}],
+          ['orders','/admin/orders','/admin/orders',{status:'new'}],
+        ].filter(([section])=>canAdmin(access,section,'read'));
+        const results=await Promise.allSettled(queues.map(async([,path,url,params])=>{
+          const response=await apiClient.get(url,{params:{...params,limit:1},skipGlobalLoader:true});
+          return [path,response.data.data?.pagination?.total || 0];
+        }));
+        counts=Object.fromEntries(results.flatMap(result=>result.status==='fulfilled'?[result.value]:[]));
         if (!cancelled && version === requestVersion) setAttentionCounts(counts);
       } catch {
         // Keep the last known counts through a temporary connection failure.
@@ -197,6 +185,7 @@ const AdminLayoutContent = () => {
           </div>
           <div className="flex items-center gap-3 text-xs text-muted-foreground">
             {privacy && <button type="button" onClick={privacy.lock} title="Lock admin panel (F1)" aria-label="Lock admin panel (F1)" className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 font-semibold text-foreground"><LockKeyhole size={15} /><span className="hidden sm:inline">Lock panel</span><kbd className="rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] leading-none">F1</kbd></button>}
+            <ThemeToggle />
             <AdminArrivalAlerts account={access} />
             <button
               type="button"

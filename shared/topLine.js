@@ -21,5 +21,11 @@ export const TOP_LINE_FONT_FAMILIES = Object.freeze([
   { value: 'monospace', label: 'Monospace', css: '"Courier New", monospace' },
 ]);
 export const DEFAULT_TOP_LINE = Object.freeze({ enabled: false, text: '', animation: 'static',
-  textSpeed: 'normal', textColor: '', textIntensity: 100, fontSize: 12, fontWeight: 'regular', fontStyle: 'normal', fontFamily: 'theme', underline: false, effect: 'floating-dots', effectSpeed: 'normal', effectDensity: 'medium' });
+  textSpeed: 'normal', textColor: '', textIntensity: 100, fontSize: 12, fontWeight: 'regular', fontStyle: 'normal', fontFamily: 'theme', underline: false, effect: 'floating-dots', effectSpeed: 'normal', effectDensity: 'medium', motionPreset: 'none', graphic: null, graphicLabel: '' });
 export const TOP_LINE_MAX_LENGTH = 500;
+
+export const TOP_LINE_MOTION_PRESETS = Object.freeze([
+  { value: 'none', label: 'Steady dots' }, { value: 'wave', label: 'Gentle wave' },
+  { value: 'assemble', label: 'Gather & form' }, { value: 'ripple', label: 'Ripple reveal' },
+  { value: 'shimmer', label: 'Soft shimmer' },
+]);

@@ -115,22 +115,23 @@ export const productService = {
     });
   },
 
-  async searchStockProducts({ search = '', page = 1, limit = 10 } = {}) {
-    const selection = 'name model modelNumber sku stockQuantity isActive variants';
+  async searchStockProducts({ search = '', page = 1, limit = 10, brandId } = {}) {
+    const selection = 'name model modelNumber sku stockQuantity isActive offerOnly brandId variants';
+    const filter = brandId ? { brandId } : {};
     const skip = (page - 1) * limit;
     let products;
     let total;
     if (search.trim()) {
       // Search every product, including inactive entries and other catalog pages.
-      const candidates = await Product.find({}).select(selection).lean();
+      const candidates = await Product.find(filter).select(selection).lean();
       const matches = candidates.map((product) => ({ product, score: stockSearchScore(product, search) }))
         .filter((match) => match.score !== null)
         .sort((a, b) => a.score - b.score || a.product.name.localeCompare(b.product.name) || String(a.product._id).localeCompare(String(b.product._id)));
       total = matches.length;
       products = matches.slice(skip, skip + limit).map((match) => match.product);
     } else {
-      total = await Product.countDocuments({});
-      products = await Product.find({}).select(selection).sort({ name: 1, _id: 1 }).skip(skip).limit(limit).lean();
+      total = await Product.countDocuments(filter);
+      products = await Product.find(filter).select(selection).sort({ name: 1, _id: 1 }).skip(skip).limit(limit).lean();
     }
     return { products, pagination: { total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) } };
   },

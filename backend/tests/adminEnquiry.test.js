@@ -181,19 +181,19 @@ const runAdminEnquiryTests = async () => {
     console.log('--- SECTION A: Authentication Checks ---');
     
     // 1. No token -> 401
-    const noTokenRes = await request('/api/admin/enquiries', { method: 'GET' });
+    const noTokenRes = await request('/api/admin/orders', { method: 'GET' });
     assert(noTokenRes.status === 401, '1. GET /api/admin/enquiries without token returns 401');
 
     // 2. Customer -> 403
-    const custAuthRes = await request('/api/admin/enquiries', { method: 'GET', headers: custHeaders });
+    const custAuthRes = await request('/api/admin/orders', { method: 'GET', headers: custHeaders });
     assert(custAuthRes.status === 403, '2. GET /api/admin/enquiries with customer token returns 403');
 
     // 3. Dealer -> 403
-    const dealerAuthRes = await request('/api/admin/enquiries', { method: 'GET', headers: dealerHeaders });
+    const dealerAuthRes = await request('/api/admin/orders', { method: 'GET', headers: dealerHeaders });
     assert(dealerAuthRes.status === 403, '3. GET /api/admin/enquiries with dealer token returns 403');
 
     // 4. Admin -> 200
-    const adminAuthRes = await request('/api/admin/enquiries', { method: 'GET', headers: adminHeaders });
+    const adminAuthRes = await request('/api/admin/orders', { method: 'GET', headers: adminHeaders });
     assert(adminAuthRes.status === 200, '4. GET /api/admin/enquiries with admin token returns 200');
 
     // Create an initial test Enquiry from Customer 1 Cart for detailed testing
@@ -226,7 +226,7 @@ const runAdminEnquiryTests = async () => {
     console.log('\n--- SECTION B: Listing, Pagination, Filters & Search ---');
 
     // 5. Admin List Enquiries
-    const listRes = await request('/api/admin/enquiries', { method: 'GET', headers: adminHeaders });
+    const listRes = await request('/api/admin/orders', { method: 'GET', headers: adminHeaders });
     assert(listRes.status === 200, '5. Admin list enquiries returns 200');
     assert(Array.isArray(listRes.body.data.enquiries), 'Enquiries array is present');
 
@@ -238,29 +238,29 @@ const runAdminEnquiryTests = async () => {
     assert(typeof listRes.body.data.pagination.totalPages === 'number', 'Pagination has totalPages');
 
     // 7. Status Filter
-    const filterStatusRes = await request('/api/admin/enquiries?status=new', { method: 'GET', headers: adminHeaders });
+    const filterStatusRes = await request('/api/admin/orders?status=new', { method: 'GET', headers: adminHeaders });
     assert(filterStatusRes.status === 200, '7. Filter by status=new returns 200');
 
     // 8. UserType Filter
-    const filterUserTypeRes = await request('/api/admin/enquiries?userType=customer', { method: 'GET', headers: adminHeaders });
+    const filterUserTypeRes = await request('/api/admin/orders?userType=customer', { method: 'GET', headers: adminHeaders });
     assert(filterUserTypeRes.status === 200, '8. Filter by userType=customer returns 200');
 
     // 9. Search Filter (by enquiryNumber / contactName / contactEmail)
-    const searchRes = await request(`/api/admin/enquiries?search=${testEnquiryNumber}`, { method: 'GET', headers: adminHeaders });
+    const searchRes = await request(`/api/admin/orders?search=${testEnquiryNumber}`, { method: 'GET', headers: adminHeaders });
     assert(searchRes.status === 200, '9. Search by enquiryNumber returns 200');
     assert(searchRes.body.data.enquiries.length > 0, 'Search returned target enquiry');
 
     // Profile history must preserve the userId filter through query validation.
-    const ownerHistory = await request(`/api/admin/enquiries?userId=${custUserId}`, { method: 'GET', headers: adminHeaders });
+    const ownerHistory = await request(`/api/admin/orders?userId=${custUserId}`, { method: 'GET', headers: adminHeaders });
     assert(ownerHistory.status === 200, 'Customer history filter returns 200');
     assert(ownerHistory.body.data.enquiries.length === 1 && ownerHistory.body.data.enquiries[0]._id === testEnquiryId, 'History contains only the selected customer’s enquiry');
-    const newCustomerHistory = await request(`/api/admin/enquiries?userId=${cust2UserId}`, { method: 'GET', headers: adminHeaders });
+    const newCustomerHistory = await request(`/api/admin/orders?userId=${cust2UserId}`, { method: 'GET', headers: adminHeaders });
     assert(newCustomerHistory.status === 200, 'New customer history returns 200');
     assert(newCustomerHistory.body.data.enquiries.length === 0 && newCustomerHistory.body.data.pagination.totalItems === 0, 'New customer history and count stay empty despite another customer’s enquiry');
-    const scopedSearch = await request(`/api/admin/enquiries?userId=${cust2UserId}&search=${testEnquiryNumber}`, { method: 'GET', headers: adminHeaders });
+    const scopedSearch = await request(`/api/admin/orders?userId=${cust2UserId}&search=${testEnquiryNumber}`, { method: 'GET', headers: adminHeaders });
     assert(scopedSearch.status === 200 && scopedSearch.body.data.enquiries.length === 0, 'Search cannot escape the selected customer’s history');
     for (const invalidUserId of ['', 'invalid-id', 'undefined']) {
-      const invalidHistory = await request(`/api/admin/enquiries?userId=${invalidUserId}`, { method: 'GET', headers: adminHeaders });
+      const invalidHistory = await request(`/api/admin/orders?userId=${invalidUserId}`, { method: 'GET', headers: adminHeaders });
       assert(invalidHistory.status === 400, 'Invalid customer filters are rejected rather than returning every enquiry');
     }
 

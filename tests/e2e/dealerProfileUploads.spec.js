@@ -33,12 +33,14 @@ test('dealer profile upload buttons open the picker; image/PDF replacement and r
   await expect(gst).toBeEnabled();
   await choose(gst, pdf);
   await expect(page.getByRole('button', { name: 'Replace GST Certificate', exact: true })).toBeVisible();
-  const image = { name: 'aadhaar.png', mimeType: 'image/png', buffer: png };
-  await choose(page.getByRole('button', { name: 'Replace Aadhaar card (legacy)', exact: true }), image);
-  await expect(page.locator('a[href="https://files.example/aadhaar-3.webp"]')).toBeVisible();
-  await choose(page.getByRole('button', { name: 'Replace Aadhaar card (legacy)', exact: true }), image);
-  await expect(page.locator('a[href="https://files.example/aadhaar-4.webp"]')).toBeVisible();
+  const image = { name: 'gst.png', mimeType: 'image/png', buffer: png };
+  await choose(page.getByRole('button', { name: 'Replace GST Certificate', exact: true }), image);
+  await expect(page.locator('a[href="https://files.example/gst-3.webp"]')).toBeVisible();
+  await choose(page.getByRole('button', { name: 'Replace GST Certificate', exact: true }), image);
+  await expect(page.locator('a[href="https://files.example/gst-4.webp"]')).toBeVisible();
   expect(uploads).toBe(4);
+  await expect(page.getByRole('button', { name: /Aadhaar/i })).toHaveCount(0);
+  expect(profile.kycDocuments.some(doc => doc.type === 'aadhaar' && doc.url === 'https://files.example/old.pdf')).toBe(true);
 });
 
 for (const width of [1280, 390]) {

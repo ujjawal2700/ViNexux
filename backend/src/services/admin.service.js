@@ -9,7 +9,7 @@ import { Enquiry } from '../models/Enquiry.js';
  * Calculate and return Admin Dashboard Summary counts across models
  */
 export const getDashboardSummary = async () => {
-  const countEnquiries = filter => Enquiry.countDocuments({ ...filter, source: { $ne: 'whatsapp' } });
+  const countEnquiries = filter => Enquiry.countDocuments({ ...filter, source: { $ne: 'whatsapp' }, enquiryType: { $in:['out-of-stock','on-demand'] } });
   const [
     totalCustomers,
     totalDealers,
@@ -58,8 +58,10 @@ export const getDashboardSummary = async () => {
     PosSale.countDocuments({ documentType: { $ne: 'delivery-note' }, status: { $ne: 'voided' } }),
   ]);
 
+  const orderFilter={source:{$ne:'whatsapp'},enquiryType:{$nin:['out-of-stock','on-demand']}};
+  const [checkoutOrders,newCheckoutOrders]=await Promise.all([Enquiry.countDocuments(orderFilter),Enquiry.countDocuments({...orderFilter,status:'new'})]);
   return {
-    orders: { total: whatsappOrders + posOrders, whatsapp: whatsappOrders, pos: posOrders, new: newWhatsappOrders },
+    orders: { total: checkoutOrders, whatsapp: whatsappOrders, pos: posOrders, new: newCheckoutOrders, newWhatsapp:newWhatsappOrders },
     customers: {
       total: totalCustomers,
     },

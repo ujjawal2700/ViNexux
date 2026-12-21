@@ -131,12 +131,14 @@
       window.gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
     </script>
 
-    <!-- Enforce light theme across entire application -->
+    <!-- Apply appearance before paint to prevent a light flash on dark pages. -->
     <script>
       (function () {
         try {
-          document.documentElement.classList.remove("dark");
-          localStorage.setItem("vinexus-theme", "light");
+          const saved = localStorage.getItem("vinexus-color-mode");
+          const dark = saved === "dark" || (saved !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.classList.toggle("dark", dark);
+          document.documentElement.style.colorScheme = dark ? "dark" : "light";
         } catch (e) {}
       })();
     </script>

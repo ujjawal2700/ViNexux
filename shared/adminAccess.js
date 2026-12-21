@@ -1,10 +1,10 @@
 export const ADMIN_SECTIONS = [
-  ['offers', 'Offers & rewards', 'Marketing'],
+  ['offers', 'Scheme & Offers', 'Marketing'],
   ['campaigns', 'Email & push campaigns', 'Marketing'],
   ['dashboard', 'Overview dashboard', 'Operations'], ['categories', 'Categories', 'Catalog'],
   ['products', 'Products & inventory', 'Catalog'], ['filters', 'Product filters', 'Catalog'], ['brands', 'Brands', 'Catalog'],
   ['pos', 'Offline POS billing', 'Operations'], ['ledger', 'Account ledger', 'Operations'], ['dealers', 'Dealer verification', 'People'], ['dealer-accounts', 'Dealer accounts', 'People'],
-  ['customers', 'Customer accounts', 'People'], ['installers', 'Installer accounts', 'People'], ['enquiries-customers', 'B2C enquiries', 'Operations'], ['enquiries-dealers', 'B2B enquiries', 'Operations'],
+  ['customers', 'Customer accounts', 'People'], ['installers', 'Installer accounts', 'People'], ['enquiries', 'Enquiry', 'Operations'], ['orders', 'Orders', 'Operations'], ['enquiries-customers', 'Legacy customer activity', 'Legacy access'], ['enquiries-dealers', 'Legacy dealer activity', 'Legacy access'],
   ['whatsapp-orders', 'Order on WhatsApp', 'Operations'], ['quotations', 'User-created quotations', 'Operations'], ['customer-quotations', 'Admin-created quotations', 'Operations'],
   ['sessions', 'Customer & dealer sessions', 'People'], ['reports', 'Analytics reports', 'Operations'],
   ['top-line', 'Top line announcement', 'Website'], ['themes', 'Seasonal themes', 'Website'], ['website-settings', 'Website & SEO settings', 'Website'],
@@ -31,9 +31,11 @@ export const canAdmin = (user, section, action = 'read') => {
   if (user?.role !== 'admin' || !user.isEmployee || user.accessRoleActive !== true) return false;
   if (section === 'profile' || section === 'access-self') return true;
   if (!ADMIN_SECTIONS.some(item => item.key === section)) return false;
+  if (['orders','enquiries'].includes(section) && !Object.hasOwn(user.permissions || {},section)) return ['enquiries-customers','enquiries-dealers'].some(key=>user.permissions?.[key]?.[action]===true);
   return user.permissions?.[section]?.[action] === true;
 };
 export const canVisitAdmin = (user, path) => {
   const section = sectionForAdminPath(path);
+  if (/^\/admin\/enquiries\/[a-f0-9]{24}$/i.test(path)) return ['orders','enquiries'].some(key=>canAdmin(user,key,'read')||canAdmin(user,key,'write'));
   return canAdmin(user, section, 'read') || canAdmin(user, section, 'write');
 };

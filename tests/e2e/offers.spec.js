@@ -12,8 +12,8 @@ for(const width of [1440,390]) test(`offers lead to eligible products and cart r
  await page.route(`**/api/cart/items/${camera._id}`,route=>{cart={items:[{...cart.items[0],quantity:route.request().postDataJSON().quantity}]};return route.fulfill({json:{success:true,data:cart}});});
  await page.route('**/api/offers/preview',route=>{const quantity=route.request().postDataJSON().items.reduce((sum,line)=>sum+line.quantity,0);return route.fulfill({json:{success:true,data:{rewards:quantity>=100?[{offerId:offer._id,offerName:offer.name,productId:coin,quantity:1,priceSnapshot:0}]:[]}}});});
  await page.goto('/cart');
- if(width<768){await page.getByRole('button',{name:'Open menu',exact:true}).click();await page.getByRole('link',{name:'Offers',exact:true}).click();}
- else await page.getByRole('button',{name:'Offers',exact:true}).click();
+ if(width<768){await page.getByRole('button',{name:'Open menu',exact:true}).click();await page.getByRole('link',{name:'Scheme & Offers',exact:true}).click();}
+ else await page.getByRole('button',{name:'Scheme & Offers',exact:true}).click();
  await expect(page).toHaveURL('/offers');
  await page.getByRole('link',{name:/Trueview Gold Rewards/}).click();await expect(page).toHaveURL(`/offers/${offer._id}`);await expect(page.getByRole('heading',{name:'Eligible products'})).toBeVisible();await expect(page.getByText(camera.name).first()).toBeVisible();
  await page.getByRole('link',{name:'View cart',exact:true}).click();const rewards=page.getByRole('region',{name:'Free offer rewards'});await expect(rewards).toHaveCount(0);

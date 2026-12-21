@@ -1,3 +1,4 @@
+import ProductOfferFlag from './ProductOfferFlag';
 import AvailabilityEnquiryModal from './AvailabilityEnquiryModal';
 import { responsiveImage, logoImage } from '../../utils/responsiveImage';
 import PriceGate, { LoginToViewPrices, usePriceVisibility } from './PriceGate';
@@ -148,6 +149,7 @@ export const ProductCard = ({ product, onCartUpdated, className }) => {
     >
       {/* ── IMAGE AREA (large, no restricting inner div, transparent bg for PNGs) ── */}
       <div className="relative w-full aspect-[4/3] bg-[var(--store-surface)] overflow-hidden">
+        <div className="absolute left-2 top-2 z-10"><ProductOfferFlag product={product}/></div>
         {/* Wishlist Button */}
         <button
           type="button"

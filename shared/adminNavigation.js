@@ -21,9 +21,9 @@ export const ADMIN_NAV_GROUPS = [
     { label: 'Account Ledger', path: '/admin/ledger', icon: 'BookOpen', keywords: 'outstanding dues credit balance payments opening balance statement' },
     { label: 'Offline POS Billing', path: '/admin/pos', icon: 'Receipt', keywords: 'invoice sale payment' },
     { label: 'Quotations', path: '/admin/customer-quotations', alternatePaths: ['/admin/quotations'], icon: 'FileText', keywords: 'customer admin user installer dealer quick quote cctv estimate pdf' },
-    { label: 'B2C Enquiries', path: '/admin/enquiries/customers', icon: 'Inbox', keywords: 'customer support' },
+    { label: 'Orders', path: '/admin/orders', icon: 'Receipt', keywords: 'checkout customer dealer installer purchase' },
+    { label: 'Enquiry', path: '/admin/enquiries', icon: 'Inbox', keywords: 'out of stock availability customer dealer installer' },
     { label: 'Order on WhatsApp', path: '/admin/whatsapp-orders', icon: 'MessageCircle', keywords: 'whatsapp orders leads follow up' },
-    { label: 'B2B Enquiries', path: '/admin/enquiries/dealers', icon: 'Building2', keywords: 'dealer support' },
   ] },
   { label: 'People & Access', items: [
     { label: 'Dealer Verification', path: '/admin/dealers', icon: 'Users', keywords: 'kyc approval' },
@@ -44,7 +44,7 @@ export const ADMIN_NAV_GROUPS = [
     { label: 'CMS Static Pages', path: '/admin/cms/pages', icon: 'FileText' },
     { label: 'Footer Content', path: '/admin/cms/footer-content', icon: 'LayoutList', keywords: 'cms' },
   ] },
-  { label: 'Marketing', items: [{ label: 'Offers & Rewards', path: '/admin/offers', icon: 'Sparkles', keywords: 'campaign free gift reward poster' }, { label: 'Email & Push Campaigns', path: '/admin/campaigns', icon: 'Sparkles', keywords: 'notifications firebase promotions marketing mail' }] },
+  { label: 'Marketing', items: [{ label: 'Scheme & Offers', path: '/admin/offers', icon: 'Sparkles', keywords: 'campaign free gift reward poster' }, { label: 'Email & Push Campaigns', path: '/admin/campaigns', icon: 'Sparkles', keywords: 'notifications firebase promotions marketing mail' }] },
   { label: 'My Account', items: [{ label: 'My Admin Profile', path: '/admin/profile', icon: 'UserCheck' }] },
 ];
 

@@ -11,7 +11,7 @@ const organisations = ORGANISATION_TYPES;
 const fields = [
   ['companyName', 'Company / firm name', '.{2,150}', 150], ['gstin', 'GSTIN', '[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]', 15],
   ['pan', 'PAN number', '[A-Z]{5}[0-9]{4}[A-Z]', 10], ['msmeNumber', 'Udyam number (optional)', 'UDYAM-[A-Z]{2}-[0-9]{2}-[0-9]{7}', 23],
-  ['whatsappNumber', 'WhatsApp number', '[6-9][0-9]{9}', 10], ['aadhaarNumber', 'Aadhaar number', '[0-9]{12}', 12],
+  ['whatsappNumber', 'WhatsApp number', '[6-9][0-9]{9}', 10],
   ['address', 'Business address', '.+', 255], ['city', 'City', '.+', 100], ['state', 'State', '.+', 100], ['pincode', 'Pincode', '[0-9]{6}', 6],
 ];
 const initial = () => ({ ...Object.fromEntries(fields.map(([key]) => [key, ''])), organisationType: '', officeLocation: { latitude: '', longitude: '', formattedAddress: '' } });
@@ -95,7 +95,6 @@ export default function BecomeDealerPage() {
             {fields.filter(([key]) => !['city', 'state'].includes(key)).map(([key, label, pattern, maxLength]) => <label key={key} className="text-xs font-semibold">{label}{key !== 'msmeNumber' && ' *'}<input required={key !== 'msmeNumber'} pattern={pattern} maxLength={maxLength} type={key === 'aadhaarNumber' ? 'password' : 'text'} autoComplete="off" className={input} value={form[key]}
               onChange={event => setForm({ ...form, [key]: ['gstin', 'pan', 'msmeNumber'].includes(key) ? event.target.value.toUpperCase() : event.target.value })} /></label>)}
           </div>
-          <p className="text-xs text-[var(--store-muted)]">Re-enter your Aadhaar number when returning to edit an application. Saved Aadhaar numbers are kept private.</p>
           <Suspense fallback={<p>Loading office map…</p>}><OfficeLocationPicker value={form.officeLocation} onChange={location => setForm(current => ({ ...current, officeLocation: location }))} disabled={busy || !!uploading} /></Suspense>
           <button className={button} type="submit">{busy ? 'Saving…' : 'Save business details'}</button>
         </fieldset>
@@ -104,7 +103,7 @@ export default function BecomeDealerPage() {
         <h2 className="text-lg font-bold">2. Upload documents</h2>
         <p className="text-sm leading-6 text-[var(--store-muted)]">Upload a clear photo or PDF. JPG, PNG, WebP, SVG and PDF files are accepted, up to 5 MB each.</p>
         {!profile || profile.applicationState !== 'draft' ? <p className="rounded-lg border border-[var(--store-border)] bg-[var(--store-background)] p-3 text-sm font-medium">Save your business details above to enable the Choose file buttons.</p> : null}
-        {['gst', 'aadhaar-front', 'aadhaar-back', 'msme'].map(type => {
+        {['gst', 'msme'].map(type => {
           const doc = profile?.kycDocuments?.find(doc => doc.type === type);
           return <label key={type} className="block rounded-xl border-2 border-[var(--store-border)] bg-[var(--store-surface)] p-4 text-sm font-semibold sm:p-5">
             <span className="flex flex-wrap items-center justify-between gap-3">

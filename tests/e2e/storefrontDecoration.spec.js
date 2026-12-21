@@ -15,10 +15,9 @@ for (const width of [1440, 768, 390]) {
     expect(Math.abs(a.y - b.y)).toBeLessThan(1);
     expect(a.width).toBeGreaterThan(b.width * 2.8);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await expect(page.locator('.announcement-message')).toHaveText('Welcome to ViNexus');
+    await expect(page.locator('.announcement-message,.announcement-sparkles,.theme-decoration')).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath(`storefront-top-${width}.png`) });
-    expect(await page.locator('.announcement-sparkles').first().evaluate(el => getComputedStyle(el).animationName)).toBe('announcement-twinkle');
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    expect(await page.locator('.announcement-sparkles').first().evaluate(el => getComputedStyle(el).animationName)).toBe('none');
+    await expect(page.locator('.announcement-message,.announcement-sparkles,.theme-decoration')).toHaveCount(0);
   });
 }

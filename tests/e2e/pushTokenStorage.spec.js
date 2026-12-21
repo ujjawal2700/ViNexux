@@ -32,7 +32,8 @@ for (const role of ['admin', 'customer', 'dealer']) {
     await page.reload();
     await expect.poll(() => registrations).toBeGreaterThanOrEqual(2);
     expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe('fixture-local-storage-token');
-    await (role === 'admin' ? page.getByRole('button', { name: 'Admin Sign Out' }) : role === 'dealer' ? page.locator('header').getByRole('button', { name: 'Logout', exact: true }) : page.getByRole('button', { name: 'Log Out', exact: true })).click();
+    if (role === 'dealer') await page.getByRole('link', { name: 'Account', exact: true }).click();
+    await (role === 'admin' ? page.getByRole('button', { name: 'Admin Sign Out' }) : page.getByRole('button', { name: 'Log Out', exact: true })).click();
     await page.getByRole('button', { name: 'Yes, log out' }).click();
     await expect.poll(() => removals).toBe(1);
     await expect.poll(() => page.evaluate(key => localStorage.getItem(key), key)).toBeNull();

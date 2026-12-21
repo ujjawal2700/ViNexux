@@ -28,7 +28,7 @@ export const ConfirmDialog = ({
         type="button"
         onClick={onClose}
         disabled={isLoading}
-        className="px-4 py-2 text-xs font-semibold text-gray-700 bg-white hover:bg-gray-50 border border-gray-300 rounded-lg transition-colors cursor-pointer shadow-2xs disabled:opacity-50"
+        className="px-4 py-2 text-xs font-semibold text-foreground bg-card hover:bg-muted border border-border rounded-lg transition-colors cursor-pointer shadow-2xs disabled:opacity-50"
       >
         {cancelText}
       </button>
@@ -58,11 +58,11 @@ export const ConfirmDialog = ({
     >
       <div className="flex items-start gap-4">
         <div className={`p-2.5 rounded-xl shrink-0 ${
-          resolvedIsDanger ? 'bg-rose-50 text-rose-600 border border-rose-200' : 'bg-rose-50 text-[#800020] border border-rose-200'
+          resolvedIsDanger ? 'bg-rose-50 text-rose-600 border border-rose-200' : 'bg-rose-50 text-primary border border-rose-200'
         }`}>
           {resolvedIsDanger ? <AlertTriangle className="w-5 h-5" /> : <Info className="w-5 h-5" />}
         </div>
-        <DialogPrimitive.Description className="text-sm text-gray-600 leading-relaxed">
+        <DialogPrimitive.Description className="text-sm text-muted-foreground leading-relaxed">
           {resolvedDescription}
         </DialogPrimitive.Description>
       </div>

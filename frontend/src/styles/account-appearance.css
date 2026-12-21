@@ -1,0 +1,56 @@
+/* Account surfaces use the same palette for resting, selected and hover states. */
+.account-area { --account-hover:color-mix(in srgb,var(--store-primary) 7%,var(--store-surface));--account-selected:color-mix(in srgb,var(--store-primary) 12%,var(--store-surface));background-color:var(--store-background);color:var(--store-text); }
+.account-area :is(h1,h2,h3,h4) { color:var(--store-text); }
+.account-area .account-navigation-content { background:var(--store-surface);border-color:var(--store-border); }
+.account-area .account-sidebar nav>:is(a,button) { color:var(--store-muted);background:transparent; }
+.account-area .account-sidebar nav>:is(a,button):hover { color:var(--store-text);background:var(--account-hover); }
+.account-area .account-sidebar nav>:is(a,button)[aria-current=page],.account-area .account-sidebar nav>.account-nav-promotion { color:var(--store-primary);background:var(--account-selected);border-left-color:var(--store-primary); }
+.account-area .account-sidebar nav>:is(a,button)[aria-current=page]:hover { background:var(--account-selected);color:var(--store-primary); }
+.account-area .account-sidebar nav>:is(a,button)>svg { color:inherit; }
+.account-area .account-sidebar nav>[data-account-danger]:hover { color:#be123c;background:#fff1f2; }
+.dark .account-area .account-sidebar nav>[data-account-danger]:hover { color:#fda4af;background:#3b2230; }
+.account-area :is(a,button,input,textarea,select):focus-visible { outline:2px solid var(--store-primary);outline-offset:3px; }
+.account-area .account-personal-grid>div { background:var(--store-background);border-color:var(--store-border); }
+.account-area .account-personal-grid>div:hover { background:var(--account-hover); }
+.account-area .account-action-secondary { background:var(--store-surface);color:var(--store-text);border-color:var(--store-border); }
+.account-area .account-action-secondary:hover { background:var(--account-hover);border-color:var(--store-primary);color:var(--store-primary); }
+.account-area .account-action-primary,.account-area [data-variant=primary] { background:var(--store-action);border-color:var(--store-action);color:#fff; }
+.account-area .account-action-primary:hover,.account-area [data-variant=primary]:hover { background:color-mix(in srgb,var(--store-action) 86%,#fff);color:#fff; }
+.account-area [data-variant=outline],.account-area [data-variant=secondary] { background:var(--store-surface);border-color:var(--store-border);color:var(--store-text); }
+.account-area :is([data-variant=outline],[data-variant=secondary],[data-variant=ghost]):hover { background:var(--account-hover);color:var(--store-primary);border-color:var(--store-primary); }
+.dark .account-area :is(.text-slate-950,.text-gray-950) { color:var(--store-text); }
+.dark .account-area :is(.text-slate-700,.text-gray-400,.text-slate-400) { color:var(--store-muted); }
+.dark .account-area [class*="bg-gray-50/"],.dark .account-area [class*="bg-slate-50/"] { background-color:var(--store-background); }
+.dark .account-area :is([class*="hover:bg-gray-"],[class*="hover:bg-slate-"]):hover { background-color:var(--account-hover); }
+.dark .account-area :is([class*="hover:text-gray-"],[class*="hover:text-slate-"]):hover { color:var(--store-text); }
+.dark .account-area :is(.border-slate-300,.border-gray-300,[class*="border-gray-200/"]) { border-color:var(--store-border); }
+.dark .account-area [class*="!border-slate-300"] { border-color:var(--store-border)!important; }
+.dark .account-area :is(input:not([type=checkbox]):not([type=radio]),textarea,select,[role=combobox]) { background-color:var(--store-background);color:var(--store-text);border-color:var(--store-border); }
+.dark .account-area tbody tr { background:var(--store-surface);color:var(--store-text); }
+.dark .account-area tbody tr:hover { background:var(--account-hover); }
+.dark .account-area :is(.text-emerald-900,.text-emerald-600) { color:#8ce3bd; }
+.dark .account-area :is(.text-rose-900,.text-rose-600,[class*="text-rose-900/"]) { color:#fda4af; }
+.dark .account-area :is(.text-amber-900,.text-orange-900) { color:#f0ca8a; }
+.dark .account-area :is(.border-emerald-200,.border-green-200) { border-color:#356758; }
+.dark .account-area :is(.border-rose-200,.border-pink-200) { border-color:#774558; }
+.dark .account-area :is(.border-amber-200,.border-orange-200) { border-color:#6e5934; }
+.dark .account-area :is(.bg-orange-100,.bg-amber-100) { background:#3a3023;color:#f0ca8a; }
+/* Portals keep their own semantic surfaces, including footer and focus states. */
+.ui-modal :is(button,a):focus-visible { outline:2px solid var(--primary);outline-offset:3px; }
+.ui-modal-footer button:not(.text-white):hover { background:var(--muted);color:var(--foreground);border-color:var(--primary); }
+.dark .ui-modal :is(.text-rose-600,.text-red-600) { color:#fda4af; }
+.dark .ui-modal [class*="text-[#800020]"] { color:var(--primary); }
+
+.dark .ui-modal [class*="bg-gray-50/"],.dark .ui-modal [class*="bg-slate-50/"] { background:var(--muted); }
+.dark .ui-modal [class*="hover:bg-gray-"]:hover { background:var(--muted);color:var(--foreground); }
+.dark .ui-modal :is(input:not([type=checkbox]):not([type=radio]),textarea,select) { background:var(--background);color:var(--foreground);border-color:var(--border); }
+.account-area :is(section,article,form,fieldset,div,button,a,input,select,textarea)[class~="border"] { border-color:var(--store-border); }
+.account-area :is(.account-action-primary,[data-variant=primary])[class~="border"] { border-color:var(--store-action); }
+.account-area :is([data-variant=outline],[data-variant=secondary]):hover { border-color:var(--store-primary); }
+.dark .account-area [class*="hover:text-rose-"]:hover { color:#fda4af; }
+.account-area :is(button,a)[class~="bg-primary"][class~="text-white"] { background:var(--store-action);color:#fff; }
+.account-area :is(button,a)[class~="bg-primary"][class~="text-white"]:hover { background:color-mix(in srgb,var(--store-action) 86%,#fff); }
+.account-area input[type=file]::file-selector-button { background:var(--store-action);color:#fff; }
+.dark .account-area :is(.leaflet-popup-content-wrapper,.leaflet-popup-tip,.leaflet-bar a) { background:var(--store-surface);color:var(--store-text);border-color:var(--store-border); }
+.dark .account-area .leaflet-bar a:hover { background:var(--account-hover); }
+.ui-modal { background-color:var(--card);color:var(--foreground); }

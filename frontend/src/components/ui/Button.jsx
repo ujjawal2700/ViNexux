@@ -7,7 +7,7 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: 'bg-primary hover:bg-primary/90 text-white shadow-md shadow-primary/20 border border-primary',
+        primary: 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-md shadow-primary/20 border border-primary',
         secondary: 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 shadow-2xs',
         outline: 'bg-white hover:bg-rose-50/40 text-gray-700 border border-gray-300 hover:border-primary hover:text-primary',
         ghost: 'bg-transparent hover:bg-gray-100 text-gray-700 hover:text-primary',
@@ -66,6 +66,7 @@ export const Button = React.forwardRef(({
       type={type}
       disabled={disabled}
       aria-busy={isLoading}
+      data-variant={variant}
       className={cn(buttonVariants({ variant, size, iconOnly, fullWidth }), className)}
       {...props}
     >

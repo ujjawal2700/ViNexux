@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { mockApi, seedBrowserSession } from './mockApi.js';
-import { DEFAULT_TOP_LINE, TOP_LINE_EFFECTS } from '../../shared/topLine.js';
+import { DEFAULT_TOP_LINE } from '../../shared/topLine.js';
 const defaults = DEFAULT_TOP_LINE;
 async function setup(page, { saved = defaults, employee = null } = {}) {
   await mockApi(page); await seedBrowserSession(page, 'admin');
@@ -18,178 +18,132 @@ async function setup(page, { saved = defaults, employee = null } = {}) {
   return state;
 }
 
-test('sidebar editor saves text and movement, previews it, and persists after reload', async ({ page }, testInfo) => {
-  const state = await setup(page); await page.goto('/admin/dashboard');
-  await page.getByRole('link', { name: 'Top Line', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Top Line', exact: true })).toBeVisible();
-  await page.getByRole('switch', { name: 'Use custom top-line text' }).check();
-  await page.getByLabel('Top-line text', { exact: true }).fill('Welcome to ViNexus — Special offers ₹100');
-  await page.getByLabel('Text movement', { exact: true }).selectOption('scroll');
-  const preview = page.getByRole('region', { name: 'Top line announcement', exact: true });
-  await expect(preview.locator('.top-line-announcement__text')).toHaveCSS('animation-name', 'top-line-sideways');
-  await expect(preview.getByRole('button', { name: /Pause top line|Resume top line/ })).toHaveCount(0);
-  await page.getByLabel('Dot animation preset', { exact: true }).selectOption('water-drops');
-  await page.getByLabel('Text speed', { exact: true }).selectOption('slow');
-  await page.getByLabel('Effect speed', { exact: true }).selectOption('fast');
-  await page.getByLabel('Dot density', { exact: true }).selectOption('dense');
-  await expect(preview.locator('.top-line-dots i')).toHaveCount(40);
-  await expect(preview.getByText('You are not logged in.', { exact: true })).toBeVisible();
-  await page.getByLabel('Announcement text color', { exact: true }).evaluate(input => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, '#123456');
-    input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-  await page.getByLabel('Font size (px)', { exact: true }).selectOption('18');
-  await expect(preview.locator('.top-line-announcement__text')).toHaveCSS('font-size', '18px');
-  await page.getByLabel('Font weight', { exact: true }).selectOption('bold');
-  await page.getByLabel('Font style', { exact: true }).selectOption('italic');
-  await page.getByLabel('Font family', { exact: true }).selectOption('serif');
-  await page.getByRole('checkbox', { name: 'Underline text', exact: true }).check();
-  await expect(preview.locator('.top-line-announcement__text')).toHaveCSS('font-weight', '700');
-  await expect(preview.locator('.top-line-announcement__text')).toHaveCSS('font-style', 'italic');
-  await expect(preview.locator('.top-line-announcement__copy').first()).toHaveCSS('text-decoration-line', 'underline');
-  await page.getByLabel('Text intensity (%)', { exact: true }).press('End');
-  await page.getByLabel('Text intensity (%)', { exact: true }).press('ArrowLeft');
-  await expect(preview.locator('.top-line-announcement__text')).toHaveCSS('color', 'rgb(18, 52, 86)');
-  await expect(preview.locator('.top-line-announcement__text')).toHaveCSS('opacity', '0.99');
 
-  await page.getByRole('button', { name: 'Save top line', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Top line saved.');
-  expect(state.saved).toEqual({ ...defaults, enabled: true, text: 'Welcome to ViNexus — Special offers ₹100', animation: 'scroll', textColor: '#123456', textIntensity: 99, fontSize: 18, fontWeight: 'bold', fontStyle: 'italic', fontFamily: 'serif', underline: true, textSpeed: 'slow', effect: 'water-drops', effectSpeed: 'fast', effectDensity: 'dense' });
-  await page.reload(); await expect(page.getByLabel('Top-line text', { exact: true })).toHaveValue(state.saved.text);
-  await expect(page.getByLabel('Text movement', { exact: true })).toHaveValue('scroll');
-  await expect(page.getByLabel('Dot animation preset', { exact: true })).toHaveValue('water-drops');
-  await expect(page.getByLabel('Effect speed', { exact: true })).toHaveValue('fast');
-  await expect(page.getByLabel('Announcement text color', { exact: true })).toHaveValue('#123456');
-  await expect(page.getByLabel('Text intensity (%)', { exact: true })).toHaveValue('99');
-  await expect(page.getByLabel('Font size (px)', { exact: true })).toHaveValue('18');
-  await expect(page.getByLabel('Font weight', { exact: true })).toHaveValue('bold');
-  await expect(page.getByLabel('Font style', { exact: true })).toHaveValue('italic');
-  await expect(page.getByLabel('Font family', { exact: true })).toHaveValue('serif');
-  await expect(page.getByRole('checkbox', { name: 'Underline text', exact: true })).toBeChecked();
-  await page.getByLabel('Text movement', { exact: true }).selectOption('static');
-  await expect(preview.locator('.top-line-announcement__text')).toHaveCSS('animation-name', 'none');
-  await page.screenshot({ path: testInfo.outputPath('top-line-editor.png'), fullPage: true });
+const board = page => page.getByRole('region', { name: 'Top line announcement', exact: true });
+const litPixels = locator => locator.evaluate(canvas => {
+ const data = canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+ let count=0; for(let i=0;i<data.length;i+=4) if(data[i+3]>100) count++;
+ return count;
+});
+test('admin saves a circular LED announcement and reloads its appearance settings', async ({page}, testInfo) => {
+ const state=await setup(page); await page.goto('/admin/cms/top-line');
+ await expect(page.getByRole('heading',{name:'Dot-Matrix Billboard'})).toBeVisible();
+ await page.getByRole('switch',{name:'Use custom top-line text'}).check();
+ await page.getByLabel('Top-line text',{exact:true}).fill('VI NEXUS · New cameras ₹100');
+ await page.getByLabel('Text movement',{exact:true}).selectOption('scroll');
+ await page.getByLabel('Font size (px)',{exact:true}).selectOption('18');
+ await page.getByLabel('Text speed',{exact:true}).selectOption('slow');
+ await expect.poll(()=>litPixels(board(page).locator('canvas'))).toBeGreaterThan(100);
+ await expect(board(page).locator('canvas')).toHaveAttribute('data-scrolling','true');
+ await board(page).screenshot({path:testInfo.outputPath('billboard-preview.png')});
+ await page.getByRole('button',{name:'Save top line',exact:true}).click();
+ await expect(page.getByRole('status')).toContainText('Top line saved.');
+ expect(state.saved).toMatchObject({enabled:true,text:'VI NEXUS · New cameras ₹100',fontSize:18,textSpeed:'slow'});
+ await page.reload(); await expect(page.getByLabel('Top-line text',{exact:true})).toHaveValue(state.saved.text);
+ await expect(page.getByLabel('Font size (px)',{exact:true})).toHaveValue('18');
+});
+test('billboard replaces welcome for guests and accounts while preserving support actions',async({page})=>{
+ await setup(page,{saved:{...defaults,enabled:true,text:'VI NEXUS · Cameras and more',animation:'scroll'}});
+ await page.setViewportSize({width:1440,height:900});await page.goto('/');
+ await expect(board(page)).toHaveText('VI NEXUS · Cameras and more');
+ await expect.poll(()=>litPixels(board(page).locator('canvas'))).toBeGreaterThan(100);
+ await expect(page.getByLabel('Login status',{exact:true})).toHaveCount(0);
+ await page.getByText('Help',{exact:true}).click();
+ const support=page.locator('.storefront-support');
+ await expect(support.locator('a[href^="tel:"]')).toBeVisible();
+ await expect(support.getByText('Visit our store')).toBeVisible();await expect(support.getByText('Chat with us')).toBeVisible();
+ await expect(page.locator('.storefront-shopping').getByRole('switch',{name:'Dark mode'})).toBeVisible();
+ await seedBrowserSession(page,'account');await page.reload();
+ await expect(page.locator('.storefront-welcome')).toHaveCount(0);
+ await expect(board(page)).toHaveText('VI NEXUS · Cameras and more');
+});
+test('long messages fit mobile and remain readable without motion; disabled board has no default greeting',async({page},testInfo)=>{
+ const state=await setup(page,{saved:{...defaults,enabled:true,text:'Today’s offers ₹100 · '.repeat(15),animation:'scroll'}});
+ for(const width of [1440,390,320]){
+ await page.setViewportSize({width,height:844});await page.goto('/');
+ await expect(board(page).locator('canvas')).toHaveAttribute('data-scrolling','true');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+ await board(page).screenshot({path:testInfo.outputPath(`billboard-${width}.png`)});
+ }
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await expect(board(page).locator('.dot-billboard-message')).toBeVisible();
+ await expect(board(page).locator('canvas')).toHaveAttribute('data-scrolling','false');
+ state.saved={...defaults,enabled:false,text:'Hidden announcement'};await page.reload();
+ await expect(board(page)).toHaveText('');expect(await litPixels(board(page).locator('canvas'))).toBe(0);
+});
+test('announcement input stays plain text and failed saves retain edits and permissions',async({page})=>{
+ const state=await setup(page,{saved:{...defaults,enabled:true,text:'<img src=x onerror="window.topLineInjected=true">'}});await page.goto('/');
+ await expect(board(page)).toHaveText(state.saved.text);await expect(board(page).locator('img')).toHaveCount(0);
+ expect(await page.evaluate(()=>window.topLineInjected)).toBeUndefined();
+ await page.goto('/admin/cms/top-line');await page.getByLabel('Top-line text',{exact:true}).fill('Keep my message');state.fail=true;
+ await page.getByRole('button',{name:'Save top line',exact:true}).click();await expect(page.getByRole('alert')).toHaveText('Could not save announcement');
+ await expect(page.getByLabel('Top-line text',{exact:true})).toHaveValue('Keep my message');
+ state.fail=false;await page.getByRole('button',{name:'Save top line',exact:true}).click();await expect(page.getByRole('status')).toContainText('Top line saved.');
+ await setup(page,{saved:state.saved,employee:{'top-line':{read:true,write:false}}});await page.reload();
+ await expect(page.getByLabel('Top-line text',{exact:true})).toBeDisabled();await expect(page.getByRole('button',{name:'Save top line',exact:true})).toBeDisabled();
 });
 
-test('storefront shows custom text for guests and customers and respects reduced motion on mobile', async ({ page }, testInfo) => {
-  const text = 'Today’s offers ₹100 · '.repeat(15);
-  const state = await setup(page, { saved: { ...defaults, enabled: true, text, animation: 'scroll', effect: 'rain' } });
-  await page.goto('/');
-  const bar = page.getByRole('region', { name: 'Top line announcement', exact: true });
-  await expect(bar.locator('.top-line-announcement__copy').first()).toHaveText(text);
-  await expect(bar.locator('.top-line-announcement__copy').last()).toHaveAttribute('aria-hidden', 'true');
-  expect(await bar.locator('.top-line-announcement__copy').first().evaluate(element => {
-    const range = document.createRange(); range.selectNodeContents(element);
-    const text = range.getBoundingClientRect(), viewport = element.closest('.top-line-announcement__viewport').getBoundingClientRect();
-    return text.right > viewport.left && text.left < viewport.right;
-  })).toBe(true);
-  await page.screenshot({ path: testInfo.outputPath('top-line-storefront.png'), fullPage: false });
-  await expect(page.getByText('You are not logged in.', { exact: true })).toBeVisible();
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(bar.locator('.top-line-announcement__text')).toHaveCSS('animation-name', 'none');
-  await expect(bar.getByRole('button', { name: /Pause top line|Resume top line/ })).toHaveCount(0);
-  await expect(bar.locator('.top-line-dots')).toBeHidden();
-  state.saved = { enabled: true, text: 'Still message for everyone', animation: 'static' };
-  await seedBrowserSession(page, 'account'); await page.reload();
-  await expect(bar.locator('.top-line-announcement__viewport')).toHaveText('Still message for everyone');
-  await expect(bar.locator('.top-line-announcement__status')).toContainText('Welcome back,');
-  await expect(bar.locator('.top-line-announcement__status')).toContainText('E2E Customer');
-  await expect(bar.locator('.top-line-announcement__text')).toHaveCSS('animation-name', 'none');
+for (const width of [390, 1440]) test(`legacy dark announcement colors stay illuminated in both themes at ${width}px`, async ({ page }, testInfo) => {
+ const state = await setup(page, { saved: { ...defaults, enabled: true, text: 'Trueview IP Cameras (Ultra Series) Coming Soon...', textColor: '#000000', animation: 'scroll', fontWeight: 'bold' } });
+ await page.setViewportSize({ width, height: 900 });
+ await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
+ await page.goto('/');
+ const canvas = board(page).locator('canvas');
+ await expect.poll(() => litPixels(canvas)).toBeGreaterThan(100);
+ await expect(board(page)).toHaveCSS('border-radius', '0px');
+ await expect(board(page)).toHaveCSS('margin-top', '0px');
+ expect(Number(await canvas.getAttribute('data-dot-pitch'))).toBeGreaterThan(3.3);
+ await expect(page.locator('.storefront-utility')).toHaveCSS('background-color', 'rgb(246, 248, 251)');
+ await board(page).screenshot({path: testInfo.outputPath('legacy-color-light.png')});
+ await page.getByRole('switch', { name: 'Dark mode' }).filter({visible:true}).click();
+ await expect(page.locator('html')).toHaveClass(/dark/);
+ await expect(page.locator('.storefront-utility')).toHaveCSS('background-color', 'rgb(9, 14, 19)');
+ await expect.poll(() => litPixels(canvas)).toBeGreaterThan(100);
+ await board(page).screenshot({path: testInfo.outputPath('legacy-color-dark.png')});
+ state.saved = { ...state.saved, textColor: '#123456' }; await page.reload();
+ await expect.poll(() => litPixels(canvas)).toBeGreaterThan(100);
+ await page.emulateMedia({ reducedMotion: 'reduce' });
+ await expect(board(page).locator('.dot-billboard-message')).toBeVisible();
+ await expect(board(page).locator('.dot-billboard-message')).not.toHaveCSS('color','rgb(18, 52, 86)');
+ expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 });
 
-test('disabled custom text restores login status and announcement content is always plain text', async ({ page }) => {
-  const state = await setup(page); await page.goto('/');
-  await expect(page.getByText('You are not logged in.', { exact: true })).toBeVisible();
-  state.saved = { enabled: true, text: '<img src=x onerror="window.topLineInjected=true">', animation: 'static' };
-  await page.reload();
-  const bar = page.getByRole('region', { name: 'Top line announcement', exact: true });
-  await expect(bar.locator('.top-line-announcement__viewport')).toHaveText(state.saved.text);
-  await expect(bar.getByText('You are not logged in.', { exact: true })).toBeVisible();
-  await expect(bar.locator('img')).toHaveCount(0);
-  expect(await page.evaluate(() => window.topLineInjected)).toBeUndefined();
+test('admin crops an image into saved dots without any image-host upload',async({page},testInfo)=>{
+ const state=await setup(page);let uploads=0;
+ await page.route('**/*cloudinary*/**',route=>{uploads++;return route.abort();});
+ await page.goto('/admin/cms/top-line');await page.getByRole('switch',{name:'Use custom top-line text'}).check();
+ const data=await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=120;canvas.height=60;const c=canvas.getContext('2d');c.fillStyle='#ff0000';c.fillRect(0,0,60,60);c.fillStyle='#00aaff';c.fillRect(60,0,60,60);return canvas.toDataURL('image/png').split(',')[1];});
+ await page.getByLabel('Upload billboard image',{exact:true}).setInputFiles({name:'local-art.png',mimeType:'image/png',buffer:Buffer.from(data,'base64')});
+ const crop=page.getByRole('dialog',{name:'Crop billboard artwork'});await expect(crop).toBeVisible();
+ await crop.getByLabel('Crop width',{exact:true}).fill('80');await crop.getByRole('button',{name:'Apply crop',exact:true}).click();
+ await expect(crop).toHaveCount(0);await page.getByLabel('Artwork description',{exact:true}).fill('Red and blue campaign artwork');
+ await page.getByRole('button',{name:'Gather & form',exact:true}).click();
+ await expect(board(page).locator('canvas')).toHaveAttribute('data-preset','assemble');
+ await expect.poll(()=>litPixels(board(page).locator('canvas'))).toBeGreaterThan(100);
+ await page.getByRole('button',{name:'Save top line',exact:true}).click();await expect(page.getByRole('status')).toContainText('Top line saved.');
+ expect(state.saved.graphic.height).toBe(24);expect(state.saved.graphic.pixels.length).toBe(state.saved.graphic.width*24*2);
+ expect(Object.keys(state.saved.graphic).sort()).toEqual(['height','palette','pixels','width']);expect(uploads).toBe(0);
+ await page.reload();await expect(page.getByLabel('Artwork description',{exact:true})).toHaveValue('Red and blue campaign artwork');
+ await page.goto('/');await expect(board(page)).toHaveText('Red and blue campaign artwork');
+ await expect.poll(()=>litPixels(board(page).locator('canvas'))).toBeGreaterThan(100);
+ await page.waitForTimeout(1900);await board(page).hover();
+ await board(page).screenshot({path:testInfo.outputPath('pixel-artwork.png')});
+ await page.getByRole('switch',{name:'Dark mode'}).filter({visible:true}).click();
+ await expect.poll(()=>litPixels(board(page).locator('canvas'))).toBeGreaterThan(100);
+ await page.emulateMedia({reducedMotion:'reduce'});await expect(board(page).locator('canvas')).toBeVisible();
+ await expect.poll(()=>litPixels(board(page).locator('canvas'))).toBeGreaterThan(100);
 });
 
-test('failed saves retain the text and allow retry; top-line-only read permission cannot edit', async ({ page }) => {
-  const state = await setup(page); await page.goto('/admin/cms/top-line');
-  await page.getByLabel('Top-line text', { exact: true }).fill('Keep my message'); state.fail = true;
-  await page.getByRole('button', { name: 'Save top line', exact: true }).click();
-  await expect(page.getByRole('alert')).toHaveText('Could not save announcement');
-  await expect(page.getByLabel('Top-line text', { exact: true })).toHaveValue('Keep my message');
-  state.fail = false; await page.getByRole('button', { name: 'Save top line', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Top line saved.');
-  await setup(page, { saved: state.saved, employee: { 'top-line': { read: true, write: false } } });
-  await page.reload(); await expect(page.getByRole('button', { name: 'Save top line', exact: true })).toBeDisabled();
-  await expect(page.getByLabel('Top-line text', { exact: true })).toBeDisabled();
-  await expect(page.getByRole('link', { name: 'Top Line', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Website / SEO Settings', exact: true })).toHaveCount(0);
-});
-
-test('top line preserves desktop columns, stacks readable mobile messages and uses monochrome dots', async ({ page }, testInfo) => {
-  const state = await setup(page, { saved: { ...defaults, enabled: true, text: 'Our customer message', animation: 'scroll', effect: 'floating-dots' } });
-  for (const width of [1280, 390, 320]) {
-    await page.setViewportSize({ width, height: 844 }); await page.goto('/');
-    const bar = page.getByRole('region', { name: 'Top line announcement', exact: true });
-    await expect(bar.locator('.top-line-dots i')).toHaveCount(24);
-    const effectBounds = await bar.locator('.top-line-dots').boundingBox(), barBounds = await bar.boundingBox();
-    expect(Math.abs(effectBounds.width - barBounds.width)).toBeLessThan(1);
-    expect(Math.abs(effectBounds.x - barBounds.x)).toBeLessThan(1);
-    expect(effectBounds.height).toBeGreaterThanOrEqual(barBounds.height - 1);
-    await expect(bar.locator(':scope > .top-line-dots')).toHaveCount(1);
-    const bounds = await bar.evaluate(element => ({ full: element.getBoundingClientRect().width, height: element.getBoundingClientRect().height, status: element.querySelector('.top-line-announcement__status').getBoundingClientRect().width, custom: element.querySelector('.top-line-announcement__custom').getBoundingClientRect().width }));
-    if(width >= 640) { expect(Math.abs(bounds.status * 3 - bounds.full)).toBeLessThan(2);expect(Math.abs(bounds.custom - bounds.status * 2)).toBeLessThan(2); }
-    else { expect(Math.abs(bounds.status - bounds.full)).toBeLessThan(2);expect(Math.abs(bounds.custom - bounds.full)).toBeLessThan(2); }
-    expect(bounds.height).toBeGreaterThanOrEqual(40); expect(bounds.height).toBeLessThanOrEqual(110);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-    expect(await bar.locator('.top-line-dots i').evaluateAll(dots => [...new Set(dots.map(dot => getComputedStyle(dot).backgroundColor))].sort())).toEqual(['rgb(0, 0, 0)', 'rgb(255, 255, 255)']);
-    await page.screenshot({ path: testInfo.outputPath(`top-line-split-${width}.png`), fullPage: false });
-  }
-  for (const preset of TOP_LINE_EFFECTS.filter(preset => preset.value !== 'none')) {
-    state.saved = { ...state.saved, effect: preset.value };
-    await page.reload(); await expect(page.locator('.top-line-dots')).toHaveAttribute('data-effect', preset.value);
-    expect(await page.locator('.top-line-dots i').first().evaluate(dot => getComputedStyle(dot).animationName)).not.toBe('none');
-  }
-});
-
-
-test('custom color and intensity apply to the message while the generic status stays readable', async ({ page }) => {
-  const state = await setup(page, { saved: { ...defaults, enabled: true, text: 'Adjusted message', effect: 'rain', textColor: '#224466', textIntensity: 35, fontSize: 20, fontWeight: 'bold', fontStyle: 'italic', fontFamily: 'serif', underline: true } });
-  await page.goto('/');
-  const bar = page.getByRole('region', { name: 'Top line announcement', exact: true });
-  await expect(bar.locator('.top-line-announcement__text')).toHaveCSS('color', 'rgb(34, 68, 102)');
-  await expect(bar.locator('.top-line-announcement__text')).toHaveCSS('opacity', '0.35');
-  await expect(bar.locator('.top-line-announcement__text')).toHaveCSS('font-size', '20px');
-  await expect(bar.locator('.top-line-announcement__text')).toHaveCSS('font-weight', '700');
-  await expect(bar.locator('.top-line-announcement__text')).toHaveCSS('font-style', 'italic');
-  await expect(bar.locator('.top-line-announcement__text')).toHaveCSS('text-decoration-line', 'underline');
-  expect(await bar.locator('.top-line-announcement__text').evaluate(element => getComputedStyle(element).fontFamily)).toContain('Georgia');
-  await expect(bar.locator('.top-line-announcement__status')).toHaveCSS('opacity', '1');
-  await expect(bar.getByText('You are not logged in.', { exact: true })).toBeVisible();
-  state.saved = { ...state.saved, textColor: '', textIntensity: 100, fontWeight: 'regular', fontStyle: 'normal', fontFamily: 'theme', underline: false }; await page.reload();
-  await expect(bar.locator('.top-line-announcement__text')).toHaveCSS('color', 'rgb(107, 114, 128)');
-  await expect(bar.locator('.top-line-announcement__text')).toHaveCSS('opacity', '1');
-  await expect(bar.locator('.top-line-announcement__text')).toHaveCSS('font-weight', '400');
-  await expect(bar.locator('.top-line-announcement__text')).toHaveCSS('font-style', 'normal');
-  await expect(bar.locator('.top-line-announcement__text')).toHaveCSS('text-decoration-line', 'none');
-});
-
-test('default welcome is centered without a divider until a custom announcement is enabled', async ({ page }, testInfo) => {
-  const state = await setup(page); await seedBrowserSession(page, 'account'); await page.goto('/');
-  const bar = page.getByRole('region', { name: 'Top line announcement', exact: true });
-  const status = bar.locator('.top-line-announcement__status'), custom = bar.locator('.top-line-announcement__custom');
-  for (const setting of [{ ...defaults }, { ...defaults, enabled: true, text: '   ' }, { ...defaults, enabled: false, text: 'Hidden message' }]) {
-    state.saved = setting; await page.reload();
-    await expect(status).toContainText('Welcome back,'); await expect(custom).toBeHidden();
-    await expect(status).toHaveCSS('border-right-width', '0px');
-    const outer = await bar.boundingBox(), inner = await status.boundingBox();
-    expect(Math.abs(inner.width - outer.width)).toBeLessThan(2);
-    expect(Math.abs(inner.x + inner.width / 2 - outer.x - outer.width / 2)).toBeLessThan(2);
-  }
-  await bar.screenshot({ path: testInfo.outputPath('default-centered.png') });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(custom).toBeHidden(); await expect(status).toHaveCSS('border-right-width', '0px');
-  state.saved = { ...defaults, enabled: true, text: 'Custom announcement' }; await page.reload();
-  await expect(custom).toBeVisible(); await expect(status).toHaveCSS('border-right-width', '0px');
-  expect(Math.abs((await status.boundingBox()).width - (await bar.boundingBox()).width)).toBeLessThan(2);
+test('emojis retain colored dots, presets animate and reduced motion remains readable',async({page},testInfo)=>{
+ const state=await setup(page,{saved:{...defaults,enabled:true,text:'New cameras 🎉 📷 ❤️',motionPreset:'wave'}});
+ await page.goto('/');const canvas=board(page).locator('canvas');
+ await expect(canvas).toHaveAttribute('data-preset','wave');
+ const colored=()=>canvas.evaluate(el=>{const data=el.getContext('2d').getImageData(0,0,el.width,el.height).data;let colors=0;for(let i=0;i<data.length;i+=4)if(data[i+3]>150&&Math.max(data[i],data[i+1],data[i+2])-Math.min(data[i],data[i+1],data[i+2])>25)colors++;return colors;});
+ await expect.poll(colored).toBeGreaterThan(20);
+ const frame=()=>canvas.evaluate(el=>el.toDataURL());const first=await frame();await expect.poll(frame).not.toBe(first);
+ await board(page).hover();const paused=await frame();await page.waitForTimeout(150);expect(await frame()).toBe(paused);
+ await board(page).screenshot({path:testInfo.outputPath('emoji-wave.png')});
+ for(const preset of ['assemble','ripple','shimmer']){state.saved={...state.saved,motionPreset:preset};await page.reload();await expect(canvas).toHaveAttribute('data-preset',preset);}
+ await page.emulateMedia({reducedMotion:'reduce'});await expect(board(page).locator('.dot-billboard-message')).toBeVisible();await expect(board(page)).toContainText('🎉 📷 ❤️');
+ await expect(canvas).toBeHidden();
 });

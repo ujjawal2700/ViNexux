@@ -14,7 +14,7 @@ async function setup(page, adminId = id) {
     };
   }, adminId);
 }
-test('every logged-in super admin gets one-second ring, six-second banner, and live Orders card without push permission', async ({ browser }, testInfo) => {
+test('every logged-in super admin gets one-second ring, persistent banner, and live Orders card without push permission', async ({ browser }, testInfo) => {
   const pages = [await browser.newPage(), await browser.newPage()];
   let arrival = null;
   const bootstrapped = new Set();
@@ -29,7 +29,7 @@ test('every logged-in super admin gets one-second ring, six-second banner, and l
     await page.route('**/api/admin/dashboard', route => route.fulfill({ json: { success: true, data: { orders: { total: arrival ? 8 : 7, new: arrival ? 2 : 1, whatsapp: arrival ? 5 : 4, pos: 3 } } } }));
     await page.goto('/admin/dashboard');
     await page.getByRole('button', { name: 'Enable alert sound' }).click();
-    await expect(page.getByRole('group', { name: 'Orders', exact: true }).getByRole('heading', { name: '7', exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Business overview' }).locator('a[href="/admin/orders"]').getByRole('heading', { name: '7', exact: true })).toBeVisible();
     await expect(page.getByRole('status', { name: 'New order or enquiry' })).toHaveCount(0);
     expect(await page.evaluate(() => window.rings)).toEqual([]);
   }
@@ -37,14 +37,17 @@ test('every logged-in super admin gets one-second ring, six-second banner, and l
   arrival = { _id: id, title: 'New WhatsApp order lead', body: 'VNX-000008 · Customer', link: `/admin/whatsapp-orders/${id}` };
   for (const page of pages) {
     await expect(page.getByRole('status', { name: 'New order or enquiry' })).toBeVisible({ timeout: 7500 });
-    await expect(page.getByRole('group', { name: 'Orders', exact: true }).getByRole('heading', { name: '8', exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Business overview' }).locator('a[href="/admin/orders"]').getByRole('heading', { name: '8', exact: true })).toBeVisible();
     expect(await page.evaluate(() => window.rings)).toEqual([1]);
   }
   await pages[0].screenshot({ path: testInfo.outputPath('super-admin-new-order-banner.png'), fullPage: false });
   // A duplicate push must not create a second banner/ring after polling delivered it.
   await pages[0].evaluate(id => window.dispatchEvent(new CustomEvent('vinexus-push', { detail: { title: 'New WhatsApp order lead', body: 'VNX-000008', data: { type: 'admin-arrival', arrivalId: id, link: `/admin/whatsapp-orders/${id}` } } })), id);
   expect(await pages[0].evaluate(() => window.rings)).toEqual([1]);
-  await expect(pages[0].getByRole('status', { name: 'New order or enquiry' })).toHaveCount(0, { timeout: 7500 });
+  await pages[0].waitForTimeout(6500);
+  await expect(pages[0].getByRole('status', { name: 'New order or enquiry' })).toHaveCount(1);
+  await pages[0].getByRole('button',{name:/Dismiss order notification/}).click();
+  await expect(pages[0].getByRole('status', { name: 'New order or enquiry' })).toHaveCount(0);
   expect(await pages[0].evaluate(() => window.rings)).toEqual([1]);
   for (const page of pages) await page.close();
 });
@@ -52,10 +55,10 @@ test('push alert works on any admin page and links to the exact enquiry', async 
   await setup(page);
   await page.goto('/admin/products');
   await page.getByRole('button', { name: 'Enable alert sound' }).click();
-  await page.evaluate(id => window.dispatchEvent(new CustomEvent('vinexus-push', { detail: { title: 'New enquiry received', body: 'VNX-000009', data: { type: 'admin-arrival', arrivalId: id, link: `/admin/enquiries/${id}` } } })), id);
+  await page.evaluate(id => window.dispatchEvent(new CustomEvent('vinexus-push', { detail: { title: 'New enquiry received', body: 'VNX-000009', enquiryType:'out-of-stock', data: { type: 'admin-arrival', arrivalId: id, link: `/admin/enquiries/${id}` } } })), id);
   const banner = page.getByRole('status', { name: 'New order or enquiry' });
   await expect(banner).toBeVisible(); expect(await page.evaluate(() => window.rings)).toEqual([1]);
-  await banner.getByRole('link', { name: 'View details', exact: true }).click();
+  await banner.getByRole('link').click();
   await expect(page).toHaveURL(`/admin/enquiries/${id}`);
 });
 test('customers never see or ring a super admin arrival notification', async ({ page }) => {
@@ -73,7 +76,7 @@ test('new POS order banner opens the saved invoice directly', async ({ page }) =
   await page.goto('/admin/products');
   await page.getByRole('button', { name: 'Enable alert sound' }).click();
   await page.evaluate(({ id, saleId }) => window.dispatchEvent(new CustomEvent('vinexus-push', { detail: { title: 'New order received', body: 'POS order', data: { type: 'admin-arrival', arrivalId: id, link: `/admin/pos?invoice=${saleId}` } } })), { id, saleId: sale._id });
-  await page.getByRole('status', { name: 'New order or enquiry' }).getByRole('link', { name: 'View details' }).click();
+  await page.getByRole('status', { name: 'New order or enquiry' }).getByRole('link').click();
   await expect(page.getByRole('dialog')).toContainText(sale.invoiceNumber);
   await expect(page.getByRole('dialog')).toContainText('Sample Customer');
 });

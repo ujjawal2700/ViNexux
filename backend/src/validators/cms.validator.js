@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DEFAULT_TOP_LINE, TOP_LINE_MAX_LENGTH, TOP_LINE_EFFECTS, TOP_LINE_SPEEDS, TOP_LINE_DENSITIES, TOP_LINE_FONT_WEIGHTS, TOP_LINE_FONT_STYLES, TOP_LINE_FONT_FAMILIES } from '../../../shared/topLine.js';
+import { TOP_LINE_MOTION_PRESETS, DEFAULT_TOP_LINE, TOP_LINE_MAX_LENGTH, TOP_LINE_EFFECTS, TOP_LINE_SPEEDS, TOP_LINE_DENSITIES, TOP_LINE_FONT_WEIGHTS, TOP_LINE_FONT_STYLES, TOP_LINE_FONT_FAMILIES } from '../../../shared/topLine.js';
 import mongoose from 'mongoose';
 
 const isValidObjectId = (val) => mongoose.Types.ObjectId.isValid(val);
@@ -268,8 +268,19 @@ export const getPageBySlugSchema = {
   }),
 };
 
+const billboardGraphicSchema = z.object({
+  width: z.number().int().min(1).max(96), height: z.number().int().min(1).max(32),
+  palette: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).min(1).max(64),
+  pixels: z.string().max(6144).regex(/^(?:[0-9a-fA-F]{2})+$/),
+}).strict().refine(value => value.pixels.length === value.width * value.height * 2 &&
+  value.pixels.match(/../g).every(pixel => parseInt(pixel, 16) === 255 || parseInt(pixel, 16) < value.palette.length),
+  { message: 'Invalid billboard pixel dimensions or palette indices.' });
+
 export const topLineSchema = {
   body: z.object({
+    motionPreset: z.enum(TOP_LINE_MOTION_PRESETS.map(preset => preset.value)).default('none'),
+    graphic: billboardGraphicSchema.nullable().default(null),
+    graphicLabel: z.string().trim().max(120).default(''),
     enabled: z.boolean(), text: z.string().trim().max(TOP_LINE_MAX_LENGTH),
     animation: z.enum(['static', 'scroll']),
     textColor: z.string().regex(/^$|^#[0-9a-fA-F]{6}$/, 'Choose a valid text color.').default(''),
@@ -283,5 +294,5 @@ export const topLineSchema = {
     effect: z.enum(TOP_LINE_EFFECTS.map(preset => preset.value)).default(DEFAULT_TOP_LINE.effect),
     effectSpeed: z.enum(TOP_LINE_SPEEDS).default('normal'),
     effectDensity: z.enum(TOP_LINE_DENSITIES).default('medium'),
-  }).strict().refine(value => !value.enabled || value.text.length > 0, { path: ['text'], message: 'Enter the top-line text before enabling it.' }),
+  }).strict().refine(value => !value.enabled || value.text.length > 0 || Boolean(value.graphic), { path: ['text'], message: 'Add text or pixel artwork before enabling the billboard.' }),
 };

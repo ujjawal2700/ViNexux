@@ -1,3 +1,4 @@
+import { offerProductFilter } from '../utils/offerEligibility.js';
 import { User } from '../models/User.js';
 import { applyDealerDiscount, dealerDiscountExpression } from '../../../shared/dealerDiscount.js';
 import { applyInstallerPriceIncrease, installerPriceExpression } from '../../../shared/installerPricing.js';
@@ -265,8 +266,8 @@ export const getPublicProducts = async (query = {}, user = null, options = {}) =
   ] };
   if (options.offer) {
     const offer = options.offer;
-    const eligible = offer.eligibility === 'products' ? { _id: { $in: offer.productIds } } : { brandId: offer.brandId, ...(offer.categoryIds?.length ? { $or: [{ categoryId: { $in: offer.categoryIds } }, { categoryIds: { $in: offer.categoryIds } }] } : {}) };
-    match.$and = [...(match.$and || []), eligible, { _id: { $ne: offer.rewardProductId } }];
+    const eligible = offerProductFilter(offer);
+    match.$and = [...(match.$and || []), eligible, ...(offer.qualificationType === 'value' ? [] : [{ _id: { $ne: offer.rewardProductId } }])];
   }
   if (query.id) match._id = new mongoose.Types.ObjectId(query.id);
   if (options.ids) match._id = { $in: options.ids.map((id) => new mongoose.Types.ObjectId(id)) };

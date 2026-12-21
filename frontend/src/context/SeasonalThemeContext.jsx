@@ -2,10 +2,9 @@ import { storefrontStartup } from '../utils/storefrontStartup';
 import contentService from '../services/contentService';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { themeService } from '../services/themeService';
-import { themeVariables, themeStyles, themeStyleAttributes, normalizeThemeConfig, themeArtworkFrame, themeAssetUrl } from '../../../shared/seasonalThemes';
+import { themeStyles, normalizeThemeConfig, themeArtworkFrame, themeAssetUrl } from '../../../shared/seasonalThemes';
 import { useLocation } from 'react-router-dom';
 import { SeasonalThemeContext as Context, defaultSeasonalTheme as fallback } from './seasonalThemeStore';
-import { useSeasonalTheme } from '../hooks/useSeasonalTheme';
 import { StorefrontScopeContext } from './seasonalThemeStore';
 export function SeasonalThemeProvider({ children }) {
   const { pathname } = useLocation();
@@ -20,13 +19,14 @@ export function SeasonalThemeProvider({ children }) {
     finally { setReady(true); }
   }, []);
   useEffect(() => {
+    if (pathname !== '/theme-preview') return undefined;
     if (!storefrontStartup?.theme) refresh();
     const onVisible = () => { if (!document.hidden) refresh(); };
     window.addEventListener('focus', onVisible);
     document.addEventListener('visibilitychange', onVisible);
     const poll = window.setInterval(onVisible, 60000);
     return () => { clearInterval(poll); window.removeEventListener('focus', onVisible); document.removeEventListener('visibilitychange', onVisible); };
-  }, [refresh]);
+  }, [refresh, pathname]);
   useEffect(() => {
     if (!theme.nextChangeAt || !Number.isFinite(+new Date(theme.nextChangeAt))) return;
     const timeout = setTimeout(refresh, Math.max(100, Math.min(2147483647, +new Date(theme.nextChangeAt) - Date.now() + 100)));
@@ -48,8 +48,8 @@ export function SeasonalThemeProvider({ children }) {
     document.addEventListener('submit', blockInteraction, true);
     return () => { window.removeEventListener('message', receive); document.removeEventListener('click', blockInteraction, true); document.removeEventListener('submit', blockInteraction, true); };
   }, []);
-  if (!ready) return <main className="min-h-screen grid place-items-center" role="status">Loading…</main>;
-  return <Context.Provider value={{ theme, refresh }}>{children}</Context.Provider>;
+  if (!ready && pathname === '/theme-preview') return <main className="min-h-screen grid place-items-center" role="status">Loading…</main>;
+  return <Context.Provider value={{ theme: pathname === '/theme-preview' ? theme : fallback, refresh }}>{children}</Context.Provider>;
 }
 export function ThemeDecorations({ config, placement }) {
   const styles = themeStyles(config);
@@ -73,9 +73,8 @@ export function ThemeDecorations({ config, placement }) {
   </div>;
 }
 export function StorefrontOverlayScope({ children }) {
-  const { theme } = useSeasonalTheme();
   const { pathname } = useLocation();
   if (pathname === '/theme-preview') return null;
   if (pathname.startsWith('/admin')) return <>{children}</>;
-  return <StorefrontScopeContext.Provider value={true}><div className="storefront-theme" style={themeVariables(theme.config)} {...themeStyleAttributes(theme.config)}>{children}</div></StorefrontScopeContext.Provider>;
+  return <StorefrontScopeContext.Provider value={true}><div className="storefront-theme">{children}</div></StorefrontScopeContext.Provider>;
 }

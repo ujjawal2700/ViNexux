@@ -1,5 +1,5 @@
 import '../audit/audit.js';
-import { DEFAULT_TOP_LINE, TOP_LINE_MAX_LENGTH, TOP_LINE_EFFECTS, TOP_LINE_SPEEDS, TOP_LINE_DENSITIES, TOP_LINE_FONT_WEIGHTS, TOP_LINE_FONT_STYLES, TOP_LINE_FONT_FAMILIES } from '../../../shared/topLine.js';
+import { TOP_LINE_MOTION_PRESETS, DEFAULT_TOP_LINE, TOP_LINE_MAX_LENGTH, TOP_LINE_EFFECTS, TOP_LINE_SPEEDS, TOP_LINE_DENSITIES, TOP_LINE_FONT_WEIGHTS, TOP_LINE_FONT_STYLES, TOP_LINE_FONT_FAMILIES } from '../../../shared/topLine.js';
 import mongoose from 'mongoose';
 import { DEFAULT_QUICK_SPEC_KEYS } from '../../../shared/productSpecifications.js';
 
@@ -17,6 +17,14 @@ const websiteSettingsSchema = new mongoose.Schema(
     quickSpecKeys: { type: [{ type: String, trim: true, maxlength: 80 }], default: () => [...DEFAULT_QUICK_SPEC_KEYS] },
     topLine: { type: new mongoose.Schema({
       enabled: { type: Boolean, default: false },
+      motionPreset: { type: String, enum: TOP_LINE_MOTION_PRESETS.map(preset => preset.value), default: 'none' },
+      graphicLabel: { type: String, trim: true, maxlength: 120, default: '' },
+      graphic: { type: new mongoose.Schema({
+        width: { type: Number, min: 1, max: 96, required: true },
+        height: { type: Number, min: 1, max: 32, required: true },
+        palette: { type: [String], required: true },
+        pixels: { type: String, maxlength: 6144, required: true },
+      }, { _id: false }), default: null },
       text: { type: String, trim: true, maxlength: TOP_LINE_MAX_LENGTH, default: '' },
       animation: { type: String, enum: ['static', 'scroll'], default: 'static' },
       textColor: { type: String, match: /^$|^#[0-9a-fA-F]{6}$/, default: '' },

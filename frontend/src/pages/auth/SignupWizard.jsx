@@ -25,7 +25,6 @@ import {
 const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
 const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 const MSME_REGEX = /^UDYAM-[A-Z]{2}-\d{2}-\d{7}$/;
-const AADHAAR_REGEX = /^\d{12}$/;
 const PINCODE_REGEX = /^\d{6}$/;
 const PHONE_REGEX = /^[6-9]\d{9}$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -103,9 +102,6 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
   const [pan, setPan] = useState('');
   const [msmeNumber, setMsmeNumber] = useState('');
   const [msmeFile, setMsmeFile] = useState(null);
-  const [aadhaarNumber, setAadhaarNumber] = useState('');
-  const [aadhaarFrontFile, setAadhaarFrontFile] = useState(null);
-  const [aadhaarBackFile, setAadhaarBackFile] = useState(null);
   const [dealerAddress, setDealerAddress] = useState('');
   const [selectedState, setSelectedState] = useState('');
   const [selectedCity, setSelectedCity] = useState('');
@@ -209,13 +205,6 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
     if (msmeNumber.trim() && !MSME_REGEX.test(msmeNumber.trim().toUpperCase())) {
       return 'Enter a valid MSME/Udyam number in the format UDYAM-XX-00-0000000.';
     }
-    if (!aadhaarNumber.trim() || !AADHAAR_REGEX.test(aadhaarNumber.trim())) {
-      return 'A valid 12-digit Aadhaar number is required.';
-    }
-    if (!aadhaarFrontFile) {
-      return 'Please upload your Aadhaar front photo.';
-    }
-    if (!aadhaarBackFile) return 'Please upload your Aadhaar back photo.';
     if (!dealerAddress.trim()) {
       return 'Please enter your business address.';
     }
@@ -231,7 +220,7 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
     if (!Number.isFinite(Number(officeLocation.latitude)) || !Number.isFinite(Number(officeLocation.longitude)) || officeLocation.latitude === '' || officeLocation.longitude === '') {
       return 'Please select your office location on the map.';
     }
-    for (const [file, label] of [[gstFile, 'GST Certificate'], [aadhaarFrontFile, 'Aadhaar front photo'], [aadhaarBackFile, 'Aadhaar back photo'], [msmeFile, 'MSME Certificate']]) {
+    for (const [file, label] of [[gstFile, 'GST Certificate'], [msmeFile, 'MSME Certificate']]) {
       if (!file) continue;
       if (!ALLOWED_FILE_TYPES.includes(file.type)) {
         return `${label}: invalid file format. Please upload JPG, PNG, WebP, SVG, or PDF.`;
@@ -309,7 +298,6 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
           pan: pan.toUpperCase(),
           msmeNumber: msmeNumber.toUpperCase(),
           whatsappNumber,
-          aadhaarNumber,
           address: dealerAddress.trim(),
           city: selectedCity,
           state: selectedState,
@@ -339,13 +327,6 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
       } catch {
         uploadFailures.push('GST Certificate');
       }
-      try {
-        await dealerService.uploadKycDocument('aadhaar-front', aadhaarFrontFile);
-      } catch {
-        uploadFailures.push('Aadhaar front photo');
-      }
-      try { await dealerService.uploadKycDocument('aadhaar-back', aadhaarBackFile); }
-      catch { uploadFailures.push('Aadhaar back photo'); }
       if (msmeFile) {
         try {
           await dealerService.uploadKycDocument('msme', msmeFile);
@@ -669,21 +650,7 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="block text-[10px] sm:text-[11px] font-bold text-gray-500 uppercase tracking-wider">
-                  AADHAAR NUMBER (12 DIGITS) *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={aadhaarNumber}
-                  onChange={(e) => setAadhaarNumber(e.target.value.replace(/\D/g, '').slice(0, 12))}
-                  placeholder="12-digit Aadhaar number"
-                  maxLength={12}
-                  className={plainInputClass}
-                  disabled={loading}
-                />
-              </div>
+
             </div>
 
             {/* Document Uploads */}
@@ -701,14 +668,7 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
                 onChange={setMsmeFile}
                 disabled={loading}
               />
-              <FileDropField
-                label="Aadhaar front photo"
-                required
-                file={aadhaarFrontFile}
-                onChange={setAadhaarFrontFile}
-                disabled={loading}
-              />
-              <FileDropField label="Aadhaar back photo" required file={aadhaarBackFile} onChange={setAadhaarBackFile} disabled={loading} />
+
             </div>
 
             {/* Business Address */}

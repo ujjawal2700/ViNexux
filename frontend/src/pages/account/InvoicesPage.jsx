@@ -11,7 +11,7 @@ import { saveBlob } from '../../services/posService';
 
 const currency = amount => Number(amount || 0).toLocaleString('en-IN', { style: 'currency', currency: 'INR' });
 const date = value => new Date(value).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric' });
-const button = 'inline-flex items-center justify-center gap-2 rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-semibold disabled:opacity-50';
+const button = 'account-action-secondary inline-flex items-center justify-center gap-2 rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-semibold disabled:opacity-50';
 
 export default function InvoicesPage({ embedded = false }) {
   const { user, isAuthenticated, isLoading, sendOtp } = useAuth();
@@ -77,7 +77,7 @@ export default function InvoicesPage({ embedded = false }) {
   const cards = data.selected && !data.invoices.some(invoice => invoice._id === data.selected._id)
     ? [data.selected, ...data.invoices] : data.invoices;
 
-  return <section className={embedded ? 'space-y-6' : 'mx-auto max-w-5xl space-y-6 px-4 py-10 sm:py-14'}>
+  return <section className={embedded ? 'account-area space-y-6' : 'account-area mx-auto max-w-5xl space-y-6 px-4 py-10 sm:py-14'}>
     <header className="flex flex-wrap items-start justify-between gap-4">
       <div><p className="mb-2 text-xs font-bold uppercase tracking-widest text-primary">VI NEXUS · Customer records</p>
         <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">{isAuthenticated ? 'My invoices' : 'Find your invoices'}</h1>
@@ -111,7 +111,7 @@ export default function InvoicesPage({ embedded = false }) {
           {invoice.returnedAmount > 0 && <p className="mt-2 text-xs text-gray-500">Returns: {currency(invoice.returnedAmount)}. The invoice and its return history are retained.</p>}
           <div className="mt-4"><PosReturnHistory invoice={invoice} /></div>
           <div className="mt-5 flex flex-wrap gap-3"><button disabled={busy} className={button} onClick={() => openPdf(invoice, false)}><ExternalLink size={16} />View bill</button>
-            <button disabled={busy} className={`${button} border-primary bg-primary text-white`} onClick={() => openPdf(invoice, true)}><Download size={16} />Download PDF</button></div>
+            <button disabled={busy} className={`${button} account-action-primary border-primary bg-primary text-white`} onClick={() => openPdf(invoice, true)}><Download size={16} />Download PDF</button></div>
         </article>)}</div>}
       {data.pages > 1 && <nav aria-label="Invoice pages" className="flex items-center justify-between gap-4"><button className={button} disabled={page === 1 || busy} onClick={() => setPage(p => p - 1)}>Previous</button>
         <span className="text-sm text-gray-500">Page {page} of {data.pages}</span><button className={button} disabled={page >= data.pages || busy} onClick={() => setPage(p => p + 1)}>Next</button></nav>}

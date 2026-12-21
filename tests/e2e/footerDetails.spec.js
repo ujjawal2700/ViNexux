@@ -27,7 +27,7 @@ test('footer follows the requested order and copies every bank account', async (
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test('footer contact and support icons use the negative of the configured footer background', async ({ page }, testInfo) => {
+test('footer contact and support icons stay readable in light and dark appearance', async ({ page }, testInfo) => {
   await mockApi(page); await seedBrowserSession(page, 'public');
   const { presetConfig } = await import('../../shared/seasonalThemes.js');
   const theme = presetConfig();
@@ -36,12 +36,13 @@ test('footer contact and support icons use the negative of the configured footer
     isActive: true, companyName: 'ViNexus', address: 'Kota', phoneNumbers: [{ number: '9876543210' }], emails: [{ email: 'help@example.test' }],
     whatsappNumbers: [{ number: '9876543210', label: 'Support', type: 'whatsapp' }], whatsappNumber: '9876543210',
   } } } }));
-  for (const [background, expected] of [['#000000', 'rgb(255, 255, 255)'], ['#ffffff', 'rgb(0, 0, 0)'], ['#123456', 'rgb(237, 203, 169)']]) {
-    theme.colors.footer = background; await page.goto('/');
+  for (const [colorScheme, background, expected] of [['light', 'rgb(25, 30, 41)', 'rgb(241, 243, 248)'], ['dark', 'rgb(14, 19, 29)', 'rgb(223, 229, 240)']]) {
+    await page.emulateMedia({ colorScheme }); await page.goto('/');
     const footer = page.locator('.store-footer');
     await expect(footer.locator('.footer-contact svg')).toHaveCount(3);
+    await expect(footer).toHaveCSS('background-color', background);
     await footer.scrollIntoViewIfNeeded();
     for (const icon of await footer.locator('svg').all()) await expect(icon).toHaveCSS('color', expected);
-    if (background === '#000000') await footer.screenshot({ path: testInfo.outputPath('footer-inverse-icons.png') });
+    if (colorScheme === 'dark') await footer.screenshot({ path: testInfo.outputPath('footer-inverse-icons.png') });
   }
 });

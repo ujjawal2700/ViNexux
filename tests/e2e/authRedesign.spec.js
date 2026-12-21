@@ -27,7 +27,7 @@ for(const width of [1440,390]) {
     await page.setViewportSize({width,height:1000});await setup(page);
     await page.route('**/api/auth/verify-signup-otp',route=>route.fulfill({status:400,json:{success:false,message:'Invalid registration code'}}));
     await page.goto('/register?role=dealer');await expect(page.getByRole('button',{name:/Dealer \/ B2B/})).toHaveAttribute('aria-pressed','true');
-    await expect(page.getByPlaceholder('15-character GSTIN')).toBeVisible();await expect(page.getByText('Aadhaar front photo',{exact:false})).toBeVisible();await expect(page.getByText('Aadhaar back photo',{exact:false})).toBeVisible();
+    await expect(page.getByPlaceholder('15-character GSTIN')).toBeVisible();await expect(page.getByText('Aadhaar front photo',{exact:false})).toHaveCount(0);await expect(page.getByText('Aadhaar back photo',{exact:false})).toHaveCount(0);
     await noOverflow(page);await page.locator('.auth-scene').screenshot({path:test.info().outputPath('dealer-register.png')});
     await page.getByRole('button',{name:'Customer',exact:true}).click();await expect(page.getByPlaceholder('15-character GSTIN')).toHaveCount(0);
     await page.getByPlaceholder('Your Full Name').fill('Test Customer');await page.getByPlaceholder('you@example.com').fill('buyer@example.test');await page.getByPlaceholder('10-digit Mobile number').fill('9876543210');await page.getByRole('checkbox',{name:/I accept the Terms/}).check();

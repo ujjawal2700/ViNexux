@@ -267,7 +267,7 @@ const formatPopulatedCart = async (cart, userId) => {
     delete item.productId.installerPrice;
     for (const option of item.productId.variants || []) delete option.installerPrice;
   }
-  const rewards = await calculateOfferRewards(cart.items);
+  const rewards = await calculateOfferRewards(cart.items, userId, currentPrices);
   const itemCount = items.length;
   const totalQuantity = items.reduce((sum, item) => sum + (item.quantity || 0), 0);
   const subtotal = items.reduce((sum, item) => {

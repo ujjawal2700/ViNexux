@@ -42,20 +42,14 @@ test('admin toggles on-demand delivery and the setting survives a reload', async
   await expect(page.getByLabel('On demand delivery', { exact: true })).toBeChecked();
 });
 
-test('registration presents separate required Aadhaar front and back uploads', async ({ page }) => {
+test('dealer registration excludes Aadhaar number and photo fields', async ({ page }) => {
   await mockApi(page); await seedBrowserSession(page, 'storefront');
-  await page.route('https://tile.openstreetmap.org/**', route => route.abort());
-  await page.goto('/register');
-  await page.getByRole('button', { name: 'Dealer / B2B', exact: true }).click();
-  for (const label of ['Aadhaar front photo', 'Aadhaar back photo']) {
-    const input = page.getByLabel(new RegExp(label));
-    await expect(input).toHaveCount(1);
-    await input.setInputFiles({ name: `${label}.png`, mimeType: 'image/png', buffer: Buffer.from('photo fixture') });
-    await expect(page.getByText(`${label}.png`, { exact: true })).toBeVisible();
-  }
+  await page.goto('/register?role=dealer');
+  await expect(page.getByLabel(/Aadhaar/i)).toHaveCount(0);
+  await expect(page.getByText(/Aadhaar (front|back|number)/i)).toHaveCount(0);
 });
 
-test('normal-user on-demand requests appear in B2C enquiries with an On demand flag', async ({ page }) => {
+test('normal-user on-demand requests appear in the unified Enquiry section with an On demand flag', async ({ page }) => {
   await mockApi(page); await seedBrowserSession(page, 'admin'); let userType;
   const enquiry = { _id: id, enquiryNumber: 'VNX-ON-DEMAND', enquiryType: 'on-demand', userType: 'customer', status: 'new', message: 'Please arrange delivery next week.', createdAt: new Date().toISOString(), contactName: 'Retail Customer', contactEmail: 'retail@example.test', contactPhone: '9876543210', userId: { fullName: 'Retail Customer', email: 'retail@example.test' }, items: [{ productId: product, productName: product.name, quantity: 1, priceShown: 0 }] };
   await page.route('**/api/admin/enquiries?*', route => {
@@ -66,5 +60,5 @@ test('normal-user on-demand requests appear in B2C enquiries with an On demand f
   const row = page.getByRole('row').filter({ hasText: 'VNX-ON-DEMAND' });
   await expect(row.getByText('On demand', { exact: true })).toBeVisible();
   await expect(row).toContainText('Please arrange delivery next week.');
-  expect(userType).toBe('customer');
+  expect(userType).toBeNull();
 });

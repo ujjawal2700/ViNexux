@@ -254,7 +254,6 @@ export const dealerApplicationSchema = { body: createDealerProfileSchema.body.om
   organisationType: z.enum(organisationTypes),
   gstin: z.string().trim().toUpperCase().regex(gstinRegex),
   pan: z.string().trim().toUpperCase().regex(panRegex),
-  aadhaarNumber: z.string().trim().regex(aadhaarRegex),
   whatsappNumber: z.string().trim().regex(phoneRegex),
   address: z.string().trim().min(1).max(255), city: z.string().trim().min(1).max(100), state: z.string().trim().min(1).max(100),
   pincode: z.string().trim().regex(pincodeRegex), officeLocation: officeLocationSchema,

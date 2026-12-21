@@ -87,7 +87,7 @@ for (const source of ['whatsapp', 'storefront']) test(`Send to billing is availa
   const confirmation = page.getByRole('dialog', { name: 'Send order to billing?', exact: true });
   await expect(confirmation).toContainText(enquiry.enquiryNumber);
   await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click();
-  expect(preparations).toBe(0); await expect(page).toHaveURL(source === 'whatsapp' ? `/admin/whatsapp-orders/${id}` : `/admin/enquiries/${id}`);
+  expect(preparations).toBe(0); await expect(page).toHaveURL(source === 'whatsapp' ? `/admin/whatsapp-orders/${id}` : `/admin/orders/${id}`);
   await page.getByRole('button', { name: 'Send to billing', exact: true }).click();
   await confirmation.getByRole('button', { name: 'Yes, open billing', exact: true }).click();
   await expect(page).toHaveURL(`/admin/pos?order=${id}`); await expect.poll(() => preparations).toBeGreaterThan(0);

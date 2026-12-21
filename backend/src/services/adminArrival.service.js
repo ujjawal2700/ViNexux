@@ -1,3 +1,5 @@
+import { adminRecordPath } from '../../../shared/adminRecordRouting.js';
+import { isAvailabilityEnquiry } from '../../../shared/enquiryConversation.js';
 import { AdminArrival } from '../models/AdminArrival.js';
 import { User } from '../models/User.js';
 import { pushService } from './push/push.service.js';
@@ -12,16 +14,18 @@ export const adminArrivalService = {
       const deliveryNote = sale && record.documentType === 'delivery-note';
       const quotation = kind === 'quotation';
       const whatsapp = record.source === 'whatsapp';
+      const metadata={customerName:sale ? record.customer?.name || 'Customer' : record.contactName || 'Customer',customerType:record.userType || (record.billingType === 'b2b' ? 'dealer' : 'customer'),orderNumber:record.quoteNumber || record.invoiceNumber || record.enquiryNumber};
       const arrival = await AdminArrival.create({
+        ...metadata,
         eventKey: `${kind}:${record._id}`,
-        title: deliveryNote ? 'New delivery note dispatched' : quotation ? 'New CCTV quotation request' : sale ? 'New order received' : whatsapp ? 'New WhatsApp order lead' : 'New enquiry received',
+        title: deliveryNote ? 'New delivery note dispatched' : quotation ? 'New CCTV quotation request' : sale ? 'New order received' : whatsapp ? 'New WhatsApp order lead' : isAvailabilityEnquiry(record) ? 'New enquiry received' : 'New order received',
         body: `${record.quoteNumber || record.invoiceNumber || record.enquiryNumber} · ${sale ? record.customer?.name || 'Customer' : record.contactName || 'Customer'}`,
-        link: deliveryNote ? `/admin/pos?deliveryNote=${record._id}` : quotation ? `/admin/quotations/${record._id}` : sale ? `/admin/pos?invoice=${record._id}` : whatsapp ? `/admin/whatsapp-orders/${record._id}` : `/admin/enquiries/${record._id}`,
+        link: deliveryNote ? `/admin/pos?deliveryNote=${record._id}` : quotation ? `/admin/quotations/${record._id}` : sale ? `/admin/pos?invoice=${record._id}` : adminRecordPath(record),
       });
       const admins = await User.find({ role: 'admin', isEmployee: { $ne: true }, accountStatus: { $ne: 'blocked' }, status: { $ne: 'blocked' } }).select('_id').lean();
       await Promise.allSettled(admins.map(admin => pushService.sendToUser(admin._id, {
         title: arrival.title, body: arrival.body,
-        data: { type: 'admin-arrival', arrivalId: String(arrival._id), link: arrival.link, sound: 'default' },
+        data: { type: 'admin-arrival', arrivalId: String(arrival._id), ...metadata, link: arrival.link, sound: 'default' },
       })));
     } catch (error) {
       if (error.code !== 11000) console.error('[AdminArrival] Notification failed:', error.message);

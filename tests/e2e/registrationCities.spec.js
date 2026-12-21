@@ -62,11 +62,11 @@ test('registration submits Chittorgarh with Rajasthan after city selection', asy
     submitted = route.request().postDataJSON();
     return route.fulfill({ status: 400, json: { success: false, message: 'Captured test registration' } });
   });
-  for (const [placeholder, value] of [['Full Name of Proprietor / Authorized Person', 'Test Dealer'], ['Business / Trade Registered Name', 'Test Company'], ['Official Email Address', 'dealer@example.test'], ['10-digit Indian Mobile Number', '9876543210'], ['10-digit WhatsApp Number', '9876543210'], ['15-character GSTIN', '08ABCDE1234F1Z5'], ['10-character PAN', 'ABCDE1234F'], ['12-digit Aadhaar number', '123456789012'], ['Shop / Office No, Building, Street, Area', 'Business Road'], ['6-digit Pincode', '312001']]) {
+  for (const [placeholder, value] of [['Full Name of Proprietor / Authorized Person', 'Test Dealer'], ['Business / Trade Registered Name', 'Test Company'], ['Official Email Address', 'dealer@example.test'], ['10-digit Indian Mobile Number', '9876543210'], ['10-digit WhatsApp Number', '9876543210'], ['15-character GSTIN', '08ABCDE1234F1Z5'], ['10-character PAN', 'ABCDE1234F'], ['Shop / Office No, Building, Street, Area', 'Business Road'], ['6-digit Pincode', '312001']]) {
     await page.getByPlaceholder(placeholder, { exact: true }).fill(value);
   }
   await page.locator('select').selectOption('Proprietorship');
-  for (const label of ['GST Certificate (Photo or PDF)', 'Aadhaar front photo', 'Aadhaar back photo']) await page.getByLabel(label, { exact: false }).setInputFiles({ name: 'document.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 fixture') });
+  for (const label of ['GST Certificate (Photo or PDF)']) await page.getByLabel(label, { exact: false }).setInputFiles({ name: 'document.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 fixture') });
   await selectState(page, 'Rajasthan');
   await page.getByRole('combobox', { name: 'City', exact: true }).click();
   await page.getByRole('searchbox', { name: 'Search cities...' }).fill('chittorgarh');
@@ -81,6 +81,9 @@ test('registration submits Chittorgarh with Rajasthan after city selection', asy
   await page.getByRole('button', { name: 'Verify & Submit KYC' }).click();
   await expect.poll(() => submitted?.city).toBe('Chittorgarh');
   expect(submitted.state).toBe('Rajasthan');
+  expect(submitted.aadhaarNumber).toBeUndefined();
+  expect(submitted.documents?.aadhaarFront).toBeUndefined();
+  expect(submitted.documents?.aadhaarBack).toBeUndefined();
 });
 
 test('Rajasthan suggestions exclude numbered settlements and reject another state dataset', async ({ page }) => {

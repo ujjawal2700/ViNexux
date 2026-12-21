@@ -297,7 +297,7 @@ export const adminService = {
    * Fetch paginated enquiries/leads list with search and filters.
    */
   async getEnquiries(params = {}, options = {}) {
-    const response = await apiClient.get('/admin/enquiries', { ...options, params });
+    const response = await apiClient.get(params.recordKind === 'order' ? '/admin/orders' : '/admin/enquiries', { ...options, params });
     return response.data;
   },
 

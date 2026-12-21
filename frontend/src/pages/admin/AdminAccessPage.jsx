@@ -7,8 +7,9 @@ import { Users, ShieldCheck, Plus, Pencil, Search, KeyRound, ArrowUpRight, Layer
 import apiClient from '../../api/axios';
 import Modal from '../../components/ui/Modal';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
-import { ADMIN_SECTIONS } from '../../../../shared/adminAccess.js';
+import { ADMIN_SECTIONS as ALL_ADMIN_SECTIONS } from '../../../../shared/adminAccess.js';
 
+const ADMIN_SECTIONS = ALL_ADMIN_SECTIONS.filter(section=>section.group !== 'Legacy access');
 const emptyPermissions = () => Object.fromEntries(ADMIN_SECTIONS.map(s => [s.key, { read: false, write: false }]));
 const blankRole = () => ({ name: '', description: '', isActive: true, workSchedule: structuredClone(DEFAULT_WORK_SCHEDULE), permissions: emptyPermissions() });
 const blankEmployee = () => ({ fullName: '', email: '', phone: '', password: '', accessRoleId: '', accountStatus: 'active' });

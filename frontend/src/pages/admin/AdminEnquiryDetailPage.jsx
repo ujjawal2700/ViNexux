@@ -1,3 +1,4 @@
+import { adminRecordSection, adminRecordPath } from '../../../../shared/adminRecordRouting.js';
 import OrderPreferences from '../../components/checkout/OrderPreferences';
 import { isAvailabilityEnquiry as isRequestEnquiry } from '../../../../shared/enquiryConversation.js';
 import SendToBillingButton from '../../components/admin/SendToBillingButton';
@@ -5,7 +6,7 @@ import { ALLOWED_ENQUIRY_TRANSITIONS as ALLOWED_STATUS_TRANSITIONS, ENQUIRY_STAT
 import EnquiryConversation from '../../components/ui/EnquiryConversation';
 import React, { useState, useEffect } from 'react';
 import { canAdmin } from '../../../../shared/adminAccess.js';
-import { useParams, Link, useOutletContext } from 'react-router-dom';
+import { useParams, Link, useOutletContext, useLocation, useNavigate } from 'react-router-dom';
 import adminService from '../../services/adminService';
 import AdminPageHeader from '../../components/admin/AdminPageHeader';
 import Card from '../../components/ui/Card';
@@ -37,6 +38,7 @@ import {
 
 
 const AdminEnquiryDetailPage = () => {
+  const location=useLocation(),navigate=useNavigate();
   const { id } = useParams();
   const { adminAccess } = useOutletContext() || {};
   const canSendToBilling = canAdmin(adminAccess, 'pos', 'read') && canAdmin(adminAccess, 'pos', 'write');
@@ -65,6 +67,7 @@ const AdminEnquiryDetailPage = () => {
       const enqObj = res.data?.enquiry || res.enquiry;
       if (enqObj) enqObj.status = canonicalEnquiryStatus(enqObj.status);
       setEnquiry(enqObj);
+      if(enqObj && location.pathname !== adminRecordPath(enqObj)) navigate(adminRecordPath(enqObj),{replace:true});
       if (enqObj) setSelectedStatus(enqObj.status);
     } catch (err) {
       console.error('Error fetching enquiry details:', err);
@@ -169,7 +172,7 @@ const AdminEnquiryDetailPage = () => {
       <div className="space-y-6">
         <Link to="/admin/enquiries">
           <Button variant="outline" size="sm">
-            <ArrowLeft className="w-4 h-4 mr-1.5" /> Back to Enquiries
+            <ArrowLeft className="w-4 h-4 mr-1.5" /> Back to {enquiry && !isRequestEnquiry(enquiry) && enquiry.source !== 'whatsapp' ? 'Orders' : 'Enquiries'}
           </Button>
         </Link>
         <ErrorState title="Enquiry Record Not Found" message={error || 'Enquiry record unavailable'} onRetry={fetchEnquiryDetails} />
@@ -186,7 +189,7 @@ const AdminEnquiryDetailPage = () => {
   const customerReplies = enquiry.customerReplies || [];
   // Always return to the scoped B2C/B2B list matching this enquiry's own
   // userType - correct regardless of which list the admin navigated from.
-  const backToListPath = enquiry.source === 'whatsapp' ? '/admin/whatsapp-orders' : enquiry.userType === 'dealer' ? '/admin/enquiries/dealers' : '/admin/enquiries/customers';
+  const backToListPath = `/admin/${adminRecordSection(enquiry)}`;
   const waLink = buildEnquiryWhatsAppLink(enquiry);
 
   const allowedNext = ALLOWED_STATUS_TRANSITIONS[enquiry.status] || [enquiry.status];
@@ -207,7 +210,7 @@ const AdminEnquiryDetailPage = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-border">
         <div>
           <Link to={backToListPath} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors mb-2">
-            <ArrowLeft className="w-3.5 h-3.5" /> Back to Enquiries
+            <ArrowLeft className="w-3.5 h-3.5" /> Back to {enquiry && !isRequestEnquiry(enquiry) && enquiry.source !== 'whatsapp' ? 'Orders' : 'Enquiries'}
           </Link>
           <div className="flex items-center gap-3">
             <h1 className="text-xl md:text-2xl font-extrabold text-foreground font-mono">{enquiry.enquiryNumber}</h1>

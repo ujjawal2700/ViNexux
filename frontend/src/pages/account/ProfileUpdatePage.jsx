@@ -42,9 +42,8 @@ const KycUploadControl = ({ title, label, onUpload, disabled, loading }) => {
 
 const KYC_DOCUMENT_TYPES = [
   { type: 'gst', title: 'GST Certificate', required: true },
-  { type: 'aadhaar-front', title: 'Aadhaar front photo', required: true },
-  { type: 'aadhaar-back', title: 'Aadhaar back photo', required: true },
-  { type: 'aadhaar', title: 'Aadhaar card (legacy)', required: false },
+
+
   { type: 'msme', title: 'MSME Certificate', required: false },
 ];
 
@@ -298,7 +297,7 @@ export const DealerKycSection = () => {
         <p>{awaitingReview ? 'Your application is back in the admin verification queue. Customer prices continue until the admin approves it.' : 'Save any corrections below and replace the required documents, then submit your KYC for admin review.'}</p>
         {submissionNotice && <p role="status">{submissionNotice}</p>}
         {!awaitingReview && <Button type="button" onClick={resubmitKyc} disabled={isSaving || !!uploadingType || !!deletingType || !hasRequiredDealerDocuments(profile.kycDocuments)} isLoading={isSubmittingKyc}>Submit KYC for review</Button>}
-        {!awaitingReview && !hasRequiredDealerDocuments(profile.kycDocuments) && <p>GST certificate, Aadhaar front photo and Aadhaar back photo are required before submission.</p>}
+        {!awaitingReview && !hasRequiredDealerDocuments(profile.kycDocuments) && <p>GST certificate are required before submission.</p>}
       </section>}
 
       <fieldset disabled={awaitingReview || isSubmittingKyc} className="min-w-0 space-y-8">
@@ -408,8 +407,8 @@ export const DealerKycSection = () => {
                 </span>
                 <p className="leading-relaxed opacity-80">
                   {isComplete
-                    ? 'GST Certificate and Aadhaar front and back photos are on file. Your registration is complete and pending admin review.'
-                    : 'GST Certificate and Aadhaar front and back photos are mandatory to complete your dealer registration. MSME Certificate is optional.'}
+                    ? 'GST Certificate are on file. Your registration is complete and pending admin review.'
+                    : 'GST Certificate are mandatory to complete your dealer registration. MSME Certificate is optional.'}
                 </p>
               </div>
             </div>
@@ -532,7 +531,7 @@ export const ProfileUpdatePage = () => {
   };
 
   return (
-    <div className="w-full max-w-3xl md:max-w-4xl lg:max-w-5xl xl:max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 bg-background text-foreground min-h-screen">
+    <div className="account-area w-full max-w-3xl md:max-w-4xl lg:max-w-5xl xl:max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 bg-background text-foreground min-h-screen">
       <div className="border-b border-border pb-6 flex items-center justify-between">
         <div>
           <span className="text-xs font-bold uppercase tracking-wider text-primary">Account Management</span>

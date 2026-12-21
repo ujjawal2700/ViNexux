@@ -39,6 +39,7 @@ const SAMPLES = {
   '/admin/dealer-accounts/:id': '/admin/dealer-accounts/507f1f77bcf86cd799439011',
   '/admin/dealers/:id': '/admin/dealers/507f1f77bcf86cd799439011',
   '/admin/customers/:id': '/admin/customers/507f1f77bcf86cd799439011',
+  '/admin/orders/:id': '/admin/orders/507f1f77bcf86cd799439011',
   '/admin/enquiries/:id': '/admin/enquiries/507f1f77bcf86cd799439011',
   '*': '/this-page-does-not-exist',
 };

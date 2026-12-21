@@ -8,10 +8,9 @@ async function setup(page){
  await page.route('**/api/auth/refresh-token',route=>route.fulfill({json:{success:true,data:{user,accessToken:'readable-account',refreshToken:'customer-refresh'}}}));
  await page.route('**/api/pos/my-balance',route=>route.fulfill({json:{success:true,data:{closingBalance:1250,outstanding:1250,overdue:250,creditBalance:0}}}));
 }
-for(const width of [320,390,768,1440])test(`readable centered welcome and mobile account controls at ${width}px`,async({page})=>{
+for(const width of [320,390,768,1440])test(`billboard and readable mobile account controls at ${width}px`,async({page})=>{
  await page.setViewportSize({width,height:900});await setup(page);await page.goto('/account/profile');
- const status=page.locator('.storefront-header .top-line-announcement__status');
- await expect(status).toHaveCSS('text-align','center');await expect(status).toHaveCSS('font-size','15px');
+ await expect(page.locator('.storefront-billboard-row .dot-billboard canvas')).toBeVisible();
  await expect(page.getByRole('heading',{name:'My Profile',exact:true})).toBeVisible();
  if(width<768){
    const menu=page.getByRole('button',{name:'Account menu',exact:true});await expect(menu).toHaveAttribute('aria-expanded','false');
@@ -27,6 +26,6 @@ for(const width of [320,390,768,1440])test(`readable centered welcome and mobile
    await page.goto('/account/profile');await expect(page.getByRole('region',{name:'Account balance summary'})).toContainText('₹1,250.00');await expect(page.getByText(user.email,{exact:true})).toBeVisible();await page.screenshot({path:`/tmp/vinexus-profile-${width}.png`,fullPage:false});
  } else {
    await expect(page.getByRole('navigation',{name:'Account sidebar'})).toBeVisible();
-   if(width>=1024){const support=page.locator('.storefront-support');await expect(support).toHaveCSS('font-size','15px');await expect(support.locator('a>svg').first()).toHaveCSS('width','20px');}
+   if(width>=1024){const support=page.locator('.storefront-support');await expect(support).toHaveCSS('font-size','16px');await expect(support.locator('a>svg').first()).toHaveCSS('width','20px');}
  }
 });

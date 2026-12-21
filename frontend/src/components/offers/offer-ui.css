@@ -45,3 +45,18 @@
 .offer-art img { position:absolute;inset:0;display:block;width:100%;height:100%;padding:inherit;object-fit:contain; }
 
 .offer-icon-btn:disabled { opacity:.35;cursor:not-allowed; }
+
+/* Storefront reading scale: offer terms are as legible as the rest of the shop. */
+.offers-store{font-size:17px;line-height:1.6;padding-top:40px;--offer-muted:var(--store-muted,#605663);}
+.offers-store .offer-kicker{font-size:15px;letter-spacing:.06em;line-height:1.6;}
+.offers-store-header p,.offer-store-card-content>p,.offer-detail-copy>p,.offer-detail-copy details,.offer-products-header p,.offers-store .offer-empty{font-size:17px;line-height:1.75;color:var(--store-muted,#605663);}
+.offers-store .offer-live-count,.offer-store-card-tag,.offers-store .offer-status{font-size:15px;color:var(--store-primary,#800020);}
+.offers-store .offer-live-count{padding:9px 14px;gap:8px;}.offers-store-header{flex-wrap:wrap;}
+.offer-store-card-tag{gap:8px;}.offer-store-card h2{font-size:25px;line-height:1.35;}.offer-store-card-content{gap:3px;}
+.offer-store-reward{padding:20px;gap:14px;}.offer-store-reward strong{font-size:18px;line-height:1.55;}.offer-store-reward span{font-size:16px;line-height:1.65;color:var(--store-muted,#605663);margin-top:6px;}
+.offer-store-card-cta,.offer-back,.offers-store .offer-btn{font-size:17px;line-height:1.5;}.offers-store .offer-btn{min-height:48px;padding:12px 20px;}.offer-store-card-cta{padding-top:26px;}
+.offer-how{flex-wrap:wrap;gap:20px;}.offer-how h2{font-size:18px;max-width:none;}.offer-how>div{font-size:16px;color:var(--store-muted,#605663);}.offer-how>div>span{width:30px;height:30px;font-size:16px;}
+.offer-products-header h2{font-size:26px;}.offer-products-header>span,.offers-store .offer-pagination{font-size:16px;color:var(--store-muted,#605663);}.offer-products-header{flex-wrap:wrap;}
+.offers-store .offer-search input{font-size:17px;min-height:48px;}.offers-store .offer-empty h2{font-size:23px;}.offer-detail-copy details summary{font-size:17px;}
+.offers-store :is(.offer-live-count,.offer-store-card-tag,.offer-back,.offer-btn)>svg{width:19px;height:19px;flex-shrink:0;}.offer-store-card-content>p>svg{width:18px;height:18px;}.offer-store-reward>svg{width:25px;height:25px;}
+@media(max-width:700px){.offers-store{padding-top:28px}.offers-store h1{font-size:32px}.offer-store-card h2{font-size:24px}.offer-store-card-content,.offer-store-grid-single .offer-store-card-content{padding:22px}.offer-store-reward{padding:17px}.offer-store-reward strong{font-size:18px}.offer-live-count{font-size:15px}.offer-products-header h2{font-size:24px}.offer-how{gap:16px}.offers-store .offer-kicker{font-size:14px}}

@@ -1,3 +1,4 @@
+import { adminRecordPath, customerTypeLabel } from '../../../../shared/adminRecordRouting.js';
 import { isAvailabilityEnquiry as isRequestEnquiry } from '../../../../shared/enquiryConversation.js';
 import SendToBillingButton from '../../components/admin/SendToBillingButton';
 import { ALLOWED_ENQUIRY_TRANSITIONS as ALLOWED_STATUS_TRANSITIONS, ENQUIRY_STATUS_LABELS, canonicalEnquiryStatus } from '../../../../shared/enquiryStatuses.js';
@@ -22,13 +23,7 @@ import { groupEnquiryItems } from '../../lib/enquiryItems';
 
 
 
-/**
- * `forcedUserType` ('customer' | 'dealer') locks this page to one side of
- * the B2C/B2B split - see /admin/enquiries/customers and
- * /admin/enquiries/dealers in AppRoutes.jsx. When set, the "User Type"
- * filter is hidden entirely (the route itself is the scope, not a dropdown).
- */
-const AdminEnquiriesPage = ({ forcedUserType, source = 'storefront' }) => {
+const AdminEnquiriesPage = ({ forcedUserType, source = 'storefront', recordKind = 'availability' }) => {
   const { adminAccess } = useOutletContext() || {};
   const canSendToBilling = canAdmin(adminAccess, 'pos', 'read') && canAdmin(adminAccess, 'pos', 'write');
   const [enquiries, setEnquiries] = useState([]);
@@ -66,6 +61,7 @@ const AdminEnquiriesPage = ({ forcedUserType, source = 'storefront' }) => {
       const params = {
         page,
         source,
+        recordKind,
         limit: 20,
         sortBy,
         sortOrder,
@@ -95,7 +91,7 @@ const AdminEnquiriesPage = ({ forcedUserType, source = 'storefront' }) => {
 
   useEffect(() => {
     fetchEnquiries();
-  }, [page, statusFilter, userTypeFilter, sortBy, sortOrder, debouncedSearch]);
+  }, [page, statusFilter, userTypeFilter, sortBy, sortOrder, debouncedSearch, recordKind, source]);
 
   const handleStatusChange = async (enquiryId, currentStatus, newStatus) => {
     if (currentStatus === newStatus) return;
@@ -129,13 +125,9 @@ const AdminEnquiriesPage = ({ forcedUserType, source = 'storefront' }) => {
 
       <AdminPageHeader
         title={
-          source === 'whatsapp' ? 'Order on WhatsApp' : forcedUserType === 'dealer'
-            ? 'B2B Enquiries — Wholesale Dealers'
-            : forcedUserType === 'customer'
-            ? 'B2C Enquiries — Retail Customers'
-            : 'All Enquiries'
+          source === 'whatsapp' ? 'Order on WhatsApp' : recordKind === 'order' ? 'Orders' : 'Enquiry'
         }
-        subtitle={source === 'whatsapp' ? 'Saved before WhatsApp opens. Follow up with customers and manage their orders here. Sending a WhatsApp message is not confirmed by this lead.' : 'Track submitted product leads, update lead workflow statuses, sync Google Sheets & dispatch WhatsApp alerts'}
+        subtitle={source === 'whatsapp' ? 'Saved before WhatsApp opens. Follow up with customers and manage their orders here. Sending a WhatsApp message is not confirmed by this lead.' : recordKind === 'order' ? 'Checkout orders from customers, dealers and installers.' : 'Out-of-stock and on-demand product availability requests.'}
         badge={`${pagination.total} Leads`}
       />
 
@@ -177,6 +169,7 @@ const AdminEnquiriesPage = ({ forcedUserType, source = 'storefront' }) => {
                     { value: '', label: 'All User Types' },
                     { value: 'customer', label: 'Retail Customers' },
                     { value: 'dealer', label: 'B2B Wholesale Dealers' },
+                    { value:'installer', label:'Installers' },
                   ],
                 },
               ]),
@@ -215,7 +208,7 @@ const AdminEnquiriesPage = ({ forcedUserType, source = 'storefront' }) => {
       ) : enquiries.length === 0 ? (
         <EmptyState
           icon={Inbox}
-          title="No enquiries found"
+          title={recordKind === 'order' && source !== 'whatsapp' ? 'No orders found' : 'No enquiries found'}
           description="There are no lead records matching your current filter selection or search term."
         />
       ) : (
@@ -223,7 +216,7 @@ const AdminEnquiriesPage = ({ forcedUserType, source = 'storefront' }) => {
           <Table>
             <Table.Header>
               <Table.Row>
-                <Table.Head>Lead Number</Table.Head>
+                <Table.Head>{source === 'whatsapp' ? 'Lead Number' : recordKind === 'order' ? 'Order Number' : 'Enquiry Number'}</Table.Head>
                 <Table.Head>Contact</Table.Head>
                 <Table.Head>Type</Table.Head>
                 <Table.Head>Items / Price</Table.Head>
@@ -271,7 +264,7 @@ const AdminEnquiriesPage = ({ forcedUserType, source = 'storefront' }) => {
                           ? 'bg-purple-50 text-purple-800 border-purple-200'
                           : 'bg-blue-50 text-blue-800 border-blue-200'
                       }`}>
-                        {enq.userType || 'customer'}
+                        {customerTypeLabel(enq.userType)}
                       </span>
                     </Table.Cell>
                     <Table.Cell>
@@ -313,7 +306,7 @@ const AdminEnquiriesPage = ({ forcedUserType, source = 'storefront' }) => {
                     <Table.Cell className="text-right">
                       <div className="flex items-center justify-end gap-1">
                         {source === 'whatsapp' && canSendToBilling && <SendToBillingButton order={enq} className="h-8 px-2 text-xs" />}
-                        <Link to={enq.source === 'whatsapp' ? `/admin/whatsapp-orders/${enq._id}` : `/admin/enquiries/${enq._id}`}>
+                        <Link to={adminRecordPath(enq)}>
                           <Button variant="ghost" size="sm" className="h-8 px-2 text-xs" title="Inspect Full Enquiry">
                             <Eye className="w-3.5 h-3.5 mr-1" /> Inspect
                           </Button>

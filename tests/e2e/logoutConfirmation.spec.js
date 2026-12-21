@@ -28,16 +28,16 @@ test('admin sign-out waits for confirmation and cancel preserves the session', a
 for (const role of ['customer', 'dealer']) {
   test(`${role} can cancel and confirm account logout`, async ({ page }) => {
     const logouts = await setup(page, role);
-    await page.goto(role === 'dealer' ? '/' : '/account/profile');
-    const trigger = role === 'customer' ? page.getByRole('button', { name: 'Log Out', exact: true }) : page.locator('header').getByRole('button', { name: 'Logout', exact: true });
+    await page.goto('/account/profile');
+    const trigger = page.getByRole('button', { name: 'Log Out', exact: true });
     await trigger.click();
     const dialog = page.getByRole('dialog', { name: 'Log out of your account?' });
     await expect(dialog).toBeVisible(); expect(logouts()).toBe(0);
     await page.keyboard.press('Escape');
-    await expect(dialog).toHaveCount(0); await expect(page).toHaveURL(role === 'dealer' ? /\/$/ : /\/account\/profile$/); expect(logouts()).toBe(0);
+    await expect(dialog).toHaveCount(0); await expect(page).toHaveURL(/\/account\/profile$/); expect(logouts()).toBe(0);
     await trigger.click(); await page.getByRole('button', { name: 'Yes, log out' }).click();
-    await expect(page).toHaveURL(role === 'customer' ? /\/login$/ : /\/$/);
-    await expect(page.getByText('You are not logged in.', { exact: true })).toBeVisible(); expect(logouts()).toBe(1);
+    await expect(page).toHaveURL(/\/login$/);
+    expect(logouts()).toBe(1);
     expect(await page.evaluate(() => localStorage.getItem('vinexus_refresh_token'))).toBeNull();
   });
 }

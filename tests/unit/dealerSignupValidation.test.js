@@ -33,8 +33,11 @@ describe('dealer signup validation', () => {
 });
 
 
-test('dealer submission requires GST and both Aadhaar sides, and a legacy upload cannot replace a missing side', () => {
+test('dealer registration and submission work without Aadhaar', () => {
   const docs = types => types.map(type => ({ type, url: `https://example.test/${type}.png` }));
-  expect(hasRequiredDealerDocuments(docs(['gst', 'aadhaar-front', 'aadhaar-back']))).toBe(true);
-  for (const types of [[], ['gst', 'aadhaar'], ['gst', 'aadhaar-front'], ['gst', 'aadhaar-back'], ['aadhaar-front', 'aadhaar-back']]) expect(hasRequiredDealerDocuments(docs(types))).toBe(false);
+  const payload={...validDealer};delete payload.aadhaarNumber;
+  expect(signupSchema.body.safeParse(payload).success).toBe(true);
+  expect(hasRequiredDealerDocuments(docs(['gst']))).toBe(true);
+  expect(hasRequiredDealerDocuments(docs([]))).toBe(false);
+  expect(hasRequiredDealerDocuments(docs(['aadhaar-front','aadhaar-back']))).toBe(false);
 });

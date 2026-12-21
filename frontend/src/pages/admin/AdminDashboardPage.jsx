@@ -27,7 +27,7 @@ function Metric({ title, value, description, to, icon: Icon, children, className
 export default function AdminDashboardPage() {
   const { adminAccess } = useOutletContext() || {};
   const visit = path => canVisitAdmin(adminAccess, path);
-  const canReadEnquiries = canAdmin(adminAccess, 'enquiries-customers', 'read') || canAdmin(adminAccess, 'enquiries-dealers', 'read');
+  const canReadEnquiries = canAdmin(adminAccess, 'enquiries', 'read');
   const canReadDealers = canAdmin(adminAccess, 'dealers', 'read');
   const showStock = canAdmin(adminAccess, 'products', 'read') && canAdmin(adminAccess, 'products', 'write');
   const [summary, setSummary] = useState(null), [recentEnquiries, setRecentEnquiries] = useState([]), [pendingDealers, setPendingDealers] = useState([]);
@@ -57,8 +57,8 @@ export default function AdminDashboardPage() {
   }, [fetchDashboardData]);
 
   const queues = [
-    { title: 'B2B Enquiries', path: '/admin/enquiries/dealers', total: summary?.enquiries?.b2b?.total || 0, pending: summary?.enquiries?.b2b?.new || 0, description: `${summary?.enquiries?.b2b?.new || 0} New Dealer Leads`, icon: Inbox },
-    { title: 'B2C Enquiries', path: '/admin/enquiries/customers', total: summary?.enquiries?.b2c?.total || 0, pending: summary?.enquiries?.b2c?.new || 0, description: `${summary?.enquiries?.b2c?.new || 0} New Customer Leads`, icon: Inbox },
+    { title:'Orders',path:'/admin/orders',total:summary?.orders?.total || 0,pending:summary?.orders?.new || 0,description:'Checkout purchases from all account types',icon:ShoppingBag },
+    { title:'Enquiry',path:'/admin/enquiries',total:summary?.enquiries?.total || 0,pending:summary?.enquiries?.new || 0,description:'Product availability requests',icon:Inbox },
     { title: 'Pending KYC Queue', path: '/admin/dealers?status=pending', total: summary?.dealers?.pending || 0, pending: summary?.dealers?.pending || 0, description: summary?.dealers?.pending > 0 ? 'Awaiting your review' : 'No applications waiting', icon: UserCheck },
   ].filter(item => visit(item.path));
   const quotationLinks = [
@@ -70,7 +70,7 @@ export default function AdminDashboardPage() {
   const showingEnquiries = canReadEnquiries && (activity === 'enquiries' || !canReadDealers);
   const entries = showingEnquiries ? recentEnquiries : pendingDealers;
   const activityFailed = activityError[showingEnquiries ? 'enquiries' : 'dealers'];
-  const enquiryPath = visit('/admin/enquiries/customers') ? '/admin/enquiries/customers' : '/admin/enquiries/dealers';
+  const enquiryPath = '/admin/enquiries';
 
   return <div className="mx-auto w-full min-w-0 max-w-[1600px] space-y-5 pb-4">
     <header className="flex flex-wrap items-center justify-between gap-4">
@@ -82,7 +82,7 @@ export default function AdminDashboardPage() {
     </header>
     {loading ? <div aria-label="Loading dashboard" className="space-y-4"><div className="grid grid-cols-1 gap-3 sm:grid-cols-3">{[1, 2, 3].map(key => <Skeleton key={key} className="h-28 rounded-2xl" />)}</div><Skeleton className="h-52 rounded-2xl" /></div> : error ? <ErrorState title="Could not load dashboard" message={error} onRetry={() => fetchDashboardData()} /> : <>
       <section aria-label="Business overview" className="grid grid-cols-2 gap-3 xl:grid-cols-3">
-        {(visit('/admin/whatsapp-orders') || visit('/admin/pos')) && <Metric className="col-span-2 xl:col-span-1" title="Orders" value={summary?.orders?.total || 0} description={`${summary?.orders?.new || 0} new WhatsApp order leads`} icon={ShoppingBag}><div className="mt-2 flex flex-wrap gap-x-3 text-xs font-semibold text-primary">{visit('/admin/whatsapp-orders') && <Link to="/admin/whatsapp-orders" className="hover:underline">WhatsApp ({summary?.orders?.whatsapp || 0})</Link>}{visit('/admin/pos') && <Link to="/admin/pos?tab=sales" className="hover:underline">POS ({summary?.orders?.pos || 0})</Link>}</div></Metric>}
+        {visit('/admin/orders') && <Metric className="col-span-2 xl:col-span-1" title="Orders" value={summary?.orders?.total || 0} description={`${summary?.orders?.new || 0} new checkout orders`} icon={ShoppingBag} to="/admin/orders" />}
         {visit('/admin/customers') && <Metric title="Customer Accounts" value={summary?.customers?.total || 0} description={`${summary?.dealers?.total || 0} Total B2B Dealer Accounts`} icon={Users} to="/admin/customers" />}
         {visit('/admin/products') && <Metric title="Product Catalog" value={summary?.products?.total || 0} description={`${summary?.products?.active || 0} Active / ${summary?.categories?.active || 0} Categories`} icon={Package} to="/admin/products" />}
       </section>

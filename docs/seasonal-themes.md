@@ -1,5 +1,7 @@
 # Seasonal themes
 
+The public storefront currently uses the customer’s light/dark appearance instead of seasonal campaigns. Seasonal announcements, decorations and backgrounds are disabled on public pages. Permanent storefront snowfall is managed independently using `falling-snow`; admin pages and theme previews never mount it. Saved themes, scheduling and the isolated admin preview remain available; publishing does not change the public appearance while this override is in place. The editor workflow below describes saved campaign management.
+
 Open **Admin → CMS → Seasonal Themes** (`/admin/cms/themes`). The editor has three main sections:
 
 1. **Choose your theme**: select a festival and give the theme a name. Matching colors and pictures are included.

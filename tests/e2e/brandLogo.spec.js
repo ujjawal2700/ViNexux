@@ -59,10 +59,10 @@ test('storefront brand menu, homepage carousel and directory display brands A–
   const carousel = page.locator('.brand-carousel-track');
   await expect(carousel.locator('a').first()).toContainText('acer');
   expect((await carousel.locator('a').allTextContents()).slice(0, expected.length).map(text => text.trim())).toEqual(expected);
-  await page.getByRole('link', { name: 'Shop By Brand', exact: true }).hover();
-  const menu = page.getByText('Featured Brands', { exact: true }).locator('../..').locator('..');
+  await page.getByRole('button', { name: 'Shop By Brand', exact: true }).click();
+  const menu = page.locator('#catalog-brands');
   await expect(menu.locator('a[href^="/brands/"]')).toHaveCount(expected.length);
-  const menuLabels = await menu.locator('a[href^="/brands/"] > span:first-child').allTextContents();
+  const menuLabels = await menu.locator('a[href^="/brands/"] > strong').allTextContents();
   expect(menuLabels.map(text => text.trim())).toEqual(expected);
   await page.goto('/brands');
   const directory = page.locator('main a[href^="/brands/"]');

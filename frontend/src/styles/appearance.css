@@ -1,0 +1,59 @@
+/* Stable store palettes. Seasonal artwork is limited to the admin preview. */
+:root{--store-primary:#800020;--store-primary-hover:#660019;--store-background:#f7f8fa;--store-surface:#fff;--store-text:#232b3a;--store-muted:#5f6b7c;--store-border:#dfe4ec;--store-accent:#800020;--store-action:#800020;--store-footer:#191e29;--store-footer-text:#f1f3f8;--store-footer-icon:#f1f3f8;--store-font:var(--font-sans);}
+html.dark{--store-primary:#f2a1bb;--store-primary-hover:#fac1d3;--store-background:#121722;--store-surface:#1c2230;--store-text:#eef1f7;--store-muted:#b0bacb;--store-border:#364154;--store-accent:#f2a1bb;--store-action:#a72950;--store-footer:#0e131d;--store-footer-text:#dfe5f0;--store-footer-icon:#dfe5f0;}
+.storefront-header .storefront-utility-inner{min-height:56px;gap:20px;}
+.storefront-header .top-line-announcement{min-height:56px;}
+.storefront-header .top-line-announcement__status,.storefront-header .storefront-support{font-size:16px;}
+.storefront-mobile-search-row{display:flex;align-items:center;gap:12px;}.storefront-mobile-search-row form{flex:1;min-width:0;}
+.auth-brand{position:relative;}.auth-appearance{position:absolute;right:0;top:5px;}
+@media(max-width:1023px){.storefront-header .storefront-utility-inner{min-height:48px;padding-inline:16px;}.storefront-header .top-line-announcement{min-height:48px;}.storefront-header .top-line-announcement__status{min-height:48px;font-size:15px;}}
+/* Shared utility surfaces used throughout admin screens, forms and portals. */
+.dark .bg-white{background-color:var(--card);}.dark :is(.bg-gray-50,.bg-gray-100,.bg-slate-50,.bg-slate-100){background-color:var(--muted);}
+.dark :is(.text-gray-900,.text-gray-800,.text-slate-900,.text-slate-800){color:var(--foreground);}.dark :is(.text-gray-700,.text-gray-600,.text-gray-500,.text-slate-600,.text-slate-500){color:var(--muted-foreground);}
+.dark :is(.border-gray-100,.border-gray-200,.border-gray-300,.border-slate-200){border-color:var(--border);}
+.dark :is(.bg-rose-50,.bg-pink-50){background-color:#392733;}.dark :is(.text-rose-700,.text-rose-800,.text-red-600,.text-pink-700){color:#f4a5be;}
+.dark :is(.bg-emerald-50,.bg-green-50){background-color:#19372f;}.dark :is(.text-emerald-700,.text-emerald-800,.text-green-700,.text-green-800){color:#8ce3bd;}
+.dark :is(.bg-amber-50,.bg-orange-50){background-color:#3a3023;}.dark :is(.text-amber-700,.text-amber-800,.text-orange-700,.text-orange-800){color:#f0ca8a;}
+.dark :is(.bg-blue-50,.bg-indigo-50){background-color:#23324c;}.dark :is(.text-blue-700,.text-indigo-700,.text-purple-800){color:#b7caff;}
+.dark input::placeholder,.dark textarea::placeholder{color:#9aa8be;opacity:1;}
+.dark .skeleton-shimmer{background-image:linear-gradient(90deg,#252d3d 20%,#364154 42%,#252d3d 64%);}
+/* Use a deeper action colour behind white labels; pink remains a readable text accent. */
+.dark .storefront-theme :is(.storefront-brand-link,.storefront-search-submit,.checkout-primary,.cart-added-actions>a,.offer-btn-primary,.checkout-steps .is-current i){background:var(--store-action);color:#fff;border-color:var(--store-action);}
+.dark .storefront-theme [class~="bg-[var(--store-primary)]"]{background-color:var(--store-action);}
+.dark .storefront-theme .storefront-brand-link:hover,.dark .storefront-theme .storefront-search-submit:hover{background:#bf355f;}
+.dark .storefront-brand-logo{background:#fff;}.dark .storefront-brand-logo>span{color:#800020;}
+.dark .storefront-theme :is(.offer-store-reward,.offer-store-card-tag){background:#302434;color:#f5b0c7;}
+.dark .storefront-theme :is(.offer-store-card,.offer-detail,.offer-how,.offer-live-count){border-color:var(--store-border);}
+.dark .storefront-theme .offer-how>div>span{background:#3c2b3c;color:#f5b0c7;}
+.dark .storefront-theme .offer-art{background:#252b38;}
+.dark .storefront-theme .storefront-identity-logo,.dark .auth-brand img{background:#fff;border-radius:9px;padding:5px;}
+/* Account and OTP screens keep the same hierarchy in either appearance. */
+.dark .auth-scene{--auth-wine:#f1a0ba;--auth-ink:#eef1f7;--auth-muted:#b0bacb;background:var(--background);color:var(--foreground);}
+.dark .auth-scene :is(.auth-frame,.auth-tabs button[aria-pressed=true],.auth-channel[aria-pressed=true],.auth-role-grid button[aria-pressed=true]){background:var(--card);border-color:var(--border);color:var(--foreground);}
+.dark .auth-scene :is(.auth-heading h1,.auth-fields label){color:var(--foreground);}
+.dark .auth-scene :is(.auth-heading>p:last-child,.auth-bottomline,.auth-role-grid small,.auth-progress li,.auth-tabs button,.auth-channel){color:var(--muted-foreground);}
+.dark .auth-scene :is(.auth-tabs,.auth-channel-grid,.auth-note,.auth-role-grid button){background:var(--muted);border-color:var(--border);color:var(--muted-foreground);}
+.dark .auth-scene :is(.auth-fields input:not([type=checkbox]):not([type=radio]):not([type=file]),.auth-fields select,.auth-fields textarea){background:#151c29;color:var(--foreground);border-color:var(--border);}
+.dark .auth-scene .auth-fields button[type=submit]{background:#a72950;color:#fff;}
+.dark .auth-scene :is(.auth-alert,.auth-portal-label){background:#3c2633;color:#f8b6cc;border-color:#70415a;}
+.dark .auth-scene :is(a,.auth-channel[aria-pressed=true],.auth-tabs button[aria-pressed=true],.auth-progress .is-current){color:var(--primary);}
+/* Campaign management and persistent arrival notifications use explicit surfaces. */
+.dark :is(.offers-admin,.offer-editor){--offer-accent:#f1a0ba;--offer-ink:#eef1f7;--offer-muted:#b0bacb;--offer-line:#364154;}
+.dark :is(.offer-overview,.offer-directory,.offer-form-section,.offer-preview,.offer-picker-results,.offer-editor-nav button,.offer-btn,.admin-arrival-stack,.admin-arrival-card){background:var(--card);color:var(--foreground);border-color:var(--border);}
+.dark :is(.offer-directory thead,.offer-preview-summary,.offer-editor-nav,.offer-picker-selected button,.offer-section-icon){background:var(--muted);color:var(--muted-foreground);border-color:var(--border);}
+.dark :is(.offer-page-header h1,.offer-section-title h2,.offer-preview-content h3,.offer-preview-rule strong,.offer-preview-summary strong){color:var(--foreground);}
+.dark :is(.offer-page-header p,.offer-section-title p,.offer-preview-content>p,.offer-preview-summary,.offer-editor-footnote,.offer-picker-results>button,.offer-field-label,.offer-directory td,.offer-table-footer,.offer-help){color:var(--muted-foreground);}
+.dark .offer-editor :is(input,select,textarea),.dark .offers-admin .offer-search input{background:#151c29;border-color:var(--border);color:var(--foreground);}
+.dark :is(.offers-admin,.offer-editor) .offer-btn-primary{background:#a72950;color:#fff;border-color:#a72950;}
+.dark .admin-arrival-open:hover{background:var(--muted);}.dark .admin-arrival-heading{color:var(--primary);}.dark .admin-arrival-customer span{background:#3c2b3c;color:#f5b0c7;}.dark .admin-arrival-stack :is(header,footer){border-color:var(--border);}.dark .admin-arrival-stack :is(small,footer,.admin-arrival-card>button){color:var(--muted-foreground);}
+@media print{html.dark{color-scheme:light;}.appearance-toggle{display:none!important}}
+html.dark{--admin-field-background:#151c29;--admin-field-border:#414e65;}
+.dark .admin-sidebar img,.dark .storefront-identity>img,.dark .storefront-mobile a[aria-label="Vinexus home"] img{background:#fff;padding:4px;border-radius:8px;}
+@media print{html.dark{--background:#fff;--foreground:#111827;--card:#fff;--card-foreground:#111827;--muted:#f5f5f5;--muted-foreground:#4b5563;--border:#d1d5db;--primary:#800020;--primary-foreground:#fff;--store-background:#fff;--store-surface:#fff;--store-text:#111827;--store-muted:#4b5563;--store-border:#d1d5db;}}
+.dark .offers-store{--offer-ink:var(--store-text);--offer-muted:var(--store-muted);}
+.dark .storefront-theme .cart-continue{background:var(--store-action);color:#fff;}
+.dark .storefront-theme .trending-caption{background:linear-gradient(110deg,#8c2545,#5c233a);color:#fff;}
+.dark .storefront-theme .trending-arrow:hover{background:var(--store-action);color:#fff;}
+.dark .storefront-theme{--primary-foreground:#27121b;--accent-foreground:#27121b;}
+.dark .storefront-header .top-line-announcement__text{color:var(--store-text)!important;}
+.dark .storefront-theme [data-product-offer-flag]{background:#3b2e21;color:#ffd795;border-color:#775c35;}

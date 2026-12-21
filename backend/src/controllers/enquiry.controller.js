@@ -47,7 +47,7 @@ export const fetchMyEnquiryById = asyncHandler(async (req, res) => {
 });
 
 export const fetchAllEnquiries = asyncHandler(async (req, res) => {
-  const result = await listAllEnquiries(req.query);
+  const result = await listAllEnquiries({...req.query, recordKind:req.adminRecordKind, allowedUserTypes:req.adminAllowedUserTypes});
 
   return ApiResponse.success(
     res,

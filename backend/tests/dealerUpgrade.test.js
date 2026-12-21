@@ -53,8 +53,7 @@ try {
   const uploadFile = storageService.uploadFile;
   storageService.uploadFile = async () => ({ url: `https://files.example/${randomUUID()}.pdf`, publicId: randomUUID() });
   try {
-    for (const type of ['gst', 'aadhaar-front', 'aadhaar-back']) {
-      if (type === 'aadhaar-back') assert.equal((await apply('post', '/submit').send({})).status, 400, 'Aadhaar back photo is required even after uploading the front');
+    for (const type of ['gst']) {
       const response = await apply('post', `/documents/${type}`).attach('file', Buffer.from('%PDF-1.4 fixture'), { filename: `${type}.pdf`, contentType: 'application/pdf' });
       assert.equal(response.status, 200, JSON.stringify(response.body));
     }

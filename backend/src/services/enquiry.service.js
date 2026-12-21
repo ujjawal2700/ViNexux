@@ -92,7 +92,7 @@ export const createEnquiryFromCart = async (userId, payload = {}, options = {}) 
   const contactName = payload.contactName || user.fullName || user.name || 'Vinexus Customer';
   const contactEmail = payload.contactEmail || user.email;
   const contactPhone = payload.contactPhone || user.phone;
-  const userType = user.role === 'dealer' ? 'dealer' : 'customer';
+  const userType = user.role === 'dealer' ? 'dealer' : user.role === 'installer' ? 'installer' : 'customer';
 
   // 5. Build Delivery Address Snapshot - resolved from the user's saved
   // address book (payload.addressId), not typed in ad hoc. Required by the
@@ -145,7 +145,7 @@ export const createEnquiryFromCart = async (userId, payload = {}, options = {}) 
   }
 
   // Recompute gifts for submitted lines only; deselected products never qualify.
-  const rewards = await calculateOfferRewards(selectedItems);
+  const rewards = await calculateOfferRewards(selectedItems, userId, pricesByProduct);
   for (const reward of rewards) enquiryItems.push({ productId: reward.productId._id, variantId: reward.variantId, variantName: reward.variantName, productName: `${reward.productId.name} (Free reward · ${reward.offerName})`, sku: reward.productId.sku, productImageUrl: reward.productId.images?.[0]?.url || '', quantity: reward.quantity, priceShown: 0, isReward: true, offerId: reward.offerId, offerName: reward.offerName });
 
   // Snapshot the store's configured destination, never a client-supplied payee.
@@ -328,13 +328,14 @@ export const listAllEnquiries = async (query = {}) => {
   const { page = 1, limit = 20, status, userType, search, userId, sortBy = 'createdAt', sortOrder = 'desc' } = query;
 
   const filter = {};
+  if (query.recordKind === 'order') filter.enquiryType = { $nin:['out-of-stock','on-demand'] };
+  if (query.recordKind === 'availability') filter.enquiryType = { $in:['out-of-stock','on-demand'] };
+  if (query.allowedUserTypes) filter.userType = { $in:query.allowedUserTypes };
   if (query.source) filter.source = query.source === 'storefront' ? { $ne: 'whatsapp' } : 'whatsapp';
   if (status) {
     filter.status = status;
   }
-  if (userType) {
-    filter.userType = userType;
-  }
+  if (userType) filter.userType = query.allowedUserTypes && !query.allowedUserTypes.includes(userType) ? { $in:[] } : userType;
   if (userId) {
     filter.userId = userId;
   }
@@ -555,7 +556,7 @@ export const createAvailabilityEnquiry = async (userId, { productId, variantId, 
   const { enquiry, created } = await createProductEnquiry({
     enquiryType: onDemand ? 'on-demand' : 'out-of-stock', enquiryNumber: await generateUniqueEnquiryNumber(user.role === 'dealer' ? 'dealer' : 'customer'), userId,
     contactName: user.fullName || user.name || 'Customer', contactEmail: user.email || '', contactPhone: user.phone || '', whatsappNumber: '',
-    userType: user.role === 'dealer' ? 'dealer' : 'customer', message: message.trim(), status: 'new',
+    userType: user.role === 'dealer' ? 'dealer' : user.role === 'installer' ? 'installer' : 'customer', message: message.trim(), status: 'new',
     items: [{ productId, variantId: variantId || null, variantName: product.variant || '', productName: product.name, sku: product.sku || '',
       productImageUrl: product.images?.[0]?.url || '', modelNumber: product.modelNumber || '', quantity: 1, priceShown: 0 }],
   });

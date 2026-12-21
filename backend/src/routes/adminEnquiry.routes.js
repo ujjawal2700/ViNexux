@@ -1,3 +1,4 @@
+import { adminRecordSection } from '../../../shared/adminRecordRouting.js';
 import { prepareEnquiryBill } from '../services/posEnquiry.service.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import mongoose from 'mongoose';
@@ -26,27 +27,28 @@ const router = Router();
 
 // Protected Admin Enquiry Management Operations
 router.use(authenticate, asyncHandler(async (req, res, next) => {
-  if (!req.query.source) req.query.source = 'storefront';
-  if (!req.user.isEmployee) return next();
-  let whatsapp = req.query.source === 'whatsapp';
-  const action = ['GET', 'HEAD'].includes(req.method) ? 'read' : 'write';
-  let type = req.query.userType;
+  const ordersRoute = req.baseUrl.endsWith('/orders');
   const recordId = req.path.split('/')[1];
-  if (recordId) {
-    if (!mongoose.isValidObjectId(recordId)) throw new AppError('Invalid enquiry ID.', 400, 'VALIDATION_ERROR');
-    const record = await Enquiry.findById(recordId).select('userType source').lean();
-    if (!record) throw new AppError('Enquiry not found.', 404, 'NOT_FOUND');
-    type = record.userType;
-    whatsapp = record.source === 'whatsapp';
+  let section = req.query.source === 'whatsapp' && !ordersRoute ? 'whatsapp-orders' : ordersRoute ? 'orders' : 'enquiries';
+  let type = req.query.userType;
+  if (!recordId) {
+    req.query.source = section === 'whatsapp-orders' ? 'whatsapp' : 'storefront';
+    req.adminRecordKind = section === 'orders' ? 'order' : section === 'enquiries' ? 'availability' : undefined;
+  } else {
+    if (!mongoose.isValidObjectId(recordId)) throw new AppError('Invalid record ID.',400,'VALIDATION_ERROR');
+    const record=await Enquiry.findById(recordId).select('userType source enquiryType').lean();
+    if (!record || (ordersRoute && adminRecordSection(record) !== 'orders')) throw new AppError('Record not found.',404,'NOT_FOUND');
+    section=adminRecordSection(record);type=record.userType;
   }
-  if (!type && !whatsapp) {
-    const allowed = ['customer', 'dealer'].filter(value => canAdmin({ role: 'admin', ...req.adminAccess }, `enquiries-${value}s`, action));
-    if (allowed.length === 2) { req.adminPermissionSection = 'enquiries-customers'; }
-    else if (allowed.length === 1) { type = allowed[0]; req.query.userType = type; }
+  req.adminPermissionSection=section;
+  if (req.user.isEmployee && ['orders','enquiries'].includes(section) && !Object.hasOwn(req.adminAccess?.permissions || {},section)) {
+    const action=['GET','HEAD'].includes(req.method)?'read':'write';
+    const access={role:'admin',...req.adminAccess};
+    const allowed=['customer','dealer'].filter(value=>canAdmin(access,`enquiries-${value}s`,action));
+    if (type && !allowed.includes(type)) throw new AppError('This record is outside your role.',403,'FORBIDDEN');
+    req.adminAllowedUserTypes=allowed;
   }
-  if (type) req.adminPermissionSection = `enquiries-${type}s`;
-  if (whatsapp) req.adminPermissionSection = 'whatsapp-orders';
-  if (auditContext.getStore()) auditContext.getStore().section = req.adminPermissionSection || 'enquiries';
+  if (auditContext.getStore()) auditContext.getStore().section=section;
   next();
 }), authorize('admin'));
 

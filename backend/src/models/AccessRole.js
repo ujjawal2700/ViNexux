@@ -7,7 +7,7 @@ const permission = new mongoose.Schema({ read: { type: Boolean, default: false }
 const schema = new mongoose.Schema({
   name: { type: String, required: true, trim: true, maxlength: 80 },
   description: { type: String, trim: true, maxlength: 300, default: '' },
-  permissions: { type: new mongoose.Schema(Object.fromEntries(ADMIN_SECTIONS.map(({ key }) => [key, { type: permission, default: () => ({}) }])), { _id: false }), required: true },
+  permissions: { type: new mongoose.Schema(Object.fromEntries(ADMIN_SECTIONS.map(({ key }) => [key, { type: permission, default: ['orders', 'enquiries'].includes(key) ? undefined : () => ({}) }])), { _id: false }), required: true },
   workSchedule: { type: Object, default: () => structuredClone(DEFAULT_WORK_SCHEDULE) },
   workScheduleRevision: { type: Number, default: 0 },
   isActive: { type: Boolean, default: true },

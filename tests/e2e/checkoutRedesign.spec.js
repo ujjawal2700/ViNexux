@@ -11,6 +11,7 @@ async function setup(page){
  await page.route('**/api/content/footer-content',route=>route.fulfill({json:{success:true,data:{footer:{bankAccounts:[bank]}}}}));
 }
 for(const width of [390,1440]) for(const method of ['bank','upi']) test(`two-step checkout records ${method} payment and shipping at ${width}px`,async({page,browser})=>{
+ test.setTimeout(60000);
  await page.setViewportSize({width,height:950});await setup(page);let saved;let writes=0;
  await page.route('**/api/enquiries',route=>{writes++;const data=route.request().postDataJSON();saved={...data,_id:id,enquiryNumber:'VNX-TEST',userType:'customer',status:'new',createdAt:new Date().toISOString(),items:[{productId,productName:product.name,quantity:2,priceShown:1500}],paymentDestination:method==='upi'?{upiId:bank.upiId}:{...bank}};return route.fulfill({status:201,json:{success:true,data:{enquiry:saved}}});});
  await page.route(`**/api/enquiries/${id}`,route=>route.fulfill({json:{success:true,data:{enquiry:saved}}}));

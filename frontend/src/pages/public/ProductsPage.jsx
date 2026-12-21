@@ -638,7 +638,7 @@ export const ProductsPage = ({ lowStockOnly = false, trendingOnly = false }) => 
   // Otherwise a category route briefly renders the generic catalog heading.
   if (!categoriesLoaded && (targetCategorySlug || initialCategory)) {
     return (
-      <div className="w-full bg-[#f8f9fa]">
+      <div className="w-full bg-[var(--store-background)]">
         <div className="storefront-container px-4 sm:px-6 lg:px-8 pt-3 sm:pt-4 pb-0 space-y-2">
           <div className="min-h-12 flex items-center justify-center">
             <div
@@ -662,7 +662,7 @@ export const ProductsPage = ({ lowStockOnly = false, trendingOnly = false }) => 
   }
 
   return (
-    <div className="w-full bg-[#f8f9fa]">
+    <div className="w-full bg-[var(--store-background)]">
       <div className="storefront-container px-4 sm:px-6 lg:px-8 pt-3 sm:pt-4 pb-0 space-y-2">
         {lowStockOnly && (
           <section className="relative overflow-hidden rounded-2xl border border-[var(--store-border)] bg-[var(--store-surface)] p-5 sm:p-7 my-3">

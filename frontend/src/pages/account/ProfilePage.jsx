@@ -34,8 +34,8 @@ import {
 
 const KYC_DOC_TYPES = [
   { type: 'gst', required: true },
-  { type: 'aadhaar-front', required: true },
-  { type: 'aadhaar-back', required: true },
+  { type: 'aadhaar-front', required: false },
+  { type: 'aadhaar-back', required: false },
   { type: 'aadhaar', required: false },
   { type: 'msme', required: false },
 ];
@@ -121,7 +121,7 @@ export const ProfilePage = ({ children }) => {
   };
 
   return (
-    <div className="account-page w-full max-w-[1920px] mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8 bg-gray-50 min-h-[calc(100vh-220px)]">
+    <div className="account-area account-page w-full max-w-[1920px] mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8 bg-gray-50 min-h-[calc(100vh-220px)]">
       
       {/* 2-Column Responsive Dashboard Layout */}
       <div className="account-layout flex flex-col md:flex-row gap-6 lg:gap-8 items-start">
@@ -144,6 +144,7 @@ export const ProfilePage = ({ children }) => {
               {/* 1. My Profile (Replaces "My Orders" per user specification) */}
               <Link
                 to="/account/profile"
+                aria-current={activeTab === 'profile' ? 'page' : undefined}
                 className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-lg text-sm font-semibold transition-all text-left cursor-pointer border-l-4 ${
                   activeTab === 'profile'
                     ? 'border-[var(--store-primary)] bg-[var(--store-primary)]/5 text-[var(--store-primary)] font-bold shadow-2xs'
@@ -163,6 +164,7 @@ export const ProfilePage = ({ children }) => {
               {/* 2. My Enquiries */}
               <Link
                 to="/account/enquiries"
+                aria-current={activeTab === 'enquiries' ? 'page' : undefined}
                 className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-lg text-sm font-semibold transition-all text-left cursor-pointer border-l-4 ${
                   activeTab === 'enquiries'
                     ? 'border-[var(--store-primary)] bg-[var(--store-primary)]/5 text-[var(--store-primary)] font-bold shadow-2xs'
@@ -177,15 +179,16 @@ export const ProfilePage = ({ children }) => {
                 <span>My Enquiries</span>
               </Link>
 
-              <Link to="/account/invoices" className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-lg text-sm font-semibold border-l-4 ${activeTab === 'invoices' ? 'border-[var(--store-primary)] bg-[var(--store-primary)]/5 text-[var(--store-primary)]' : 'border-transparent text-gray-700 hover:bg-gray-50'}`}>
+              <Link to="/account/invoices" aria-current={activeTab === 'invoices' ? 'page' : undefined} className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-lg text-sm font-semibold border-l-4 ${activeTab === 'invoices' ? 'border-[var(--store-primary)] bg-[var(--store-primary)]/5 text-[var(--store-primary)]' : 'border-transparent text-gray-700 hover:bg-gray-50'}`}>
                 <FileText className="w-5 h-5 shrink-0" /><span>My Invoices</span>
               </Link>
               <Link to="/account/notifications" className="block rounded-lg px-3.5 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50">Notification preferences</Link>
               {isDealer && <Link to="/account/kyc" className="block rounded-lg px-3.5 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50">Manage / Reapply for KYC</Link>}
-              {user?.role === 'customer' && <Link to="/account/become-dealer" className="block rounded-lg bg-[var(--store-primary)]/5 px-3.5 py-3 text-sm font-bold text-[var(--store-primary)]">Become a Dealer</Link>}
+              {user?.role === 'customer' && <Link to="/account/become-dealer" aria-current={activeTab === 'become-dealer' ? 'page' : undefined} className="account-nav-promotion block rounded-lg bg-[var(--store-primary)]/5 px-3.5 py-3 text-sm font-bold text-[var(--store-primary)]">Become a Dealer</Link>}
               {/* 3. Delete Account (Opens warning confirmation dialog) */}
               <button
                 type="button"
+                data-account-danger
                 onClick={() => setIsDeleteDialogOpen(true)}
                 className="w-full flex items-center gap-3 px-3.5 py-3 rounded-lg text-sm font-semibold text-gray-700 hover:text-rose-600 hover:bg-rose-50/60 border-l-4 border-transparent transition-all text-left cursor-pointer"
               >
@@ -236,7 +239,7 @@ export const ProfilePage = ({ children }) => {
                   </span>
                   <Link
                     to="/account/profile/update"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[var(--store-primary)] hover:bg-[#9a1b32] text-white text-xs font-bold shadow-2xs transition-colors cursor-pointer"
+                    className="account-action-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[var(--store-primary)] hover:bg-[#9a1b32] text-white text-xs font-bold shadow-2xs transition-colors cursor-pointer"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
                     <span>Edit Profile</span>
@@ -260,7 +263,7 @@ export const ProfilePage = ({ children }) => {
 
                 <div className="account-personal-grid grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6 text-xs">
                   {/* Full Name */}
-                  <div className="space-y-1.5 bg-gray-50/80 hover:bg-gray-50 p-4 rounded-xl border border-gray-200/80 transition-colors">
+                  <div className="space-y-1.5 bg-[var(--store-background)] hover:bg-[var(--store-surface)] p-4 rounded-xl border border-gray-200/80 transition-colors">
                     <span className="text-gray-500 font-semibold flex items-center gap-2">
                       <User className="w-3.5 h-3.5 text-[var(--store-primary)]" /> Full Name
                     </span>
@@ -270,7 +273,7 @@ export const ProfilePage = ({ children }) => {
                   </div>
 
                   {/* Email Address */}
-                  <div className="space-y-1.5 bg-gray-50/80 hover:bg-gray-50 p-4 rounded-xl border border-gray-200/80 transition-colors">
+                  <div className="space-y-1.5 bg-[var(--store-background)] hover:bg-[var(--store-surface)] p-4 rounded-xl border border-gray-200/80 transition-colors">
                     <span className="text-gray-500 font-semibold flex items-center gap-2">
                       <Mail className="w-3.5 h-3.5 text-[var(--store-primary)]" /> Email Address
                     </span>
@@ -280,7 +283,7 @@ export const ProfilePage = ({ children }) => {
                   </div>
 
                   {/* Mobile Number */}
-                  <div className="space-y-1.5 bg-gray-50/80 hover:bg-gray-50 p-4 rounded-xl border border-gray-200/80 transition-colors">
+                  <div className="space-y-1.5 bg-[var(--store-background)] hover:bg-[var(--store-surface)] p-4 rounded-xl border border-gray-200/80 transition-colors">
                     <span className="text-gray-500 font-semibold flex items-center gap-2">
                       <Phone className="w-3.5 h-3.5 text-[var(--store-primary)]" /> Mobile Number
                     </span>
@@ -290,7 +293,7 @@ export const ProfilePage = ({ children }) => {
                   </div>
 
                   {/* Account Role */}
-                  <div className="space-y-1.5 bg-gray-50/80 hover:bg-gray-50 p-4 rounded-xl border border-gray-200/80 transition-colors">
+                  <div className="space-y-1.5 bg-[var(--store-background)] hover:bg-[var(--store-surface)] p-4 rounded-xl border border-gray-200/80 transition-colors">
                     <span className="text-gray-500 font-semibold flex items-center gap-2">
                       <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> Account Role
                     </span>
@@ -328,7 +331,7 @@ export const ProfilePage = ({ children }) => {
                         </p>
                         <Link
                           to="/account/profile/update"
-                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[var(--store-primary)] hover:bg-[#9a1b32] text-white text-xs font-bold shadow-2xs transition-colors"
+                          className="account-action-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[var(--store-primary)] hover:bg-[#9a1b32] text-white text-xs font-bold shadow-2xs transition-colors"
                         >
                           <span>Start KYC Submission</span>
                           <ArrowRight className="w-3.5 h-3.5" />

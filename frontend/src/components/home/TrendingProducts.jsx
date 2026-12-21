@@ -1,3 +1,4 @@
+import ProductOfferFlag from '../products/ProductOfferFlag';
 import { logoImage } from '../../utils/responsiveImage';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -84,7 +85,7 @@ export default function TrendingProducts({ products = [], title = 'Trending Prod
           {slides.map((product, index) => renderProduct ? (
             <div key={`${product._id}-${index}`} className="product-carousel-item">{renderProduct(product)}</div>
           ) : <Link key={`${product._id}-${index}`} to={buildProductPath(product)} className="trending-card group" title={product.name}>
-            <div className="trending-brand-row"><TrendingBrandLogo brand={product.brandId} /></div>
+            <div className="trending-brand-row"><TrendingBrandLogo brand={product.brandId} /><span className="ml-auto"><ProductOfferFlag product={product}/></span></div>
             <div className="trending-artwork">
               <Image src={product.images?.[0]?.url || product.image} alt={product.name} className="h-full w-full !bg-transparent" objectFit="object-contain" imgClassName="p-2 transition-transform duration-300 motion-safe:group-hover:scale-105" />
             </div>

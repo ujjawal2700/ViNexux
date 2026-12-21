@@ -54,3 +54,19 @@ test('public settings include current announcement text and bypass stale public 
   expect(response.status).toBe(200); expect(response.headers['cache-control']).toBe('no-store');
   expect(response.body.data.settings.topLine).toEqual(message); expect(response.body.data.settings.updatedBy).toBeUndefined();
 });
+
+test('pixel artwork and motion presets persist publicly without storing an image upload', async () => {
+ const graphic={width:2,height:2,palette:['#ff0000','#00ff00'],pixels:'0001ff00'};
+ const artwork={...DEFAULT_TOP_LINE,enabled:true,text:'',graphic,graphicLabel:'Camera artwork',motionPreset:'assemble'};
+ const response=await request.put(path).set('x-role','admin').send(artwork);
+ expect(response.status).toBe(200);expect(response.body.data.topLine).toEqual(artwork);
+ const settings=await request.get('/api/content/website-settings');expect(settings.body.data.settings.topLine).toEqual(artwork);
+ expect(JSON.stringify(stored.topLine)).not.toContain('cloudinary');expect(stored.topLine.graphic).toEqual(graphic);
+});
+test('invalid pixel palette references and image URLs cannot be saved', async () => {
+ const graphic={width:2,height:1,palette:['#ff0000'],pixels:'0001'};
+ for(const value of [graphic,{...graphic,pixels:'00ff',url:'https://example.test/upload.png'}]){
+ const result=await request.put(path).set('x-role','admin').send({...message,graphic:value});expect(result.status).toBe(400);
+ }
+ expect(WebsiteSettings.findOneAndUpdate).not.toHaveBeenCalled();
+});

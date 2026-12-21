@@ -337,7 +337,7 @@ export const approveDealerKyc = async (dealerId, adminId = null, dealerDiscountP
       dealerApplicationSchema.body.parse(Object.fromEntries(fields.map(key => [key, data[key]])));
 
     }
-    if (!reverifyRevoked && !hasRequiredDealerDocuments(profile.kycDocuments)) throw new AppError('GST certificate, Aadhaar front photo and Aadhaar back photo are required before approval.', 400, ERROR_CODES.VALIDATION_ERROR);
+    if (!reverifyRevoked && !hasRequiredDealerDocuments(profile.kycDocuments)) throw new AppError('GST certificate are required before approval.', 400, ERROR_CODES.VALIDATION_ERROR);
     profile.status = 'approved'; profile.rejectionReason = undefined; profile.kycRevocationReason = undefined;
     if (dealerDiscountPercent !== undefined) profile.dealerDiscountPercent = dealerDiscountPercent;
     if (adminId) {
@@ -590,7 +590,7 @@ export const resubmitDealerKyc = async userId => {
     if (!profile) throw new AppError('Dealer profile not found.', 404, ERROR_CODES.NOT_FOUND);
     if (profile.status === 'approved' || !(profile.status === 'rejected' || ['revoked', 'rejected'].includes(profile.kycReviewAction))) throw new AppError('This KYC application is not awaiting resubmission.', 409, ERROR_CODES.CONFLICT);
     if (isDealerKycResubmitted(profile)) throw new AppError('Your KYC has already been submitted and is awaiting admin review.', 409, ERROR_CODES.CONFLICT);
-    if (!hasRequiredDealerDocuments(profile.kycDocuments)) throw new AppError('Upload your GST certificate, Aadhaar front photo and Aadhaar back photo before submitting.', 400, ERROR_CODES.VALIDATION_ERROR);
+    if (!hasRequiredDealerDocuments(profile.kycDocuments)) throw new AppError('Upload your GST certificate before submitting.', 400, ERROR_CODES.VALIDATION_ERROR);
     if (profile.kycReviewAction === 'revoked' && !profile.kycRevocationReason) profile.kycRevocationReason = profile.rejectionReason;
     profile.status = 'pending';
     profile.applicationState = 'submitted';

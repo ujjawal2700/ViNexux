@@ -60,10 +60,10 @@ try {
   for (const userType of ['customer', 'dealer']) await Enquiry.create({ enquiryNumber: `ENQ-${userType}`, userId: employee._id,
     contactName: 'Test Contact', contactEmail: 'contact@example.test', contactPhone: '9777777777', whatsappNumber: '9777777777',
     userType, items: [{ productId: product._id, productName: product.name, quantity: 1, priceShown: 100 }] });
-  const enquiries = await auth('get', '/admin/enquiries', token);
+  const enquiries = await auth('get', '/admin/orders', token);
   assert.equal(enquiries.status, 200, JSON.stringify(enquiries.body));
   assert.ok(enquiries.body.data.enquiries.every(enquiry => enquiry.userType === 'customer'));
-  assert.equal((await auth('get', '/admin/enquiries?userType=dealer', token)).status, 403);
+  assert.equal((await auth('get', '/admin/orders?userType=dealer', token)).status, 403);
   const dealerEnquiry = await Enquiry.findOne({ userType: 'dealer' });
   assert.equal((await auth('get', `/admin/enquiries/${dealerEnquiry._id}?userType=customer`, token)).status, 403,
     'A detail request must authorize against the stored enquiry type, not the query string');

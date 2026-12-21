@@ -1,0 +1,17 @@
+# Storefront dot-matrix billboard
+
+Open **Admin → Top Line** to enable and write the announcement. Save it to update the storefront. The live preview uses the same circular LED renderer as the public header.
+
+The full top strip is one continuous edge-to-edge dot-matrix surface. Desktop contact links open from the compact Help menu beside the shopping actions; the appearance toggle remains directly accessible. The main header retains its original height, and mobile keeps its compact controls. There is no inset box or rounded frame. The billboard scrolls away with the page; only the main header and category navigation stay sticky. The billboard replaces the previous welcome/login text and plain announcement marquee. Store phone, directions, chat and appearance controls retain their existing behavior. Disabled or empty announcements leave an unlit board without a default greeting.
+
+Choose the LED color, brightness, typeface, size, weight, style, underline and scrolling speed. Light appearance uses a pale matrix surface with dark message dots; dark appearance uses a dark matrix surface with bright message dots. Saved colors are adapted to at least 9:1 contrast in light mode and 14:1 in dark mode before the selected brightness is applied. Larger bold upright letters, extra character spacing, softer background dots, glow-free high-resolution rendering and slower continuous scrolling improve readability without rewriting saved settings. “Still when it fits” centers short messages; messages wider than the available board scroll so the entire announcement can be read. Hover or keyboard focus pauses scrolling. Reduced-motion users receive the complete readable message without animation.
+
+The existing Top Line API and permissions are unchanged. Historical ambient effect fields remain compatible in saved settings; the billboard renders circular letters instead of those background particle presets. Text is rendered as plain text, including Unicode characters, and never interpreted as HTML. A cached text strip and LED grid avoid redrawing thousands of circles on every frame; still boards do not run an animation loop.
+
+## Artwork, emoji and choreography
+
+Type or paste emojis alongside text, or use the emoji shortcuts. Supported system emoji fonts are sampled into colored circular dots; appearance follows the emoji fonts installed on the device.
+
+Upload a PNG, JPEG or WebP file (up to 8 MB) in the Top Line editor. Move and resize the crop, adjust artwork size in its frame and apply it. Choose 16, 24 or 32 rows before cropping to trade bold dots against detail. The browser converts the crop to a small indexed palette of at most 64 colors, with transparency preserved. Only the compact palette and dot indices are saved in Website Settings; neither the original file nor a Cloudinary upload is stored. Artwork can appear alone or before a message, with a screen-reader description. Remove or replace it in the same editor.
+
+Steady dots, Gentle wave, Gather & form, Ripple reveal and Soft shimmer are available in Dot choreography. Text speed controls their pace as well as scrolling. Gather & form holds the sentence while scattered dots settle into place, then starts any required scrolling. Presets also animate artwork and colored emoji. Hover or keyboard focus pauses motion; hidden tabs stop updating the scene, and reduced-motion preferences show static artwork and a complete readable message. Cached rendering is used when no choreography is selected, while animated scenes draw only dots near the viewport.

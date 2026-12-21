@@ -47,6 +47,7 @@ export const addProductStockSchema = {
 
 export const stockSearchSchema = {
   query: z.object({
+    brandId: z.string().refine(isValidObjectId, 'Invalid brand ID').optional(),
     search: z.string().trim().max(100).optional().default(''),
     page: z.coerce.number().int().positive().optional().default(1),
     limit: z.coerce.number().int().min(1).max(50).optional().default(10),
