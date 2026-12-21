@@ -312,6 +312,10 @@ export const adminService = {
   /**
    * Update enquiry status, append internal admin note, or assign admin owner.
    */
+  async uploadOrderDocument(id,kind,file,productIds=[]) { const data=new FormData();data.append('file',file);data.append('productIds',JSON.stringify(productIds));return (await apiClient.post(`/admin/enquiries/${id}/documents/${kind}`,data)).data; },
+  async removeOrderDocument(id,documentId) {return (await apiClient.delete(`/admin/enquiries/${id}/documents/${documentId}`)).data;},
+  async downloadOrderDocument(id,documentId) {return (await apiClient.get(`/admin/enquiries/${id}/documents/${documentId}`,{responseType:'blob'})).data;},
+  async saveOrderDispatch(id,data) {return (await apiClient.put(`/admin/enquiries/${id}/dispatch`,data)).data;},
   async updateEnquiryStatus(id, updateData) {
     const response = await apiClient.put(`/admin/enquiries/${id}`, updateData);
     return response.data;

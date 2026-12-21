@@ -1,3 +1,4 @@
+import { LEDGER_ENABLED, POS_ENABLED } from '../../../../shared/operationsAvailability.js';
 import AccountQuotationsActions from '../../components/admin/AccountQuotationsActions';
 import AccountRoleAction from '../../components/admin/AccountRoleAction';
 import AccountManagementActions from '../../components/admin/AccountManagementActions';
@@ -156,14 +157,14 @@ const AdminCustomerDetailPage = ({ role = 'customer' }) => {
 
   return (
     <div className="space-y-6">
-      {isSuperAdmin(adminUser) && <>{!installer && <section className="rounded-xl border border-border bg-card p-4 text-sm"><strong>Customer discount: {customer.customerDiscountPercent || 0}%</strong><p className="mt-1 text-xs text-muted-foreground">Use Edit to change the discount on this customer’s storefront prices and orders.</p></section>}<AccountBalancePanel userId={customer._id} /></>}
+      {isSuperAdmin(adminUser) && <>{!installer && <section className="rounded-xl border border-border bg-card p-4 text-sm"><strong>Customer discount: {customer.customerDiscountPercent || 0}%</strong><p className="mt-1 text-xs text-muted-foreground">Use Edit to change the discount on this customer’s storefront prices and orders.</p></section>}{LEDGER_ENABLED && <AccountBalancePanel userId={customer._id} />}</>}
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
 
       {!installer && <section className="rounded-xl border border-border bg-card p-4">
         <label className="flex items-center justify-between gap-4 text-sm font-semibold">Show dealer prices
           <input type="checkbox" role="switch" aria-label="Show dealer prices" checked={customer.showDealerPrices === true} disabled={pricingSaving} onChange={toggleDealerPrices} className="h-5 w-5 accent-primary" />
         </label>
-        <p className="mt-2 text-xs text-muted-foreground">When enabled, this customer receives dealer prices in the portal and POS. Their account and bills remain B2C. Existing orders and invoices keep their saved prices.</p>
+        <p className="mt-2 text-xs text-muted-foreground">When enabled, this customer receives dealer prices in the storefront. Their account and bills remain B2C. Existing orders and invoices keep their saved prices.</p>
       </section>}
       {/* Header & Actions */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-border">
@@ -181,9 +182,9 @@ const AdminCustomerDetailPage = ({ role = 'customer' }) => {
         <div className="flex flex-wrap items-center gap-2">
           <AccountManagementActions role={role} record={customer} onSaved={fetchCustomer} showDelete={installer} onDeleted={() => navigate(basePath)} />
           <AccountQuotationsActions userId={customer._id} /><AccountRoleAction role={role} id={customer._id} />
-          <Link to={`/admin/pos?customer=${encodeURIComponent(customer.phone || nameStr)}`} className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">
+          {POS_ENABLED && <Link to={`/admin/pos?customer=${encodeURIComponent(customer.phone || nameStr)}`} className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">
             <FileText className="h-4 w-4" />View {label.toLowerCase()} invoices
-          </Link>
+          </Link>}
           {isBlocked ? (
             <Button
               variant="success"
@@ -251,7 +252,7 @@ const AdminCustomerDetailPage = ({ role = 'customer' }) => {
         </section>
       </>}
       {/* Enquiry History */}
-      {customer.posBillingProfile && <div className="space-y-3 pt-3 border-t border-border">
+      {POS_ENABLED && customer.posBillingProfile && <div className="space-y-3 pt-3 border-t border-border">
         <h4 className="text-xs font-extrabold text-muted-foreground uppercase tracking-wider">Saved POS billing details</h4>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{[
           ['WhatsApp', customer.posBillingProfile.whatsappNumber], ['Billing address', customer.posBillingProfile.address],

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import mongoose from 'mongoose';
+import {legacyBackendTest} from '../../tests/helpers/legacyOperations.js';
 const tests = fileURLToPath(new URL('./', import.meta.url)), backend = fileURLToPath(new URL('../', import.meta.url));
 const directory = await mkdtemp(join(tmpdir(), 'vinexus-full-integration-'));
 const filter = process.argv.slice(2);
@@ -25,7 +26,7 @@ for (const file of files) {
   };
   let output = '', timedOut = false;
   const code = await new Promise(resolve => {
-    const child = spawn(process.execPath, ['--test', '--test-reporter=spec', '--import', join(tests, 'helpers/isolate.js'), join(tests, file)], { cwd: backend, env });
+    const child = spawn(process.execPath, [...(legacyBackendTest(file)?['--loader',join(tests,'../../tests/helpers/legacyOperations.loader.js')]:[]),'--test', '--test-reporter=spec', '--import', join(tests, 'helpers/isolate.js'), join(tests, file)], { cwd: backend, env });
     const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, 90000);
     child.stdout.on('data', chunk => { output += chunk; }); child.stderr.on('data', chunk => { output += chunk; });
     child.on('exit', code => { clearTimeout(timer); resolve(code); });

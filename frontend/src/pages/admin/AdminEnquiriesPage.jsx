@@ -1,3 +1,5 @@
+import {POS_ENABLED} from '../../../../shared/operationsAvailability.js';
+import OrderDocumentDialog from '../../components/admin/OrderDocumentDialog';
 import { adminRecordPath, customerTypeLabel } from '../../../../shared/adminRecordRouting.js';
 import { isAvailabilityEnquiry as isRequestEnquiry } from '../../../../shared/enquiryConversation.js';
 import SendToBillingButton from '../../components/admin/SendToBillingButton';
@@ -25,7 +27,8 @@ import { groupEnquiryItems } from '../../lib/enquiryItems';
 
 const AdminEnquiriesPage = ({ forcedUserType, source = 'storefront', recordKind = 'availability' }) => {
   const { adminAccess } = useOutletContext() || {};
-  const canSendToBilling = canAdmin(adminAccess, 'pos', 'read') && canAdmin(adminAccess, 'pos', 'write');
+  const canSendToBilling = POS_ENABLED ? canAdmin(adminAccess,'pos','read') && canAdmin(adminAccess,'pos','write') : canAdmin(adminAccess, 'orders', 'write') || canAdmin(adminAccess, 'whatsapp-orders', 'write');
+  const [documentOrder,setDocumentOrder]=useState(null);
   const [enquiries, setEnquiries] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 20, totalPages: 1, total: 0 });
   const [loading, setLoading] = useState(true);
@@ -95,6 +98,8 @@ const AdminEnquiriesPage = ({ forcedUserType, source = 'storefront', recordKind 
 
   const handleStatusChange = async (enquiryId, currentStatus, newStatus) => {
     if (currentStatus === newStatus) return;
+    const order=enquiries.find(value=>value._id===enquiryId);
+    if (!POS_ENABLED && !isRequestEnquiry(order) && newStatus !== 'spam') {setDocumentOrder({order,targetStatus:newStatus});return;}
 
     try {
       await adminService.updateEnquiryStatus(enquiryId, { status: newStatus });
@@ -121,6 +126,7 @@ const AdminEnquiriesPage = ({ forcedUserType, source = 'storefront', recordKind 
 
   return (
     <div className="space-y-6">
+      {documentOrder && <OrderDocumentDialog {...documentOrder} onClose={()=>setDocumentOrder(null)} onSaved={()=>{setDocumentOrder(null);fetchEnquiries();}} />}
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
 
       <AdminPageHeader
@@ -305,7 +311,7 @@ const AdminEnquiriesPage = ({ forcedUserType, source = 'storefront', recordKind 
                     </Table.Cell>
                     <Table.Cell className="text-right">
                       <div className="flex items-center justify-end gap-1">
-                        {source === 'whatsapp' && canSendToBilling && <SendToBillingButton order={enq} className="h-8 px-2 text-xs" />}
+                        {!isRequestEnquiry(enq) && canSendToBilling && <SendToBillingButton order={enq} className="h-8 px-2 text-xs" />}
                         <Link to={adminRecordPath(enq)}>
                           <Button variant="ghost" size="sm" className="h-8 px-2 text-xs" title="Inspect Full Enquiry">
                             <Eye className="w-3.5 h-3.5 mr-1" /> Inspect

@@ -1,3 +1,4 @@
+import OrderActions from '../../components/orders/OrderActions';
 import OrderPreferences from '../../components/checkout/OrderPreferences';
 import { isAvailabilityEnquiry as isRequestEnquiry } from '../../../../shared/enquiryConversation.js';
 import EnquiryConversation from '../../components/ui/EnquiryConversation';
@@ -108,9 +109,9 @@ export const EnquiryDetailPage = () => {
       <div className="account-area max-w-4xl mx-auto px-4 sm:px-6 py-16">
         <ErrorState title="Enquiry Not Found" description={error || "The requested enquiry does not exist or you do not have permission to view it."} />
         <div className="text-center mt-6">
-          <Link to="/account/enquiries">
+          <Link to={enquiry && !isRequestEnquiry(enquiry) ? '/account/orders' : '/account/enquiries'}>
             <Button variant="outline" leftIcon={<ArrowLeft className="w-4 h-4" />}>
-              Back to My Enquiries
+              Back to My {enquiry && !isRequestEnquiry(enquiry) ? 'Orders' : 'Enquiries'}
             </Button>
           </Link>
         </div>
@@ -130,8 +131,8 @@ export const EnquiryDetailPage = () => {
       
       {/* Header */}
       <div className="border-b border-slate-300 pb-6 space-y-3">
-        <Link to="/account/enquiries" className="text-sm text-slate-700 hover:text-primary inline-flex items-center gap-1 font-medium">
-          <ArrowLeft className="w-3.5 h-3.5" /> Back to My Enquiries
+        <Link to={enquiry && !isRequestEnquiry(enquiry) ? '/account/orders' : '/account/enquiries'} className="text-sm text-slate-700 hover:text-primary inline-flex items-center gap-1 font-medium">
+          <ArrowLeft className="w-3.5 h-3.5" /> Back to My {enquiry && !isRequestEnquiry(enquiry) ? 'Orders' : 'Enquiries'}
         </Link>
 
         <div>
@@ -152,6 +153,7 @@ export const EnquiryDetailPage = () => {
         </div>
       </div>
 
+      {!isRequestEnquiry(enquiry) && <OrderActions order={enquiry} showView={false}/>}
       {/* Main Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         
@@ -163,7 +165,7 @@ export const EnquiryDetailPage = () => {
             <CardHeader className="p-0 pb-3 !border-slate-300">
               <CardTitle className="text-sm font-bold flex items-center gap-2 text-foreground">
                 <FileText className="w-4 h-4 text-primary" />
-                <span>Enquired Equipment Items Snapshot</span>
+                <span>{isRequestEnquiry(enquiry) ? 'Enquired equipment' : 'Ordered products'}</span>
               </CardTitle>
             </CardHeader>
 

@@ -26,14 +26,13 @@ test('dashboard cards show separate orders and availability counts and link to t
   }
 });
 
-test('POS Billing dashboard card opens a new sale', async ({ page }) => {
+test('paused POS dashboard shortcut stays hidden while Bill setup remains accessible', async ({ page }) => {
   await mockApi(page); await seedBrowserSession(page, 'admin');
   await page.goto('/admin/dashboard');
-  const card = page.getByRole('main').getByRole('link').filter({ has: page.getByText('POS Billing', { exact: true }) });
-  await expect(card).toHaveAttribute('href', '/admin/pos');
-  await card.click();
-  await expect(page).toHaveURL(/\/admin\/pos$/);
-  await expect(page.getByRole('button', { name: 'New sale', exact: true })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link').filter({has:page.getByText('POS Billing',{exact:true})})).toHaveCount(0);
+  await page.getByRole('navigation',{name:'Admin sections'}).getByRole('link',{name:'Bill setup',exact:true}).click();
+  await expect(page).toHaveURL('/admin/bill-setup');
+  await expect(page.getByRole('heading',{name:'Bill setup',exact:true})).toBeVisible();
 });
 
 test('sidebar remembers its icon rail and expands on hover and keyboard focus', async ({ page }, testInfo) => {

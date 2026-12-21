@@ -1,3 +1,5 @@
+import { POS_ENABLED } from '../../../shared/operationsAvailability.js';
+import { assertOrderInvoice } from '../../../shared/orderDocuments.js';
 import { SHIPPING_METHODS, PAYMENT_METHODS } from '../../../shared/checkoutOptions.js';
 import { calculateOfferRewards } from './offer.service.js';
 import { createProductEnquiry } from './enquirySubmission.service.js';
@@ -252,6 +254,7 @@ export const getMyEnquiries = async (userId, query = {}) => {
   const { page = 1, limit = 20, status, userType, search, sortBy = 'createdAt', sortOrder = 'desc' } = query;
 
   const filter = { userId };
+  if (query.recordKind) filter.enquiryType = query.recordKind === 'order' ? {$nin:['out-of-stock','on-demand']} : {$in:['out-of-stock','on-demand']};
   if (status) {
     filter.status = status;
   }
@@ -259,7 +262,7 @@ export const getMyEnquiries = async (userId, query = {}) => {
     filter.userType = userType;
   }
   if (search) {
-    filter.enquiryNumber = new RegExp(escapeRegex(search), 'i');
+    filter.$or = ['enquiryNumber','dispatch.invoiceNumber','dispatch.docketNumber'].map(field=>({[field]:new RegExp(escapeRegex(search),'i')}));
   }
 
   const skip = (page - 1) * limit;
@@ -446,6 +449,10 @@ export const updateEnquiryStatus = async (enquiryId, updateData = {}, adminUserI
       oldStatus = canonicalEnquiryStatus(enquiry.status);
       enquiry.status = oldStatus;
       if (status && status !== oldStatus) {
+        if (!POS_ENABLED && !['out-of-stock','on-demand'].includes(enquiry.enquiryType) && status !== 'spam') {
+          const missing = assertOrderInvoice(enquiry);
+          if (missing) throw new AppError(missing, 400, 'INVOICE_REQUIRED');
+        }
         const allowed = ALLOWED_ENQUIRY_TRANSITIONS[oldStatus] || [];
         if (!allowed.includes(status)) {
           throw new AppError(`Invalid status transition from '${oldStatus}' to '${status}'`, HTTP_STATUS.BAD_REQUEST, ERROR_CODES.BAD_REQUEST);
@@ -453,7 +460,7 @@ export const updateEnquiryStatus = async (enquiryId, updateData = {}, adminUserI
         enquiry.status = status;
       }
 
-      if (status === 'completed' && enquiry.deliveryNoteIds?.length && oldStatus !== 'completed') {
+      if (POS_ENABLED && status === 'completed' && enquiry.deliveryNoteIds?.length && oldStatus !== 'completed') {
         const { PosSale } = await import('../models/PosSale.js');
         const notes = await PosSale.find({ sourceEnquiryId: enquiry._id, documentType: 'delivery-note', status: 'completed' }).session(session).lean();
         const sent = new Map();
@@ -582,4 +589,33 @@ export const createWhatsAppOrderLead = async (userId, payload) => {
   const enquiry = await createEnquiryFromCart(userId, payload, { source: 'whatsapp' });
   const footer = await FooterContent.findOne({ isActive: true }).lean();
   return { enquiry, whatsappUrl: buildWhatsAppOrderLink(enquiry, footer?.whatsappNumbers?.[0]?.number || footer?.whatsappNumber || '8769959424') };
+};
+
+// Reorder adds current purchasable lines atomically, preserving the existing cart.
+// Prices, stock, variants and per-product limits are rechecked; gifts are recalculated.
+export const reorderOwnOrder = async(userId,id) => {
+  const order=await Enquiry.findOne({_id:id,userId,enquiryType:{$nin:['out-of-stock','on-demand']}}).lean();
+  if(!order)throw new AppError('Order not found.',404,'NOT_FOUND');
+  const session=await mongoose.startSession();
+  try {await session.withTransaction(async()=>{
+    let cart=await Cart.findOne({userId}).session(session);
+    if(!cart)cart=new Cart({userId,items:[]});
+    for(const item of order.items.filter(item=>!item.isReward)){
+      const base=await validateProductsAndCategoriesActive([item.productId]);
+      const product=resolveVariant(base.get(String(item.productId)),item.variantId);
+      const total=cart.items.filter(line=>String(line.productId)===String(item.productId)).reduce((sum,line)=>sum+line.quantity,0)+item.quantity;
+      assertProductPurchaseLimit(product,total);
+      const line=cart.items.find(line=>productLineKey(line.productId,line.variantId)===productLineKey(item.productId,item.variantId));
+      const quantity=(line?.quantity||0)+item.quantity;
+      assertQuantityAvailable(product,quantity);
+      if(quantity>1000)throw new AppError('Reorder exceeds the maximum cart quantity.',400,'VALIDATION_ERROR');
+      // Use the same single-product price resolver as regular add-to-cart.
+      const {calculateApplicablePrice}=await import('./cart.service.js');
+      const price=await calculateApplicablePrice(userId,product);
+      if(line){line.quantity=quantity;line.priceSnapshot=price;}
+      else cart.items.push({productId:item.productId,variantId:item.variantId,quantity,priceSnapshot:price});
+    }
+    await cart.save({session});
+  });}finally{await session.endSession();}
+  const {getCart}=await import('./cart.service.js');return getCart(userId);
 };

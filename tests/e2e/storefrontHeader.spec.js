@@ -81,7 +81,8 @@ for(const width of [390,1440])test(`billboard scrolls away while the main header
  await page.route('**/api/categories**',route=>route.fulfill({json:{success:true,data:{categories,categoryTree:categories}}}));
  await page.goto('/products');
  // Give the mocked empty catalogue enough document height to test real scrolling.
- await page.locator('main').evaluate(el=>el.style.minHeight='2400px');
+ // Size the outer page main; the loaded catalogue also contains an inner main.
+ await page.locator('main').first().evaluate(el=>el.style.minHeight='2400px');
  const header=page.locator('.storefront-header'),board=page.locator('.storefront-billboard-row');
  const before=await header.boundingBox();expect(before.y).toBeGreaterThan(40);
  const boardHeight=(await board.boundingBox()).height;

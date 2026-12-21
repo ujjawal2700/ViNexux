@@ -300,6 +300,8 @@ const runAdminEnquiryTests = async () => {
     console.log('\n--- SECTION D: Status Transitions & Validation ---');
 
     // 13. new -> in-progress
+    // Status workflow fixture includes the admin's required invoice.
+    await Enquiry.updateOne({_id:testEnquiryId},{$push:{orderDocuments:{kind:'invoice',url:'https://example.test/invoice.pdf',name:'Workflow invoice',productIds:[]}}});
     const step1Res = await request(`/api/admin/enquiries/${testEnquiryId}`, { method: 'PUT', headers: adminHeaders }, { status: 'in-progress' });
     assert(step1Res.status === 200, '13. Update status new -> in-progress returns 200');
     assert(step1Res.body.data.enquiry.status === 'in-progress', 'Status updated to in-progress');

@@ -1,3 +1,4 @@
+import { isPausedOperationsPath } from './operationsAvailability.js';
 export const ADMIN_SECTIONS = [
   ['offers', 'Scheme & Offers', 'Marketing'],
   ['campaigns', 'Email & push campaigns', 'Marketing'],
@@ -20,6 +21,7 @@ export const sectionForAdminPath = path => {
   if (/^\/products(?:\/|$)/.test(clean)) return 'products';
   if (/^\/categories(?:\/|$)/.test(clean)) return 'categories';
   if (!clean.startsWith('/admin/')) return null;
+  if (clean === '/admin/bill-setup') return 'pos';
   const parts = clean.split('/');
   if (parts[2] === 'cms') return ({ 'banner-grid': 'banners', banners: 'banners' })[parts[3]] || parts[3];
   if (parts[2] === 'enquiries' && ['customers', 'dealers'].includes(parts[3])) return `enquiries-${parts[3]}`;
@@ -35,6 +37,7 @@ export const canAdmin = (user, section, action = 'read') => {
   return user.permissions?.[section]?.[action] === true;
 };
 export const canVisitAdmin = (user, path) => {
+  if (isPausedOperationsPath(path)) return false; // Preserved systems are temporarily hidden, including direct links.
   const section = sectionForAdminPath(path);
   if (/^\/admin\/enquiries\/[a-f0-9]{24}$/i.test(path)) return ['orders','enquiries'].some(key=>canAdmin(user,key,'read')||canAdmin(user,key,'write'));
   return canAdmin(user, section, 'read') || canAdmin(user, section, 'write');

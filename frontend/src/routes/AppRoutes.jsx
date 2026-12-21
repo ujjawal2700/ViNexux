@@ -1,3 +1,4 @@
+import { POS_ENABLED, LEDGER_ENABLED } from '../../../shared/operationsAvailability.js';
 import OffersPage from '../pages/public/OffersPage';
 const AdminOffersPage = lazyWithRetry(() => import('../pages/admin/AdminOffersPage'));
 import AdminTeamProfilePage from '../pages/admin/AdminTeamProfilePage';
@@ -31,6 +32,8 @@ import {
 } from './HierarchicalCategoryRoutes';
 
 const AdminLayout = lazyWithRetry(() => import('../layouts/AdminLayout'));
+const OrdersPage = lazyWithRetry(() => import('../pages/account/OrdersPage'));
+const AdminBillSetupPage = lazyWithRetry(() => import('../pages/admin/AdminBillSetupPage'));
 const InvoicesPage = lazyWithRetry(() => import('../pages/account/InvoicesPage'));
 
 // Public Pages
@@ -124,8 +127,8 @@ const AppRoutes = () => {
         <Route path="/products/:id" element={<ProductDetailPage />} />
         <Route path="/search" element={<ProductsPage />} />
         <Route path="/wishlist" element={<WishlistPage />} />
-        <Route path="/invoices" element={<InvoicesPage />} />
-        <Route path="/invoices/:token" element={<InvoicesPage />} />
+        <Route path="/invoices" element={POS_ENABLED ? <InvoicesPage /> : <Navigate to="/account/orders" replace />} />
+        <Route path="/invoices/:token" element={POS_ENABLED ? <InvoicesPage /> : <Navigate to="/account/orders" replace />} />
         <Route path="/cart" element={<CartPage />} />
         <Route path="/low-stock" element={<Navigate to="/products" replace />} />
         <Route path="/trending" element={<ProductsPage key="trending-catalog" trendingOnly />} />
@@ -164,7 +167,10 @@ const AppRoutes = () => {
             <Route path="/account/quotations/:id" element={<ProfilePage><QuotationsPage /></ProfilePage>} />
             <Route path="/account/checkout-enquiry" element={<CheckoutEnquiryPage />} />
             <Route path="/account/enquiries" element={<ProfilePage />} />
-            <Route path="/account/invoices" element={<ProfilePage />} />
+            {/* POS purchase history is preserved; My Orders is the active replacement. */}
+            <Route path="/account/invoices" element={POS_ENABLED ? <ProfilePage /> : <Navigate to="/account/orders" replace />} />
+            <Route path="/account/orders" element={<ProfilePage><OrdersPage embedded /></ProfilePage>} />
+            <Route path="/account/orders/:id" element={<EnquiryDetailPage />} />
             <Route path="/account/enquiries/:id" element={<EnquiryDetailPage />} />
             <Route path="/account/notifications" element={<NotificationPreferencesPage />} />
             <Route path="/account/become-dealer" element={<ProfilePage><BecomeDealerPage /></ProfilePage>} />
@@ -246,7 +252,9 @@ const AppRoutes = () => {
             <Route path="/admin/products/positioning" element={<AdminProductPositioningPage />} />
             <Route path="/admin/filters" element={<AdminFiltersPage />} />
             <Route path="/admin/products" element={<AdminProductsPage />} />
-            <Route path="/admin/pos" element={<AdminPosPage />} />
+            {/* Temporarily commented out by business request. Keep the original page for restoration. */}
+            <Route path="/admin/pos" element={POS_ENABLED ? <AdminPosPage /> : <Navigate to="/admin/orders" replace />} />
+            <Route path="/admin/bill-setup" element={<AdminBillSetupPage />} />
             <Route path="/admin/brands" element={<AdminBrandsPage />} />
             <Route path="/admin/products/new" element={<AdminProductDetailPage />} />
             <Route path="/admin/products/google-sheet" element={<AdminProductSheetPage />} />
@@ -268,8 +276,8 @@ const AppRoutes = () => {
             <Route path="/admin/orders/:id" element={<AdminEnquiryDetailPage />} />
             <Route path="/admin/enquiries/:id" element={<AdminEnquiryDetailPage />} />
             <Route path="/admin/sessions" element={<AdminSessionsPage />} />
-            <Route path="/admin/ledger" element={<AdminLedgerPage />} />
-            <Route path="/admin/ledger/:id" element={<AdminLedgerPage />} />
+            <Route path="/admin/ledger" element={LEDGER_ENABLED ? <AdminLedgerPage /> : <Navigate to="/admin/orders" replace />} />
+            <Route path="/admin/ledger/:id" element={LEDGER_ENABLED ? <AdminLedgerPage /> : <Navigate to="/admin/orders" replace />} />
             <Route path="/admin/reports" element={<AdminReportsPage />} />
             <Route path="/admin/cms/banners" element={<AdminCmsBannersPage />} />
             <Route path="/admin/cms/promotional-banners" element={<AdminCmsPromoPage />} />

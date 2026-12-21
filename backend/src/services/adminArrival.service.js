@@ -1,3 +1,4 @@
+import { POS_ENABLED } from '../../../shared/operationsAvailability.js';
 import { adminRecordPath } from '../../../shared/adminRecordRouting.js';
 import { isAvailabilityEnquiry } from '../../../shared/enquiryConversation.js';
 import { AdminArrival } from '../models/AdminArrival.js';
@@ -7,6 +8,7 @@ import { pushService } from './push/push.service.js';
 export const adminArrivalService = {
   // Called only after the source record is committed. Failure never undoes an order.
   async publish(record, kind = 'enquiry') {
+    if (!POS_ENABLED && kind === 'sale') return;
     // Counter invoices are admin-created work, not incoming customer orders.
     if (kind === 'sale' && record.documentType !== 'delivery-note') return;
     try {
@@ -36,7 +38,7 @@ export const adminArrivalService = {
       const latest = await AdminArrival.findOne().sort({ _id: -1 }).select('_id').lean();
       return { arrivals: [], cursor: latest ? String(latest._id) : '000000000000000000000000', hasMore: false };
     }
-    const rows = await AdminArrival.find({ _id: { $gt: after } }).sort({ _id: 1 }).limit(51).lean();
+    const rows = await AdminArrival.find({ _id: { $gt: after }, ...(!POS_ENABLED ? {link: {$not: /^\/admin\/pos/}} : {}) }).sort({ _id: 1 }).limit(51).lean();
     const arrivals = rows.slice(0, 50);
     return { arrivals, cursor: arrivals.length ? String(arrivals.at(-1)._id) : after, hasMore: rows.length > 50 };
   },

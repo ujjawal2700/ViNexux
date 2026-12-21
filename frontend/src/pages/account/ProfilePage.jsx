@@ -1,3 +1,4 @@
+import { POS_ENABLED, LEDGER_ENABLED } from '../../../../shared/operationsAvailability.js';
 import './account-profile.css';
 import { DEALER_DOCUMENT_LABELS } from '../../../../shared/dealerDocuments.js';
 import React, { useState, useEffect, useCallback } from 'react';
@@ -52,7 +53,7 @@ export const ProfilePage = ({ children }) => {
   const confirmLogout = useLogoutConfirmation();
   const navigate = useNavigate();
   const location = useLocation();
-  const activeTab = children ? (location.pathname.startsWith('/account/received-quotations') ? 'received-quotations' : location.pathname.startsWith('/account/quotations') ? 'quotations' : location.pathname === '/account/kyc' ? 'kyc' : 'become-dealer') : location.pathname === '/account/enquiries' ? 'enquiries' : location.pathname === '/account/invoices' ? 'invoices' : 'profile';
+  const activeTab = children ? (location.pathname.startsWith('/account/orders') ? 'orders' : location.pathname.startsWith('/account/received-quotations') ? 'received-quotations' : location.pathname.startsWith('/account/quotations') ? 'quotations' : location.pathname === '/account/kyc' ? 'kyc' : 'become-dealer') : location.pathname === '/account/enquiries' ? 'enquiries' : location.pathname === '/account/invoices' ? 'invoices' : 'profile';
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
@@ -141,7 +142,7 @@ export const ProfilePage = ({ children }) => {
             {/* Sidebar Navigation Items */}
             <nav className="space-y-1" aria-label="Account sidebar" onClick={event => { if (event.target.closest('a,button')) setMobileNavOpen(false); }}>
               
-              {/* 1. My Profile (Replaces "My Orders" per user specification) */}
+              {/* My Profile; manual order history is available separately below. */}
               <Link
                 to="/account/profile"
                 aria-current={activeTab === 'profile' ? 'page' : undefined}
@@ -179,8 +180,8 @@ export const ProfilePage = ({ children }) => {
                 <span>My Enquiries</span>
               </Link>
 
-              <Link to="/account/invoices" aria-current={activeTab === 'invoices' ? 'page' : undefined} className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-lg text-sm font-semibold border-l-4 ${activeTab === 'invoices' ? 'border-[var(--store-primary)] bg-[var(--store-primary)]/5 text-[var(--store-primary)]' : 'border-transparent text-gray-700 hover:bg-gray-50'}`}>
-                <FileText className="w-5 h-5 shrink-0" /><span>My Invoices</span>
+              <Link to="/account/orders" aria-current={activeTab === 'orders' ? 'page' : undefined} className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-lg text-sm font-semibold border-l-4 ${activeTab === 'orders' ? 'border-[var(--store-primary)] bg-[var(--store-primary)]/5 text-[var(--store-primary)]' : 'border-transparent text-gray-700 hover:bg-gray-50'}`}>
+                <FileText className="w-5 h-5 shrink-0" /><span>My Orders</span>
               </Link>
               <Link to="/account/notifications" className="block rounded-lg px-3.5 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50">Notification preferences</Link>
               {isDealer && <Link to="/account/kyc" className="block rounded-lg px-3.5 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50">Manage / Reapply for KYC</Link>}
@@ -247,7 +248,7 @@ export const ProfilePage = ({ children }) => {
                 </div>
               </div>
 
-              <AccountBalanceSummary />
+              {/* Ledger paused: preserve component and records for restoration. */}{LEDGER_ENABLED && <AccountBalanceSummary />}
               {/* Personal Information Card */}
               <div className="account-personal-card bg-white p-5 sm:p-7 rounded-xl border border-gray-200 shadow-2xs space-y-5">
                 <div className="pb-3 border-b border-gray-100 flex items-center justify-between">
@@ -446,7 +447,7 @@ export const ProfilePage = ({ children }) => {
           {/* TAB 2: MY ENQUIRIES */}
           {/* ========================================================= */}
           {activeTab === 'enquiries' && <EnquiriesPage embedded />}
-          {activeTab === 'invoices' && <InvoicesPage embedded />}
+          {POS_ENABLED && activeTab === 'invoices' && <InvoicesPage embedded />}
 
         </main>
       </div>

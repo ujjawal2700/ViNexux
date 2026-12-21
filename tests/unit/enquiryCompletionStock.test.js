@@ -26,7 +26,7 @@ afterEach(() => jest.restoreAllMocks());
 // A transaction test double commits together or restores its initial state.
 // All model calls still have to explicitly join the same session.
 const setup = ({ status = 'in-progress', items, stock = 10, retry = false } = {}) => {
-  let stored = { _id: enquiryId, status, stockDeductedAt: null,
+  let stored = { _id: enquiryId, status, orderDocuments:[{kind:'invoice',productIds:[]}], stockDeductedAt: null,
     items: items || [{ productId, productName: 'Camera', quantity: 3 }], notes: [], customerReplies: [] };
   let products = new Map([
     [productId, { stockQuantity: stock, specifications: [{ key: 'Stock', value: '99' }] }],
@@ -54,8 +54,8 @@ const setup = ({ status = 'in-progress', items, stock = 10, retry = false } = {}
     document.$session = jest.fn();
     document.save = jest.fn(async (options) => {
       expect(options.session).toBe(session);
-      const { _id, status, stockDeductedAt, items, notes, customerReplies } = document;
-      stored = structuredClone({ _id, status, stockDeductedAt, items, notes, customerReplies });
+      const { _id, status, stockDeductedAt, items, notes, customerReplies, orderDocuments } = document;
+      stored = structuredClone({ _id, status, stockDeductedAt, items, notes, customerReplies, orderDocuments });
     });
     document.populate = jest.fn(async () => document);
     return document;

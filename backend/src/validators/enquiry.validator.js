@@ -109,6 +109,7 @@ export const getEnquiriesQuerySchema = {
     userType: z.enum(['customer', 'dealer', 'installer']).optional(),
     userId: z.string().regex(/^[a-f\d]{24}$/i, 'Invalid user ID format').optional(),
     source: z.enum(['storefront', 'whatsapp']).optional(),
+    recordKind: z.enum(['order','availability']).optional(),
     search: z.string().trim().optional(),
     sortBy: z.enum(['createdAt', 'status', 'enquiryNumber']).optional().default('createdAt'),
     sortOrder: z.enum(['asc', 'desc']).optional().default('desc'),

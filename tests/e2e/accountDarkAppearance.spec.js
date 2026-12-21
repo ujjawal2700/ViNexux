@@ -40,7 +40,7 @@ test('dark enquiry heading, hovered rows, filters, invoices and forms have reada
  await setup(page);await page.goto('/account/enquiries');await readable(page.getByRole('heading',{name:'My Enquiries',exact:true}));
  const row=page.locator('.account-area tbody tr').first();await expect(row).toContainText('B2C-000008');await row.hover();await expect(row).not.toHaveCSS('background-color','rgb(248, 250, 252)');await readable(row.locator('td').nth(1));
  const select=page.getByRole('button',{name:'Filter enquiries by status'});await select.click();const selected=page.getByRole('menuitem',{name:'All Statuses',exact:true});await readable(selected);await selected.hover();await readable(selected);await page.keyboard.press('Escape');
- await page.goto('/account/invoices');const download=page.getByRole('button',{name:'Download PDF',exact:true});await readable(download);await download.hover();await readable(download);
+ await page.goto('/account/orders');const refresh=page.getByRole('button',{name:'Refresh orders',exact:true});await readable(refresh);await refresh.hover();await readable(refresh);
  await page.goto('/account/profile/update');await expect(page.getByRole('heading',{name:'Update Profile',exact:true})).toBeVisible();
  const inputs=page.locator('.account-area input:not([type=hidden]):not([type=file])');for(const input of (await inputs.all()).slice(0,3)){await readable(input);await input.focus();await readable(input);}
  await page.goto('/account/notifications');await expect(page.getByRole('button',{name:'Save preferences',exact:true})).toBeVisible();await readable(page.getByRole('button',{name:'Save preferences',exact:true}));

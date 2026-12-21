@@ -1,3 +1,7 @@
+import { z } from 'zod';
+import { uploadSingle } from '../middlewares/upload.middleware.js';
+import { uploadOrderDocument, downloadOrderDocument, removeOrderDocument } from '../services/orderDocuments.service.js';
+import { POS_ENABLED } from '../../../shared/operationsAvailability.js';
 import { adminRecordSection } from '../../../shared/adminRecordRouting.js';
 import { prepareEnquiryBill } from '../services/posEnquiry.service.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
@@ -54,10 +58,30 @@ router.use(authenticate, asyncHandler(async (req, res, next) => {
 
 router.get('/', validate(getEnquiriesQuerySchema), fetchAllEnquiries);
 router.get('/:id/pos-draft', validate(getEnquiryByIdSchema), asyncHandler(async (req, res) => {
+  if (!POS_ENABLED) throw new AppError('POS is temporarily paused. Use order documents.',503,'OPERATIONS_PAUSED');
   const access = req.user.isEmployee ? { role: 'admin', ...req.adminAccess } : req.user;
   if (!canAdmin(access, 'pos', 'read') || !canAdmin(access, 'pos', 'write')) throw new AppError('POS read and write access are required to send an order to billing.', 403, 'FORBIDDEN');
   res.set('Cache-Control', 'private, no-store');
   return ApiResponse.success(res, 'Bill prepared.', await prepareEnquiryBill(req.params.id, req.user._id));
+}));
+// Order-scoped permission checks above run BEFORE parsing any uploaded file.
+router.post('/:id/documents/:kind', uploadSingle('file','order-document'), asyncHandler(async(req,res)=>{
+  let productIds=[];
+  try { productIds=JSON.parse(req.body.productIds || '[]'); } catch { throw new AppError('Invalid product selection.',400,'VALIDATION_ERROR'); }
+  const order=await uploadOrderDocument(req.params.id,req.params.kind,req.file,productIds,req.user._id);
+  return ApiResponse.success(res,'Order document saved.',{enquiry:order});
+}));
+router.get('/:id/documents/:documentId', asyncHandler(async(req,res)=>{
+  const {document,buffer}=await downloadOrderDocument(req.params.id,req.params.documentId);
+  res.set({'Content-Type':document.mimetype,'Content-Disposition':`attachment; filename="${document.kind}-${req.params.id}.${document.format || 'pdf'}"`,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}).send(buffer);
+}));
+router.delete('/:id/documents/:documentId', asyncHandler(async(req,res)=>{
+  await removeOrderDocument(req.params.id,req.params.documentId);return ApiResponse.success(res,'Document removed.');
+}));
+router.put('/:id/dispatch', validate({...getEnquiryByIdSchema,body:z.object({invoiceNumber:z.string().trim().max(100).default(''),courier:z.string().trim().max(150).default(''),docketNumber:z.string().trim().max(100).default(''),boxes:z.number().int().min(0).max(10000).default(0)}).strict()}),asyncHandler(async(req,res)=>{
+  const enquiry=await Enquiry.findOneAndUpdate({_id:req.params.id,enquiryType:{$nin:['out-of-stock','on-demand']}},{$set:{dispatch:req.body}},{new:true,runValidators:true});
+  if(!enquiry)throw new AppError('Order not found.',404,'NOT_FOUND');
+  return ApiResponse.success(res,'Dispatch details saved.',{enquiry});
 }));
 router.get('/:id', validate(getEnquiryByIdSchema), fetchAdminEnquiryById);
 router.put('/:id', validate(adminUpdateEnquiryStatusSchema), changeEnquiryStatus);

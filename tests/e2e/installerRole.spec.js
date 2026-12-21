@@ -49,7 +49,7 @@ test('existing installer session opens storefront account without dealer enrollm
   await page.goto('/account/profile');
   await expect(page).toHaveURL('/account/profile');
   await expect(page.getByRole('link', { name: 'Become a Dealer', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'My Invoices', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'My Orders', exact: true })).toBeVisible();
 });
 
 test('admin edits installer product price from the catalog', async ({ page }) => {

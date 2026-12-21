@@ -16,14 +16,13 @@ for(const width of [320,390,768,1440])test(`billboard and readable mobile accoun
    const menu=page.getByRole('button',{name:'Account menu',exact:true});await expect(menu).toHaveAttribute('aria-expanded','false');
    await expect(page.getByRole('navigation',{name:'Account sidebar'})).toBeHidden();
    const heading=await page.getByRole('heading',{name:'My Profile',exact:true}).boundingBox();expect(heading.y).toBeLessThan(400);
-   const summary=page.getByRole('region',{name:'Account balance summary'});await expect(summary).toContainText('₹1,250.00');
-   await expect(summary.locator('dl')).toHaveCSS('grid-template-columns',/\d+.* \d+/);
+   await expect(page.getByRole('region',{name:'Account balance summary'})).toHaveCount(0);
    await expect(page.getByText(user.email,{exact:true})).toBeVisible();
    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
    await menu.click();const navigation=page.getByRole('navigation',{name:'Account sidebar'});await expect(navigation).toBeVisible();
    await navigation.getByRole('link',{name:'My Quotations',exact:true}).click();await expect(page).toHaveURL('/account/quotations');
    await expect(page.getByRole('button',{name:'Account menu',exact:true})).toHaveAttribute('aria-expanded','false');
-   await page.goto('/account/profile');await expect(page.getByRole('region',{name:'Account balance summary'})).toContainText('₹1,250.00');await expect(page.getByText(user.email,{exact:true})).toBeVisible();await page.screenshot({path:`/tmp/vinexus-profile-${width}.png`,fullPage:false});
+   await page.goto('/account/profile');await expect(page.getByRole('region',{name:'Account balance summary'})).toHaveCount(0);await expect(page.getByText(user.email,{exact:true})).toBeVisible();await page.screenshot({path:`/tmp/vinexus-profile-${width}.png`,fullPage:false});
  } else {
    await expect(page.getByRole('navigation',{name:'Account sidebar'})).toBeVisible();
    if(width>=1024){const support=page.locator('.storefront-support');await expect(support).toHaveCSS('font-size','16px');await expect(support.locator('a>svg').first()).toHaveCSS('width','20px');}

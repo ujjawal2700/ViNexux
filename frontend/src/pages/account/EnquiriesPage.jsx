@@ -48,7 +48,7 @@ export const EnquiriesPage = ({ embedded = false }) => {
       setError(null);
     }
     try {
-      const params = { page: currentPage, limit: 10, sortBy: 'createdAt', sortOrder: 'desc' };
+      const params = { recordKind:'availability', page: currentPage, limit: 10, sortBy: 'createdAt', sortOrder: 'desc' };
       if (statusFilter) params.status = statusFilter;
       if (debouncedSearch) params.search = debouncedSearch;
       const response = await enquiryService.getMyEnquiries(params, { skipGlobalLoader: silent });

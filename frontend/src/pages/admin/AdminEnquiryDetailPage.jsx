@@ -1,3 +1,5 @@
+import {POS_ENABLED} from '../../../../shared/operationsAvailability.js';
+import OrderDocumentDialog from '../../components/admin/OrderDocumentDialog';
 import { adminRecordSection, adminRecordPath } from '../../../../shared/adminRecordRouting.js';
 import OrderPreferences from '../../components/checkout/OrderPreferences';
 import { isAvailabilityEnquiry as isRequestEnquiry } from '../../../../shared/enquiryConversation.js';
@@ -41,7 +43,9 @@ const AdminEnquiryDetailPage = () => {
   const location=useLocation(),navigate=useNavigate();
   const { id } = useParams();
   const { adminAccess } = useOutletContext() || {};
-  const canSendToBilling = canAdmin(adminAccess, 'pos', 'read') && canAdmin(adminAccess, 'pos', 'write');
+  const canSendToBilling = POS_ENABLED ? canAdmin(adminAccess,'pos','read') && canAdmin(adminAccess,'pos','write') : canAdmin(adminAccess, 'orders', 'write') || canAdmin(adminAccess, 'whatsapp-orders', 'write');
+  const [documentOpen,setDocumentOpen]=useState(false);
+  const [documentStatus,setDocumentStatus]=useState(null);
   const [enquiry, setEnquiry] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -96,7 +100,10 @@ const AdminEnquiryDetailPage = () => {
     return () => { cancelled = true; window.clearInterval(timer); window.removeEventListener('focus', refresh); };
   }, [id]);
 
+  useEffect(()=>{if(!loading && enquiry?._id && location.hash === '#order-documents'){const frame=requestAnimationFrame(()=>document.getElementById('order-documents')?.scrollIntoView({block:'start'}));return()=>cancelAnimationFrame(frame);}},[loading,enquiry?._id,location.hash]);
+
   const handleUpdateStatus = async (targetStatus) => {
+    if (!POS_ENABLED && !isRequestEnquiry(enquiry) && targetStatus !== 'spam' && targetStatus !== enquiry.status) {setDocumentStatus(targetStatus);setDocumentOpen(true);return;}
     try {
       await adminService.updateEnquiryStatus(id, { status: targetStatus });
       setToast({ message: targetStatus === 'completed' ? (isRequestEnquiry(enquiry) ? 'Availability enquiry completed.' : 'Enquiry completed. Product stock updated.') : `Enquiry status updated to ${ENQUIRY_STATUS_LABELS[targetStatus]}.`, type: 'success' });
@@ -204,6 +211,7 @@ const AdminEnquiryDetailPage = () => {
     <div className="space-y-6">
       {enquiry.source === 'whatsapp' && <div className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm font-semibold text-green-800">WhatsApp order lead · Saved before opening WhatsApp. Message sending is unconfirmed; follow up with the customer.</div>}
       {isRequestEnquiry(enquiry) && <div className="rounded-lg border border-orange-200 bg-orange-50 p-4 text-sm font-semibold text-orange-800">{enquiry.enquiryType === 'on-demand' ? 'On-demand delivery enquiry' : 'Out-of-stock product enquiry'} · Availability request</div>}
+      {documentOpen && <OrderDocumentDialog order={enquiry} targetStatus={documentStatus} onClose={()=>{setDocumentOpen(false);setDocumentStatus(null);}} onSaved={()=>{setDocumentOpen(false);setDocumentStatus(null);fetchEnquiryDetails();}} readOnly={!canAdmin(adminAccess,adminRecordSection(enquiry),'write')} />}
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
 
       {/* Header Bar */}
@@ -240,6 +248,7 @@ const AdminEnquiryDetailPage = () => {
         </div>
       </div>
 
+      {!isRequestEnquiry(enquiry) && <section id="order-documents" className="scroll-mt-24 space-y-3 rounded-xl border border-border bg-card p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold">Invoice & builty</h2><p className="mt-1 text-sm text-muted-foreground">{enquiry.orderDocuments?.length||0} document(s) · Invoice required for status changes. Builty optional.</p></div><Button variant="outline" onClick={()=>{setDocumentStatus(null);setDocumentOpen(true);}}>Manage order documents</Button></div>{enquiry.dispatch?.invoiceNumber&&<p>Invoice {enquiry.dispatch.invoiceNumber} · {enquiry.dispatch.courier||'Transport not set'} · Docket {enquiry.dispatch.docketNumber||'—'}</p>}</section>}
       {/* Two Column Layout: Customer Details & Lead Workflow */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column: Contact & Address Information */}

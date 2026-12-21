@@ -65,7 +65,7 @@ test('checkout displays and focuses specific contact validation errors and submi
   await expect(page.getByText('Please enter a valid email address.', { exact: true }).first()).toBeVisible();
   await page.getByLabel('Email', { exact: true }).fill('valid@example.test');
   await page.getByRole('button', { name: 'Place order', exact: true }).click();
-  await expect(page).toHaveURL(`/account/enquiries/${id}`);
+  await expect(page).toHaveURL(`/account/orders/${id}`);
   expect(payload.contactName).toBe('Customer Name'); expect(payload.deliveryAddress.line1).toBe('A'); expect(payload.selectedProductIds).toEqual([id]);
 });
 

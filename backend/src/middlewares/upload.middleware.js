@@ -12,6 +12,7 @@ const PROHIBITED_EXTENSIONS = [
 ];
 
 const ALLOWED_MIME_TYPES = {
+  'order-document': ['application/pdf','image/jpeg','image/jpg','image/png','image/webp'],
   kyc: ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/svg+xml'],
   product: ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/svg+xml'],
   banner: ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml', 'video/mp4', 'video/webm', 'video/quicktime'],
@@ -55,6 +56,7 @@ const createUpload = (fields, category, multiple = false) => {
     storage,
     limits: {
       fileSize: category === 'banner' ? BANNER_VIDEO_MAX_BYTES : MAX_FILE_SIZE,
+      ...(category === 'order-document' ? {files:1,fields:1,fieldSize:16*1024} : {}),
       ...(multiple ? { files: fields.length, fields: 1, fieldSize: 32 * 1024 } : {}),
     },
     fileFilter: (req, file, cb) => {

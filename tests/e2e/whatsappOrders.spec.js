@@ -4,7 +4,7 @@ import { buildWhatsAppOrderLink } from '../../shared/whatsappOrder.js';
 const id = '507f1f77bcf86cd799439011', productId = '507f1f77bcf86cd799439012';
 const product = { _id: productId, name: 'Outdoor Camera', modelNumber: 'CAM-1', model: 'Mini PT', variant: '4G', stockQuantity: 10, stockStatus: 'in-stock', standardPrice: 100, isActive: true, images: [], specifications: [] };
 const address = { _id: id, isDefault: true, label: 'Office', line1: '123 Main Road', line2: 'Near Market', city: 'Kota', state: 'Rajasthan', pincode: '324002' };
-const lead = { _id: id, source: 'whatsapp', enquiryNumber: 'VNX-000007', userType: 'customer', contactName: 'E2E Customer', contactEmail: 'customer@example.com', contactPhone: '9876543210', whatsappNumber: '9876543210', deliveryAddress: address, status: 'new', createdAt: new Date().toISOString(), notes: [], customerReplies: [], items: [{ productId, productName: 'Outdoor Camera', modelNumber: 'CAM-1', modelName: 'Mini PT', variantName: '4G', quantity: 2, priceShown: 100 }] };
+const lead = { orderDocuments:[{kind:'invoice',productIds:[]}], _id: id, source: 'whatsapp', enquiryNumber: 'VNX-000007', userType: 'customer', contactName: 'E2E Customer', contactEmail: 'customer@example.com', contactPhone: '9876543210', whatsappNumber: '9876543210', deliveryAddress: address, status: 'new', createdAt: new Date().toISOString(), notes: [], customerReplies: [], items: [{ productId, productName: 'Outdoor Camera', modelNumber: 'CAM-1', modelName: 'Mini PT', variantName: '4G', quantity: 2, priceShown: 100 }] };
 async function setup(page) {
   await mockApi(page); await seedBrowserSession(page, 'account');
   await page.route('**/api/cart', route => route.fulfill({ json: { success: true, data: { cart: { items: [{ productId: product, quantity: 2, priceSnapshot: 100 }] } } } }));
@@ -41,6 +41,7 @@ test('saves WhatsApp lead before chat opens, even without a WhatsApp message, an
       if (route.request().method() === 'PUT') statuses.push(route.request().postDataJSON().status);
       return route.fulfill({ json: { success: true, data: { enquiry: { ...lead, status: statuses.at(-1) || 'new' } } } });
     }
+    if(url.pathname.endsWith('/dispatch'))return route.fulfill({json:{success:true,data:{enquiry:lead}}});
     queueSource = url.searchParams.get('source');
     return route.fulfill({ json: { success: true, data: { enquiries: [lead], pagination: { total: 1 } } } });
   });
@@ -54,6 +55,7 @@ test('saves WhatsApp lead before chat opens, even without a WhatsApp message, an
   await expect(admin.getByText('Saved before opening WhatsApp.', { exact: false })).toBeVisible();
   await admin.getByRole('button', { name: 'Change Status', exact: true }).click();
   await admin.getByRole('menuitem', { name: 'In Progress', exact: true }).click();
+  await admin.getByRole('dialog',{name:'Documents & status update',exact:true}).getByRole('button',{name:'Save documents & update status',exact:true}).click();
   await expect.poll(() => statuses).toEqual(['in-progress']);
   await expect(admin.getByRole('button', { name: 'Change Status', exact: true })).toContainText('In Progress');
   await expect(admin.getByRole('menu')).toHaveCount(0);

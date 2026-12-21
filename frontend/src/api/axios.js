@@ -127,7 +127,7 @@ apiClient.interceptors.request.use(
     if (isMutation && isAdminEndpoint) {
       const access = getAdminAccessState();
       const section = /^\/admin\/enquiries(?:\/|$)/.test(config.url) && window.location.pathname.startsWith('/admin/whatsapp-orders')
-        ? 'whatsapp-orders' : sectionForAdminPath(config.url);
+        ? 'whatsapp-orders' : /^\/admin\/enquiries(?:\/|$)/.test(config.url) && window.location.pathname.startsWith('/admin/orders') ? 'orders' : sectionForAdminPath(config.url);
       if (access?.isEmployee && section && !canAdmin(access, section, 'write')) {
         return Promise.reject(new axios.AxiosError("You don't have write access to this section.", 'ACCESS_DENIED', config, null,
           { status: 403, data: { message: "You don't have write access to this section.", error: { code: 'WRITE_ACCESS_DENIED' } } }));

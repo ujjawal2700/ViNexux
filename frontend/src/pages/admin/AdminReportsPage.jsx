@@ -1,3 +1,4 @@
+import { POS_ENABLED } from '../../../../shared/operationsAvailability.js';
 import React, { useEffect, useState } from 'react';
 import { Download, RefreshCw, BarChart3, Filter } from 'lucide-react';
 import adminService from '../../services/adminService';
@@ -9,7 +10,7 @@ import { REPORT_DEFINITIONS, REPORT_FILTER_OPTIONS, formatReportValue } from '..
 
 const inputClass = 'mt-1 block w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground';
 const buttonClass = 'inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm font-semibold disabled:opacity-50';
-const initial = { type: 'sales', from: '', to: '', startTime: '', endTime: '', search: '', sortBy: 'createdAt', sortOrder: 'desc', page: 1, limit: 25 };
+const initial = { type: POS_ENABLED ? 'sales' : 'enquiries', from: '', to: '', startTime: '', endTime: '', search: '', sortBy: 'createdAt', sortOrder: 'desc', page: 1, limit: 25 };
 const todayIST = () => new Date(Date.now() + 19800000).toISOString().slice(0, 10);
 const clean = filters => Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== ''));
 const Field = ({ label, children }) => <label className="min-w-0 text-xs font-semibold text-muted-foreground">{label}{React.cloneElement(children, { 'aria-label': label })}</label>;
@@ -72,10 +73,10 @@ export default function AdminReportsPage() {
   };
   const referenceFilter = (key, label, entries) => <Field key={key} label={label}><select className={inputClass} value={filters[key] || ''} onChange={e => update(key, e.target.value)}><option value="">All</option>{filters[key] && !entries.some(row => row._id === filters[key]) && <option value={filters[key]}>Selected {label.toLowerCase()}</option>}{entries.map(row => <option key={row._id} value={row._id}>{row.name || row.fullName}{row.sku ? ` · ${row.sku}` : ''}</option>)}</select></Field>;
   return <div className="min-w-0 space-y-5">
-    <AdminPageHeader title="Analytics & reports" subtitle="Detailed operational reports across your catalogue, enquiries, accounts and sales. All dates and times use IST." />
+    <AdminPageHeader title="Analytics & reports" subtitle="Detailed operational reports across your catalogue, enquiries, accounts and orders. All dates and times use IST." />
     <section className="space-y-5 rounded-xl border border-border bg-card p-4 sm:p-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <Field label="Report type"><select className={`${inputClass} min-w-56`} value={filters.type} onChange={e => { setReport(null); setFilters({ ...initial, type: e.target.value }); setLookupSearch(''); }}>{Object.entries(REPORT_DEFINITIONS).map(([value, item]) => <option key={value} value={value}>{item.label}</option>)}</select></Field>
+        <Field label="Report type"><select className={`${inputClass} min-w-56`} value={filters.type} onChange={e => { setReport(null); setFilters({ ...initial, type: e.target.value }); setLookupSearch(''); }}>{Object.entries(REPORT_DEFINITIONS).filter(([key])=>POS_ENABLED || !['sales','returns'].includes(key)).map(([value, item]) => <option key={value} value={value}>{item.label}</option>)}</select></Field>
         <div className="flex flex-wrap gap-2"><button className={buttonClass} onClick={() => setRefresh(v => v + 1)}><RefreshCw size={15} />Refresh</button>{[['pdf', 'PDF'], ['xlsx', 'Excel']].map(([format, label]) => <button key={format} className={buttonClass} disabled={Boolean(exporting || validation || loading || !report)} onClick={() => exportReport(format)}><Download size={15} />{exporting === format ? 'Exporting…' : `Export ${label}`}</button>)}</div>
       </div>
       <div className="flex items-center gap-2 border-t border-border pt-4 text-sm font-bold"><Filter size={15} />Filters <span className="text-xs font-normal text-muted-foreground">{definition.dateLabel} date</span></div>
@@ -104,7 +105,7 @@ export default function AdminReportsPage() {
       <section className="min-w-0 space-y-3"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="flex items-center gap-2 font-bold"><BarChart3 size={18} />{definition.label}</h2><Field label="Rows per page"><select className={inputClass} value={filters.limit} onChange={e => update('limit', Number(e.target.value))}>{[25, 50, 100].map(n => <option key={n}>{n}</option>)}</select></Field></div>
         <Table className="max-h-[65vh]" isLoading={loading} columns={definition.columns.map(c => ({ key: c.key, header: c.label, className: 'min-w-36 max-w-sm', render: value => <span className={`block ${c.type === 'money' || c.type === 'date' ? 'whitespace-nowrap' : 'whitespace-pre-wrap break-words'}`}>{formatReportValue(value, c.type)}</span> }))} data={report?.rows || []} emptyMessage={error ? 'The report could not be loaded.' : 'No records match these filters.'} />
         {!loading && report && <Pagination currentPage={filters.page} totalPages={report.pages || 1} totalItems={report.total || 0} pageSize={filters.limit} onPageChange={page => setFilters(previous => ({ ...previous, page }))} />}
-        <p className="text-xs text-muted-foreground">Totals cover all matched records. Sales totals include voided bills as recorded; net sales exclude voided bills and deduct returns. Product stock value uses current retail prices.</p>
+        <p className="text-xs text-muted-foreground">Totals cover all matched records. Product stock value uses current retail prices.</p>
       </section>
     </>}
   </div>;

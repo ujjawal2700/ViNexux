@@ -1,6 +1,8 @@
 import apiClient from '../api/axios';
 
 export const enquiryService = {
+  async reorder(id) {return (await apiClient.post(`/enquiries/${id}/reorder`)).data;},
+  async downloadDocument(id, documentId) { return (await apiClient.get(`/enquiries/${id}/documents/${documentId}`,{responseType:'blob'})).data; },
   async createWhatsAppOrder(payload) { return (await apiClient.post('/enquiries/whatsapp', payload)).data; },
   async createAvailabilityEnquiry(payload) { return (await apiClient.post('/enquiries/availability', payload)).data; },
   async sendMessage(id, message) { return (await apiClient.post(`/enquiries/${id}/messages`, { message })).data; },

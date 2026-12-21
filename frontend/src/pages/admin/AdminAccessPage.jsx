@@ -1,3 +1,4 @@
+import {POS_ENABLED,LEDGER_ENABLED} from '../../../../shared/operationsAvailability.js';
 import EmployeeScheduleEditor from '../../components/admin/EmployeeScheduleEditor';
 import EmployeeDailyPassword from '../../components/admin/EmployeeDailyPassword';
 import { DEFAULT_WORK_SCHEDULE } from '../../../../shared/employeeWorkSchedule.js';
@@ -9,7 +10,7 @@ import Modal from '../../components/ui/Modal';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { ADMIN_SECTIONS as ALL_ADMIN_SECTIONS } from '../../../../shared/adminAccess.js';
 
-const ADMIN_SECTIONS = ALL_ADMIN_SECTIONS.filter(section=>section.group !== 'Legacy access');
+const ADMIN_SECTIONS = ALL_ADMIN_SECTIONS.filter(section=>section.group !== 'Legacy access' && (LEDGER_ENABLED || section.key !== 'ledger')).map(section=>section.key==='pos'&&!POS_ENABLED?{...section,label:'Bill setup'}:section);
 const emptyPermissions = () => Object.fromEntries(ADMIN_SECTIONS.map(s => [s.key, { read: false, write: false }]));
 const blankRole = () => ({ name: '', description: '', isActive: true, workSchedule: structuredClone(DEFAULT_WORK_SCHEDULE), permissions: emptyPermissions() });
 const blankEmployee = () => ({ fullName: '', email: '', phone: '', password: '', accessRoleId: '', accountStatus: 'active' });

@@ -9,9 +9,11 @@
     "test:providers": "node backend/scripts/check_provider_credentials.mjs",
     "test:e2e": "playwright test",
     "test:e2e:production": "npm --prefix frontend run build && PLAYWRIGHT_PREVIEW=1 playwright test --workers=2",
-    "test:all": "npm run test && npm run test:integration && npm run test:e2e",
-    "test:release": "npm run test:all && npm run test:e2e:production && npm --prefix frontend run lint",
-    "test:integration": "node backend/tests/runAll.js"
+    "test:all": "npm run test && npm run test:integration && npm run test:e2e && npm run test:e2e:legacy",
+    "test:release": "npm run test:all && npm run test:e2e:legacy:production && npm run test:e2e:production && npm --prefix frontend run lint",
+    "test:integration": "node backend/tests/runAll.js",
+    "test:e2e:legacy": "PLAYWRIGHT_LEGACY_OPERATIONS=1 playwright test --workers=2",
+    "test:e2e:legacy:production": "npm --prefix frontend run build -- --config ../tests/helpers/viteLegacyOperations.config.js && PLAYWRIGHT_LEGACY_OPERATIONS=1 PLAYWRIGHT_PREVIEW=1 playwright test --workers=2"
   },
   "devDependencies": {
     "@babel/parser": "^7.29.9",

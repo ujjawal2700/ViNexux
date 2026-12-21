@@ -204,9 +204,9 @@ export const CheckoutEnquiryPage = () => {
 
       const enquiryId = createdEnquiry._id || createdEnquiry.id;
       if (enquiryId) {
-        navigate(`/account/enquiries/${enquiryId}`);
+        navigate(`/account/orders/${enquiryId}`);
       } else {
-        navigate('/account/enquiries');
+        navigate('/account/orders');
       }
     } catch (err) {
       chatWindow?.close();
@@ -259,7 +259,7 @@ export const CheckoutEnquiryPage = () => {
     <h1 className="text-2xl font-bold">WhatsApp order details saved</h1>
     <p>Reference: {savedWhatsApp.enquiry.enquiryNumber}. Our team has your details and can follow up even if you do not send the WhatsApp message.</p>
     {savedWhatsApp.whatsappUrl && <a className="inline-block rounded-lg bg-emerald-700 px-5 py-3 font-bold text-white" href={savedWhatsApp.whatsappUrl} target="_blank" rel="noopener noreferrer">Continue to WhatsApp</a>}
-    <Link className="block font-semibold text-primary" to={`/account/enquiries/${savedWhatsApp.enquiry._id}`}>View saved order details</Link>
+    <Link className="block font-semibold text-primary" to={`/account/orders/${savedWhatsApp.enquiry._id}`}>View saved order details</Link>
   </div>;
 
   return <div className="checkout-studio">

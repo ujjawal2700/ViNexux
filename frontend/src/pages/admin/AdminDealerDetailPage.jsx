@@ -1,3 +1,4 @@
+import { LEDGER_ENABLED } from '../../../../shared/operationsAvailability.js';
 import AccountQuotationsActions from '../../components/admin/AccountQuotationsActions';
 import AccountRoleAction from '../../components/admin/AccountRoleAction';
 import DealerDiscountHelp from '../../components/admin/DealerDiscountHelp';
@@ -172,7 +173,7 @@ const AdminDealerDetailPage = ({ mode = 'verification' }) => {
 
   return (
     <div className="space-y-6">
-      {canSetDiscount && <AccountBalancePanel userId={userObj._id} />}
+      {LEDGER_ENABLED && canSetDiscount && <AccountBalancePanel userId={userObj._id} />}
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
 
 <div className="rounded-xl border border-border bg-card p-4"><DealerReviewAttribution profile={profile} /></div>

@@ -32,7 +32,7 @@ test('fresh panel silently starts at the newest event and cursor feed paginates 
   jest.spyOn(AdminArrival, 'find').mockReturnValue({ sort() { return this; }, limit: count => { expect(count).toBe(51); return { lean: async () => rows }; } });
   const result = await adminArrivalService.list(id);
   expect(result.arrivals).toHaveLength(50); expect(result.hasMore).toBe(true); expect(result.cursor).toBe(rows[49]._id);
-  expect(AdminArrival.find).toHaveBeenCalledWith({ _id: { $gt: id } });
+  expect(AdminArrival.find).toHaveBeenCalledWith(expect.objectContaining({ _id: { $gt: id }, link: { $not: /^\/admin\/pos/ } }));
 });
 test('arrival feed is reserved for super admins', () => {
   for (const user of [{ role: 'customer' }, { role: 'admin', isEmployee: true }]) {

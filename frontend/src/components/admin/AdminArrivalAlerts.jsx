@@ -1,3 +1,4 @@
+import {POS_ENABLED} from '../../../../shared/operationsAvailability.js';
 import './admin-arrivals.css';
 import { customerTypeLabel } from '../../../../shared/adminRecordRouting.js';
 import { useEffect, useRef, useState } from 'react';
@@ -15,7 +16,7 @@ function ArrivalAlerts({ account }) {
   const accountId = account?._id || account?.id;
   const allowed = isSuperAdmin(account);
   const storageKey=`vinexus_admin_arrivals_${accountId}`;
-  const [queue,setQueue]=useState(()=>{try{return JSON.parse(sessionStorage.getItem(storageKey)||'[]').filter(item=>/^\/admin\/(?:orders|enquiries|whatsapp-orders|pos|quotations)(?:[/?]|$)/.test(item.link||''));}catch{return [];}});
+  const [queue,setQueue]=useState(()=>{try{return JSON.parse(sessionStorage.getItem(storageKey)||'[]').filter(item=>(POS_ENABLED || !item.link?.startsWith('/admin/pos')) && /^\/admin\/(?:orders|enquiries|whatsapp-orders|pos|quotations)(?:[/?]|$)/.test(item.link||''));}catch{return [];}});
   useEffect(()=>{try{sessionStorage.setItem(storageKey,JSON.stringify(queue));}catch{/* Retain the live stack if session storage is full. */}},[queue,storageKey]);
   const dismiss=id=>setQueue(items=>items.filter(item=>item._id!==id));
   const [soundReady, setSoundReady] = useState(isNotificationSoundReady);
@@ -26,6 +27,7 @@ function ArrivalAlerts({ account }) {
     const receive = arrival => {
       const key = String(arrival._id || arrival.data?.arrivalId || '');
       const link = arrival.link || arrival.data?.link;
+      if (!POS_ENABLED && link?.startsWith('/admin/pos')) return;
       if (!key || !/^\/admin\/(?:orders|enquiries|whatsapp-orders|pos|quotations)(?:[/?]|$)/.test(link || '') || seen.current.has(key) || cancelled) return;
       seen.current.add(key);
       if (seen.current.size > 2000) seen.current.delete(seen.current.values().next().value);

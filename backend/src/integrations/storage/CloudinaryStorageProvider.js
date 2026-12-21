@@ -55,6 +55,7 @@ export class CloudinaryStorageProvider extends StorageProvider {
       const uploadStream = cloudinary.uploader.upload_stream(
         {
           folder: cleanFolder,
+          ...(category === 'order-document' ? {type:'authenticated'} : {}),
           resource_type: resourceType,
           use_filename: false,
           unique_filename: true,
@@ -86,6 +87,14 @@ export class CloudinaryStorageProvider extends StorageProvider {
     });
   }
 
+  async readOrderDocument(document) {
+    const client = await this.getClient();
+    const url = client.url(document.publicId, {resource_type:document.resourceType, type:'authenticated', sign_url:true, secure:true});
+    const response = await fetch(url, {signal:AbortSignal.timeout(20000)});
+    if (!response.ok) throw new AppError('Document download is temporarily unavailable.',502,'STORAGE_ERROR');
+    return Buffer.from(await response.arrayBuffer());
+  }
+
   async deleteFile(publicId) {
     if (!publicId) {
       return { success: true, publicId: '' };
@@ -104,7 +113,7 @@ export class CloudinaryStorageProvider extends StorageProvider {
       // Cloudinary stores images, raw documents and videos in separate namespaces.
       let result;
       for (const resourceType of ['image', 'raw', 'video']) {
-        result = await cloudinary.uploader.destroy(publicId, { resource_type: resourceType, invalidate: true });
+        result = await cloudinary.uploader.destroy(publicId, { resource_type: resourceType, invalidate: true, ...(publicId.startsWith('vinexus/order-documents/')?{type:'authenticated'}:{}) });
         if (result.result === 'ok') break;
         if (result.result !== 'not found') throw new Error(`Unexpected deletion result: ${result.result}`);
       }

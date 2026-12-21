@@ -41,7 +41,7 @@ for(const width of [390,1440]) for(const method of ['bank','upi']) test(`two-ste
  await expect(page.getByLabel('Transaction / UTR reference (optional)',{exact:true})).toHaveCSS('font-size','16px');
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  await page.screenshot({path:`/tmp/vinexus-checkout-${width}-${method}.png`,fullPage:false});
- await page.getByRole('button',{name:'Place order',exact:true}).click();await expect(page).toHaveURL(`/account/enquiries/${id}`);
+ await page.getByRole('button',{name:'Place order',exact:true}).click();await expect(page).toHaveURL(`/account/orders/${id}`);
  expect(saved).toMatchObject({shippingMethod:method==='bank'?'courier':'transport',paymentMethod:method,paymentReference:'UTR-54321',selectedProductIds:[productId]});
  const preferences=page.getByRole('region',{name:'Shipping and payment'});await expect(preferences).toContainText('UTR-54321');
  const admin=await browser.newPage();await mockApi(admin);await seedBrowserSession(admin,'admin');await admin.route(`**/api/admin/enquiries/${id}`,route=>route.fulfill({json:{success:true,data:{enquiry:saved}}}));await admin.goto(`/admin/enquiries/${id}`);await expect(admin.getByRole('region',{name:'Shipping and payment'})).toContainText('UTR-54321');await expect(admin.getByRole('region',{name:'Shipping and payment'})).toContainText('payment verification');await admin.close();

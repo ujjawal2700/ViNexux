@@ -19,6 +19,7 @@ export const ADMIN_NAV_GROUPS = [
   ] },
   { label: 'Sales & Enquiries', items: [
     { label: 'Account Ledger', path: '/admin/ledger', icon: 'BookOpen', keywords: 'outstanding dues credit balance payments opening balance statement' },
+    { label: 'Bill setup', path: '/admin/bill-setup', icon: 'Settings2', keywords: 'invoice business identity bank settings' },
     { label: 'Offline POS Billing', path: '/admin/pos', icon: 'Receipt', keywords: 'invoice sale payment' },
     { label: 'Quotations', path: '/admin/customer-quotations', alternatePaths: ['/admin/quotations'], icon: 'FileText', keywords: 'customer admin user installer dealer quick quote cctv estimate pdf' },
     { label: 'Orders', path: '/admin/orders', icon: 'Receipt', keywords: 'checkout customer dealer installer purchase' },

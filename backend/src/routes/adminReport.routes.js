@@ -1,3 +1,5 @@
+import { POS_ENABLED } from '../../../shared/operationsAvailability.js';
+import { AppError } from '../utils/AppError.js';
 import { Product } from '../models/Product.js';
 import { Category } from '../models/Category.js';
 import { Brand } from '../models/Brand.js';
@@ -26,6 +28,9 @@ const router = Router();
 
 // Protected Admin Reports Operations
 router.use(authenticate, authorize('admin'));
+router.use((req,res,next)=>{if(!POS_ENABLED && req.path.startsWith('/detailed') && !req.query.type)req.query.type='enquiries';next();});
+// Retain POS report implementations, but pause their public entry points.
+router.use((req,res,next)=>!POS_ENABLED && (['sales','returns'].includes(req.query.type) || /^\/(sales|returns)(\/|$)/.test(req.path)) ? next(new AppError('POS reports are temporarily paused.',503,'OPERATIONS_PAUSED')):next());
 
 router.get('/options', validate({ query: z.object({ search: z.string().trim().max(150).default('') }) }), asyncHandler(async (req, res) => {
   const search = req.query.search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

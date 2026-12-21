@@ -21,10 +21,10 @@ export default function StorefrontSnowfall() {
     if (!allowed || !host.current) return undefined;
     let cancelled = false;
     const viewport = window.matchMedia('(max-width: 767px)');
-    const resize = () => engine.current?.update({ count: viewport.matches ? 5 : 10 });
+    const resize = () => engine.current?.update({ count: viewport.matches ? 10 : 24 });
     import('falling-snow').then(({ Snowfall }) => {
       if (cancelled || !host.current) return;
-      engine.current = new Snowfall({ container: host.current, flake: 'mixed', count: viewport.matches ? 5 : 10,
+      engine.current = new Snowfall({ container: host.current, flake: 'mixed', count: viewport.matches ? 10 : 24,
         speed: .7, wind: .18, depth: .45, ...appearance(latestDark.current),
         zIndex: 1, respectReducedMotion: true });
     }).catch(() => { /* A failed decorative chunk must not block shopping. */ });

@@ -147,14 +147,14 @@ test('POS employee sidebar hides empty groups and search expands matching access
     accessRoleName: 'POS operator', permissions: { pos: { read: true, write: true } } };
   await page.route('**/api/auth/refresh-token', route => route.fulfill({ json: { success: true, data: { accessToken: 'employee-token', refreshToken: 'employee-refresh', user: employee } } }));
   await page.route('**/api/admin/access/self', route => route.fulfill({ json: { success: true, data: { access: employee } } }));
-  await page.goto('/admin/pos');
+  await page.goto('/admin/bill-setup');
   const sidebar = page.locator('aside');
   await expect(sidebar.getByRole('region', { name: 'Sales & Enquiries' })).toBeVisible();
   for (const name of ['Website & Content', 'Catalog & Inventory', 'People & Access', 'Overview']) await expect(sidebar.getByRole('region', { name, exact: true })).toHaveCount(0);
   await sidebar.getByRole('button', { name: 'Sales & Enquiries', exact: true }).click();
-  await expect(sidebar.getByRole('link', { name: 'Offline POS Billing' })).toHaveCount(0);
-  await sidebar.getByRole('textbox', { name: 'Search sidebar sections' }).fill('billing');
-  await expect(sidebar.getByRole('link', { name: 'Offline POS Billing' })).toBeVisible();
+  await expect(sidebar.getByRole('link', { name: 'Bill setup' })).toHaveCount(0);
+  await sidebar.getByRole('textbox', { name: 'Search sidebar sections' }).fill('bill');
+  await expect(sidebar.getByRole('link', { name: 'Bill setup' })).toBeVisible();
   await sidebar.getByRole('textbox', { name: 'Search sidebar sections' }).fill('cms');
   await expect(sidebar.getByText('No accessible sections match your search.')).toBeVisible();
   await expect(sidebar.getByRole('region')).toHaveCount(0);

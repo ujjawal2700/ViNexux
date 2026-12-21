@@ -1,4 +1,3 @@
-import { posInvoiceFixture } from '../helpers/posFixture.js';
 import { test, expect } from '@playwright/test';
 import { mockApi, seedBrowserSession } from './mockApi.js';
 const id = '507f1f77bcf86cd799439011', secondId = '507f1f77bcf86cd799439012';
@@ -69,16 +68,10 @@ test('customers never see or ring a super admin arrival notification', async ({ 
   await expect(page.getByRole('status', { name: 'Push notification' })).toHaveCount(0);
 });
 
-test('new POS order banner opens the saved invoice directly', async ({ page }) => {
-  await setup(page);
-  const sale = posInvoiceFixture();
-  await page.route(`**/api/admin/pos/sales/${sale._id}`, route => route.fulfill({ json: { success: true, data: sale } }));
-  await page.goto('/admin/products');
-  await page.getByRole('button', { name: 'Enable alert sound' }).click();
-  await page.evaluate(({ id, saleId }) => window.dispatchEvent(new CustomEvent('vinexus-push', { detail: { title: 'New order received', body: 'POS order', data: { type: 'admin-arrival', arrivalId: id, link: `/admin/pos?invoice=${saleId}` } } })), { id, saleId: sale._id });
-  await page.getByRole('status', { name: 'New order or enquiry' }).getByRole('link').click();
-  await expect(page.getByRole('dialog')).toContainText(sale.invoiceNumber);
-  await expect(page.getByRole('dialog')).toContainText('Sample Customer');
+test('paused POS arrival links do not appear in incoming notifications',async({page})=>{
+ await setup(page);await page.goto('/admin/products');
+ await page.evaluate(id=>window.dispatchEvent(new CustomEvent('vinexus-push',{detail:{title:'New order received',data:{type:'admin-arrival',arrivalId:id,link:`/admin/pos?invoice=${id}`}}})),id);
+ await expect(page.getByRole('status',{name:'New order or enquiry'})).toHaveCount(0);
 });
 
 test('enabling sound during a visible arrival rings it once and offers a test', async ({ page }) => {

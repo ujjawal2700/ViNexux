@@ -1,3 +1,4 @@
+import { POS_ENABLED } from '../../../shared/operationsAvailability.js';
 import { deliveryNoteService } from '../services/deliveryNote.service.js';
 import { isSuperAdmin, canAdmin } from '../../../shared/adminAccess.js';
 import { AppError } from '../utils/AppError.js';
@@ -20,6 +21,8 @@ import { additionalChargesSchema, freightSchema, billDiscountSchema, posCreateSa
 export const requireReturnSuperAdmin = (req, res, next) => isSuperAdmin(req.user) ? next() : next(new AppError('Only super admins can edit invoices or record sale returns and refunds.', 403, 'FORBIDDEN'));
 const router = Router();
 router.use(authenticate, authorize('admin'));
+// Business pause: all POS handlers below remain intact. Only Bill setup is active.
+router.use((req,res,next) => POS_ENABLED || req.path === '/settings' ? next() : next(new AppError('POS is temporarily paused. Manage documents from the order detail page.',503,'OPERATIONS_PAUSED')));
 const requireOrderAccess = asyncHandler(async (req, res, next) => {
   if (req.body.sourceEnquiryId) {
     const access = req.user.isEmployee ? { role: 'admin', ...req.adminAccess } : req.user;

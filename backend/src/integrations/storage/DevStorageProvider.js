@@ -32,6 +32,7 @@ export class DevStorageProvider extends StorageProvider {
       folder: cleanFolder,
       category: category || 'general',
       uploadedAt: new Date(),
+      ...(category === 'order-document' ? {buffer:Buffer.from(buffer)} : {}),
     };
 
     this.uploadedFiles.set(publicId, metadata);
@@ -52,6 +53,12 @@ export class DevStorageProvider extends StorageProvider {
       format: extension,
       bytes,
     };
+  }
+
+  async readOrderDocument(document) {
+    const stored=this.uploadedFiles.get(document.publicId);
+    if (!stored?.buffer) throw new Error('Document is no longer available in development storage.');
+    return stored.buffer;
   }
 
   async deleteFile(publicId) {

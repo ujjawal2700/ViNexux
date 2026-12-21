@@ -1,3 +1,4 @@
+import {isPausedOperationsPath} from '../../../shared/operationsAvailability.js';
 import ThemeToggle from '../components/ui/ThemeToggle';
 import AdminPrivacyGuard, { useAdminPrivacy } from '../components/admin/AdminPrivacyGuard';
 import AdminArrivalAlerts from '../components/admin/AdminArrivalAlerts';
@@ -212,7 +213,7 @@ const AdminLayoutContent = () => {
               else navigate('/admin/dashboard', { replace: true });
             }}>
               <AdminLocationNotice />
-              {canVisitAdmin(access, location.pathname) ? <>
+              {isPausedOperationsPath(location.pathname) ? <Navigate replace to={canVisitAdmin(access,'/admin/orders')?'/admin/orders':'/admin/bill-setup'} /> : canVisitAdmin(access, location.pathname) ? <>
                 {access?.isEmployee && !canAdmin(access, sectionForAdminPath(location.pathname), 'write') && <p className="mb-4 rounded-lg bg-primary/5 p-3 text-sm text-primary">Read-only access · your role can view this section. Changes are disabled.</p>}
                 {access?.isEmployee && !canAdmin(access, sectionForAdminPath(location.pathname), 'read') ? <div className="rounded-xl border bg-card p-6"><h2 className="font-bold">Write-only access</h2><p className="mt-2 text-sm text-muted-foreground">Your role can submit changes through authorized actions, but cannot browse existing records. Ask your super admin for read access to use this section’s management screens.</p></div> : <Outlet key={location.pathname} context={{ adminAccess: access }} />}
               </> : location.pathname === '/admin/dashboard' && availableNav.some(item => canVisitAdmin(access, item.path) && item.path !== '/admin/dashboard') ? <Navigate replace to={availableNav.find(item => canVisitAdmin(access, item.path) && item.path !== '/admin/dashboard').path} /> : <div className="rounded-xl border bg-card p-6"><h2 className="text-lg font-bold">This section is outside your role</h2><p className="mt-2 text-sm text-muted-foreground">Choose an available section in the sidebar or ask your super admin to update your access.</p><Link to="/admin/profile" className="mt-4 inline-block font-semibold text-primary">Open my profile</Link></div>}

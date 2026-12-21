@@ -37,10 +37,11 @@ test('shared invoice asks for the purchase phone and verifies OTP before showing
   await expect(page.getByRole('heading', { name: invoice.invoiceNumber })).toBeVisible();
 });
 
-test('account invoices are accessible from the profile sidebar and download a PDF', async ({ page }) => {
+test('preserved invoice history downloads PDFs while the account sidebar uses My Orders', async ({ page }) => {
   await history(page, null); await seedBrowserSession(page, 'account');
   await page.goto('/account/profile');
-  await page.getByRole('link', { name: 'My Invoices', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'My Orders', exact: true })).toBeVisible();
+  await page.goto('/account/invoices');
   await expect(page).toHaveURL('/account/invoices');
   await expect(page.getByRole('heading', { name: 'My invoices', exact: true })).toBeVisible();
   await expect(page.getByText('12V 1A Wall Adapter × 1')).toBeVisible();

@@ -1,3 +1,4 @@
+import { POS_ENABLED, LEDGER_ENABLED } from '../../../shared/operationsAvailability.js';
 import { adminQuotationRoutes, receivedQuotationRoutes } from './adminQuotation.routes.js';
 import adminInstallerRoutes from './adminInstaller.routes.js';
 import ledgerRoutes from './ledger.routes.js';
@@ -68,8 +69,9 @@ router.use('/admin/access', adminAccessRoutes);
 router.use('/admin/super-admins', superAdminRoutes);
 router.use('/admin', adminRoutes);
 router.use('/admin/pos', posRoutes);
-router.use('/admin/ledger', ledgerRoutes);
-router.use('/pos', publicPosRoutes);
+// Temporarily commented out; do not delete ledger routes or persisted data.
+router.use('/admin/ledger', (req,res,next) => LEDGER_ENABLED ? next() : res.status(503).json({success:false,message:'Account ledger is temporarily paused.'}), ledgerRoutes);
+router.use('/pos', (req,res,next) => POS_ENABLED ? next() : res.status(503).json({success:false,message:'POS is temporarily paused. Use My Orders for order documents.'}), publicPosRoutes);
 router.use('/admin/categories', adminCategoryRoutes);
 router.use('/admin/products', adminProductRoutes);
 router.use('/admin/filters', adminFilterRoutes);

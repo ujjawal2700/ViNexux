@@ -5,9 +5,9 @@ const posEmployee = { role: 'admin', isEmployee: true, accessRoleActive: true, p
 test('sidebar omits unauthorized items and empty category headings', () => {
   const groups = visibleAdminNavigation(posEmployee);
   expect(groups.map(group => group.label)).toEqual(['Sales & Enquiries', 'My Account']);
-  expect(groups[0].items.map(item => item.path)).toEqual(['/admin/pos']);
+  expect(groups[0].items.map(item => item.path)).toEqual(['/admin/bill-setup']);
   expect(visibleAdminNavigation(posEmployee, 'cms')).toEqual([]);
-  expect(visibleAdminNavigation(posEmployee, 'billing')[0].items[0].path).toBe('/admin/pos');
+  expect(visibleAdminNavigation(posEmployee, 'bill')[0].items[0].path).toBe('/admin/bill-setup');
 });
 test('search matches labels, aliases, groups and nested category sections', () => {
   const owner = { role: 'admin' };

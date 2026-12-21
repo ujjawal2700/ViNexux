@@ -70,6 +70,8 @@ try {
   assert.equal(billedCard.quantity,3);
   const billed=calculatePosBill(billing.draft.items,{taxMode:'inclusive',roundOff:false});
   assert.equal(billed.items.find(item=>item.productId===String(card._id)).lineTotal,200);
+  // Reward stock is fulfilled only after the admin has attached invoice coverage.
+  await Enquiry.updateOne({_id:saved._id},{$push:{orderDocuments:{kind:'invoice',url:'https://example.test/offer-invoice.pdf',name:'Offer invoice',productIds:[]}}});
   status(await call('put',`/admin/enquiries/${saved._id}/status`,{status:'in-progress'},admin));
   status(await call('put',`/admin/enquiries/${saved._id}/status`,{status:'completed'},admin));
   assert.equal((await Product.findById(coin._id)).stockQuantity,4);

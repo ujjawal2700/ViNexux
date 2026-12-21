@@ -316,6 +316,8 @@ const runCartEnquiryPRDTests = async () => {
     // -------------------------------------------------------------
     // CHECKLIST 8 & 9: Enquiry status workflow & Admin note
     // -------------------------------------------------------------
+    // Fulfilment status changes now require manual invoice coverage.
+    await Enquiry.updateOne({_id:enq._id},{$push:{orderDocuments:{kind:'invoice',url:'https://example.test/invoice.pdf',name:'Test invoice',productIds:[]}}});
     console.log('8 & 9. Testing: [ ] Enquiry status workflow & [ ] Admin note...');
     // Step A: status new -> in-progress + admin note
     const s1 = await request(`/api/admin/enquiries/${enq._id}/status`, { method: 'PUT', headers: adminHeaders }, {
