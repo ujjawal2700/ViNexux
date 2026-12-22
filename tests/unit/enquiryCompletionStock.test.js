@@ -229,11 +229,20 @@ describe('admin order workflow corrections', () => {
   });
 });
 
-test('reopening spam orders still requires an invoice except when marking spam', async () => {
+test('orders change status freely without an invoice; only closing requires one', async () => {
   const state = setup({ status: 'spam', orderDocuments: [] });
-  await expect(updateEnquiryStatus(enquiryId, { status: 'new' }, adminId)).rejects.toMatchObject({ errorCode: 'INVOICE_REQUIRED' });
-  expect(state.read().status).toBe('spam');
+  await expect(updateEnquiryStatus(enquiryId, { status: 'new' }, adminId)).resolves.toBeDefined();
+  expect(state.read().status).toBe('new');
+  await expect(updateEnquiryStatus(enquiryId, { status: 'in-progress' }, adminId)).resolves.toBeDefined();
+  expect(state.read().status).toBe('in-progress');
+  await expect(updateEnquiryStatus(enquiryId, { status: 'closed' }, adminId)).rejects.toMatchObject({ errorCode: 'INVOICE_REQUIRED' });
+  expect(state.read().status).toBe('in-progress');
   await expect(updateEnquiryStatus(enquiryId, { status: 'spam' }, adminId)).resolves.toBeDefined();
+});
+test('an order with a whole-order invoice can be closed', async () => {
+  const state = setup({ status: 'in-progress' });
+  await expect(updateEnquiryStatus(enquiryId, { status: 'closed' }, adminId)).resolves.toBeDefined();
+  expect(state.read().status).toBe('closed');
 });
 test('availability enquiries keep their workflow and legacy order statuses can be reopened', () => {
   for (const enquiryType of ['out-of-stock', 'on-demand']) expect(allowedAdminStatusTransitions({ enquiryType, status: 'spam' })).toEqual([]);

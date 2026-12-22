@@ -1,5 +1,5 @@
 import {test,expect} from '@jest/globals';
-import {assertOrderInvoice} from '../../shared/orderDocuments.js';
+import {assertOrderInvoice,invoiceRequiredForStatus} from '../../shared/orderDocuments.js';
 import {visibleAdminNavigation} from '../../shared/adminNavigation.js';
 import {canVisitAdmin} from '../../shared/adminAccess.js';
 const items=[{productId:'a'},{productId:{_id:'b'}},{productId:'gift',isReward:true}];
@@ -26,4 +26,8 @@ test('order paperwork uses authenticated Cloudinary upload and download namespac
  await provider.uploadFile({buffer:Buffer.from('test'),originalname:'invoice.pdf',mimetype:'application/pdf',folder:'vinexus/order-documents/order',category:'order-document'});
  expect(options.type).toBe('authenticated');expect(options.resource_type).toBe('raw');
  await provider.deleteFile('vinexus/order-documents/order/doc.pdf');expect(destroy.type).toBe('authenticated');
+});
+test('invoice is mandatory only when closing an order',()=>{
+ expect(invoiceRequiredForStatus('closed')).toBe(true);
+ for(const status of ['new','in-progress','completed','spam',null,undefined])expect(invoiceRequiredForStatus(status)).toBe(false);
 });

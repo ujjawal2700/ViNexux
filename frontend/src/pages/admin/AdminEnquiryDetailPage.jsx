@@ -249,7 +249,7 @@ const AdminEnquiryDetailPage = () => {
         </div>
       </div>
 
-      {!isRequestEnquiry(enquiry) && <section id="order-documents" className="scroll-mt-24 space-y-3 rounded-xl border border-border bg-card p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold">Invoice & builty</h2><p className="mt-1 text-sm text-muted-foreground">{enquiry.orderDocuments?.length||0} document(s) · Invoice required for status changes. Builty optional.</p></div><Button variant="outline" onClick={()=>{setDocumentStatus(null);setDocumentOpen(true);}}>Manage order documents</Button></div>{enquiry.dispatch?.invoiceNumber&&<p>Invoice {enquiry.dispatch.invoiceNumber} · {enquiry.dispatch.courier||'Transport not set'} · Docket {enquiry.dispatch.docketNumber||'—'}</p>}</section>}
+      {!isRequestEnquiry(enquiry) && <section id="order-documents" className="scroll-mt-24 space-y-3 rounded-xl border border-border bg-card p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold">Invoice & builty</h2><p className="mt-1 text-sm text-muted-foreground">{enquiry.orderDocuments?.length||0} document(s) · Invoice required to close the order. Builty optional.</p></div><Button variant="outline" onClick={()=>{setDocumentStatus(null);setDocumentOpen(true);}}>Manage order documents</Button></div>{enquiry.dispatch?.invoiceNumber&&<p>Invoice {enquiry.dispatch.invoiceNumber} · {enquiry.dispatch.courier||'Transport not set'} · Docket {enquiry.dispatch.docketNumber||'—'}</p>}</section>}
       {/* Two Column Layout: Customer Details & Lead Workflow */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column: Contact & Address Information */}

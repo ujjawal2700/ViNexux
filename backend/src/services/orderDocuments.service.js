@@ -28,14 +28,14 @@ export async function downloadOrderDocument(id, documentId, userId) {
   return {document,buffer:await getStorageProvider().readOrderDocument(document)};
 }
 export async function removeOrderDocument(id, documentId) {
-  const {assertOrderInvoice}=await import('../../../shared/orderDocuments.js');
+  const {assertOrderInvoice,invoiceRequiredForStatus}=await import('../../../shared/orderDocuments.js');
   const session=await mongoose.startSession();let document;
   try{await session.withTransaction(async()=>{
     const order=await Enquiry.findById(id).session(session);
     document=order?.orderDocuments?.find(doc=>String(doc._id)===documentId);
     if(!document)throw new AppError('Document not found.',404,'NOT_FOUND');
     const remaining=order.orderDocuments.filter(doc=>String(doc._id)!==documentId);
-    if(!['new','spam'].includes(order.status)&&assertOrderInvoice({items:order.items,orderDocuments:remaining}))throw new AppError('Upload the replacement invoice before removing this document.',409,'INVOICE_REQUIRED');
+    if(invoiceRequiredForStatus(order.status)&&assertOrderInvoice({items:order.items,orderDocuments:remaining}))throw new AppError('Upload the replacement invoice before removing this document.',409,'INVOICE_REQUIRED');
     order.orderDocuments=remaining;await order.save({session});
   });}finally{await session.endSession();}
   // Persistent asset cleanup intents are retried by the existing cleanup worker.

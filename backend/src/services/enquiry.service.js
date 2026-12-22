@@ -1,7 +1,7 @@
 import { accountIdentity } from '../../../shared/accountIdentity.js';
 import { DealerProfile } from '../models/DealerProfile.js';
 import { POS_ENABLED } from '../../../shared/operationsAvailability.js';
-import { assertOrderInvoice } from '../../../shared/orderDocuments.js';
+import { assertOrderInvoice, invoiceRequiredForStatus } from '../../../shared/orderDocuments.js';
 import { SHIPPING_METHODS, PAYMENT_METHODS } from '../../../shared/checkoutOptions.js';
 import { calculateOfferRewards } from './offer.service.js';
 import { createProductEnquiry } from './enquirySubmission.service.js';
@@ -456,7 +456,7 @@ export const updateEnquiryStatus = async (enquiryId, updateData = {}, adminUserI
       oldStatus = canonicalEnquiryStatus(enquiry.status);
       enquiry.status = oldStatus;
       if (status && status !== oldStatus) {
-        if (!POS_ENABLED && !['out-of-stock','on-demand'].includes(enquiry.enquiryType) && status !== 'spam') {
+        if (!POS_ENABLED && !['out-of-stock','on-demand'].includes(enquiry.enquiryType) && invoiceRequiredForStatus(status)) {
           const missing = assertOrderInvoice(enquiry);
           if (missing) throw new AppError(missing, 400, 'INVOICE_REQUIRED');
         }

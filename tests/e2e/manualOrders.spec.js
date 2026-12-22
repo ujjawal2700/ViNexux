@@ -29,12 +29,24 @@ test('POS and ledger entry points are paused, related links divert to documents,
  await page.getByRole('button',{name:'Save invoice setup',exact:true}).click();await expect.poll(()=>setupSaves).toBe(1);
  await page.goto(`/admin/orders/${id}`);await expect(page.getByRole('button',{name:'Send to billing',exact:true})).toHaveCount(0);await page.getByRole('link',{name:'Order documents',exact:true}).click();await expect(page).toHaveURL(new RegExp(`#order-documents$`));await expect(page.getByRole('button',{name:'Manage order documents',exact:true})).toBeVisible();expect(state.writes).toBe(0);
 });
-test('order table requires invoice before status change, cancels safely, and exempts spam',async({page})=>{
+test('order table offers documents on status change but requires an invoice only to close, cancels safely, and exempts spam',async({page})=>{
  const state=await setup(page);await page.goto('/admin/orders');const row=page.getByRole('row').filter({hasText:'ORD-100'});
- await row.locator('select').selectOption('in-progress');const dialog=page.getByRole('dialog',{name:'Documents & status update',exact:true});await expect(dialog).toBeVisible();
- await dialog.getByRole('button',{name:'Save documents & update status',exact:true}).click();await expect(dialog.getByRole('alert')).toContainText('invoice');expect(state.writes).toBe(0);
- await dialog.getByRole('button',{name:'Cancel',exact:true}).click();await expect(dialog).toHaveCount(0);expect(state.order.status).toBe('new');
- await row.locator('select').selectOption('spam');await expect.poll(()=>state.order.status).toBe('spam');await expect(dialog).toHaveCount(0);expect(state.uploads).toBe(0);
+ const dialog=page.getByRole('dialog',{name:'Documents & status update',exact:true});
+ // Ordinary status changes still show the document popup, but an invoice is optional.
+ await row.locator('select').selectOption('in-progress');await expect(dialog).toBeVisible();
+ await expect(dialog).toContainText('Documents are optional for this status change');await expect(dialog).toContainText('Required only to close the order');
+ await dialog.getByRole('button',{name:'Save documents & update status',exact:true}).click();await expect(dialog).toHaveCount(0);
+ await expect.poll(()=>state.order.status).toBe('in-progress');expect(state.writes).toBe(1);expect(state.uploads).toBe(0);
+ // Closing without an invoice is blocked; cancel keeps the previous status.
+ await row.locator('select').selectOption('closed');await expect(dialog).toBeVisible();await expect(dialog).toContainText('Add an invoice before closing this order');
+ await dialog.getByRole('button',{name:'Save documents & update status',exact:true}).click();await expect(dialog.getByRole('alert')).toContainText('invoice');expect(state.writes).toBe(1);
+ await dialog.getByRole('button',{name:'Cancel',exact:true}).click();await expect(dialog).toHaveCount(0);expect(state.order.status).toBe('in-progress');
+ // Uploading an invoice in the popup allows the order to close.
+ await row.locator('select').selectOption('closed');await expect(dialog).toBeVisible();
+ await dialog.getByLabel('Upload invoice',{exact:true}).setInputFiles({name:'manual-invoice.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\nmock')});
+ await dialog.getByRole('button',{name:'Save documents & update status',exact:true}).click();await expect(dialog).toHaveCount(0);
+ await expect.poll(()=>state.order.status).toBe('closed');expect(state.uploads).toBe(1);
+ await row.locator('select').selectOption('spam');await expect.poll(()=>state.order.status).toBe('spam');await expect(dialog).toHaveCount(0);
 });
 for(const width of [390,1440])for(const mode of ['light','dark'])test(`order detail saves invoice and dispatch without optional builty at ${width}px in ${mode}`,async({page},testInfo)=>{
  await page.setViewportSize({width,height:1000});await page.emulateMedia({colorScheme:mode});const state=await setup(page);await page.goto(`/admin/orders/${id}`);

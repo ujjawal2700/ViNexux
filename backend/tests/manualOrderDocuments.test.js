@@ -25,17 +25,19 @@ try{
  const call=(method,path,body,who=admin)=>request[method](`/api${path}`).auth(who.token,{type:'bearer'}).send(body);
  const check=(response,status=200)=>{assert.equal(response.status,status,JSON.stringify(response.body));return response.body.data;};
  const order=await makeOrder();const status=value=>call('put',`/admin/orders/${order._id}/status`,{status:value});
- check(await status('in-progress'),400);assert.equal((await Enquiry.findById(order._id)).status,'new');
+ // Status changes no longer need paperwork; only closing an order requires a full invoice.
+ check(await status('in-progress'));assert.equal((await Enquiry.findById(order._id)).status,'in-progress');
+ check(await status('closed'),400);assert.equal((await Enquiry.findById(order._id)).status,'in-progress');
  const pdf=await PDFDocument.create();pdf.addPage();const bytes=Buffer.from(await pdf.save());
  const upload=(kind,ids=[],who=admin)=>request.post(`/api/admin/orders/${order._id}/documents/${kind}`).auth(who.token,{type:'bearer'}).field('productIds',JSON.stringify(ids)).attach('file',bytes,{filename:'invoice.pdf',contentType:'application/pdf'});
  check(await upload('invoice',[],reader),403);check(await upload('invoice',[String(new mongoose.Types.ObjectId())]),400);
  const first=check(await upload('invoice',[String(products[0]._id)])).enquiry.orderDocuments[0];
- check(await status('in-progress'),400);check(await upload('invoice',[String(products[1]._id)]));check(await status('in-progress'));
+ check(await status('closed'),400);check(await upload('invoice',[String(products[1]._id)]));
  check(await call('get',`/enquiries/${order._id}/documents/${first._id}`,undefined,stranger),404);
  const download=await call('get',`/enquiries/${order._id}/documents/${first._id}`,undefined,buyer);assert.equal(download.status,200);assert.match(download.headers['content-type'],/pdf/);assert.ok(download.body.length>100);
- check(await call('delete',`/admin/orders/${order._id}/documents/${first._id}`),409);
- check(await call('put',`/admin/orders/${order._id}/dispatch`,{invoiceNumber:'INV-1',courier:'Transport',docketNumber:'DOC-1',boxes:1}));
+  check(await call('put',`/admin/orders/${order._id}/dispatch`,{invoiceNumber:'INV-1',courier:'Transport',docketNumber:'DOC-1',boxes:1}));
  check(await status('completed'));assert.equal((await Product.findById(products[0]._id)).stockQuantity,18);
+ check(await status('closed'));check(await call('delete',`/admin/orders/${order._id}/documents/${first._id}`),409);
  const own=check(await call('get','/enquiries?recordKind=order',undefined,buyer));assert.equal(own.enquiries[0].dispatch.invoiceNumber,'INV-1');
  const availability=await makeOrder({enquiryType:'out-of-stock',message:'Stock?'});const requests=check(await call('get','/enquiries?recordKind=availability',undefined,buyer));assert.equal(requests.enquiries.length,1);assert.equal(requests.enquiries[0]._id,String(availability._id));check(await call('put',`/admin/enquiries/${availability._id}/status`,{status:'in-progress'}));
  const spam=await makeOrder({source:'whatsapp'});check(await call('put',`/admin/enquiries/${spam._id}/status`,{status:'spam'}));
@@ -44,5 +46,5 @@ try{
  let cart=await Cart.findOne({userId:buyer.user._id});assert.equal(cart.items.length,2);assert.equal(cart.items[0].priceSnapshot,150);
  await Product.updateOne({_id:products[1]._id},{$set:{stockQuantity:0}});check(await call('post',`/enquiries/${order._id}/reorder`,{},buyer),409);
  cart=await Cart.findOne({userId:buyer.user._id});assert.equal(cart.items[0].quantity,2,'Failed reorder must roll back all lines');
- console.log('Manual order documents: pause, ownership, permissions, mandatory invoices, per-product coverage, optional builty, downloads, dispatch and atomic current-price reorder passed.');
+ console.log('Manual order documents: pause, ownership, permissions, invoices mandatory only to close, per-product coverage, optional builty, downloads, dispatch and atomic current-price reorder passed.');
 }finally{await mongoose.disconnect();}
