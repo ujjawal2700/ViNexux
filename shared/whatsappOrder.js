@@ -1,3 +1,4 @@
+import { accountIdentity } from './accountIdentity.js';
 import { SHIPPING_METHODS, PAYMENT_METHODS } from './checkoutOptions.js';
 // Build the WhatsApp draft from the saved, server-priced order snapshot.
 export const buildWhatsAppOrderLink = (lead, phone) => {
@@ -5,7 +6,7 @@ export const buildWhatsAppOrderLink = (lead, phone) => {
   const recipient = digits.length === 10 ? `91${digits}` : digits;
   const address = lead.deliveryAddress || {};
   const addressText = [address.line1, address.line2, address.city, address.state, address.pincode].filter(Boolean).join(', ');
-  let text = `VI Nexus — Order Summary\nReference: ${lead.enquiryNumber}\nCustomer: ${lead.contactName}\nPhone: ${lead.contactPhone}\nWhatsApp: ${lead.whatsappNumber}\nAddress: ${addressText}\n\n`;
+  let text = `VI Nexus — Order Summary\nReference: ${lead.enquiryNumber}\nCustomer: ${accountIdentity(lead).label}\nPhone: ${lead.contactPhone}\nWhatsApp: ${lead.whatsappNumber}\nAddress: ${addressText}\n\n`;
   if (lead.shippingMethod) text += `Shipping: ${SHIPPING_METHODS[lead.shippingMethod]}\n`;
   if (lead.paymentMethod) text += `Payment method: ${PAYMENT_METHODS[lead.paymentMethod]} (pending verification)\n`;
   if (lead.paymentDestination?.upiId) text += `UPI ID: ${lead.paymentDestination.upiId}\n`;

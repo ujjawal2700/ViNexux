@@ -1,3 +1,4 @@
+import { accountIdentity } from '../../../../shared/accountIdentity.js';
 import {useState} from 'react';
 import {FileText, Truck, UploadCloud, Download, Trash2, CheckCircle2, Package} from 'lucide-react';
 import './order-documents.css';
@@ -25,7 +26,7 @@ export default function OrderDocumentDialog({order,targetStatus,onClose,onSaved,
  const remove=async doc=>{setBusy(true);try{await adminService.removeOrderDocument(order._id,doc._id);setCurrent(value=>({...value,orderDocuments:value.orderDocuments.filter(item=>item._id!==doc._id)}));}catch(err){setError(err.response?.data?.message||'Could not remove document.');}finally{setBusy(false);}};
  const documents=current.orderDocuments||[];
  const covered=!assertOrderInvoice(current);
- return <Modal isOpen onClose={()=>!busy&&onClose()} title={targetStatus?'Documents & status update':'Order documents'} description={`${order.enquiryNumber} · ${order.contactName}`} size="xl" className="order-document-modal" closeOnOutsideClick={!busy} footer={<><span className="document-footer-note">{targetStatus?`Next status: ${targetStatus}`:'Changes are saved to this order'}</span><Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>{!readOnly&&<Button onClick={save} disabled={busy}>{busy?'Saving…':targetStatus?'Save documents & update status':'Save documents'}</Button>}</>}>
+ return <Modal isOpen onClose={()=>!busy&&onClose()} title={targetStatus?'Documents & status update':'Order documents'} description={`${order.enquiryNumber} · ${accountIdentity(order).label}`} size="xl" className="order-document-modal" closeOnOutsideClick={!busy} footer={<><span className="document-footer-note">{targetStatus?`Next status: ${targetStatus}`:'Changes are saved to this order'}</span><Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>{!readOnly&&<Button onClick={save} disabled={busy}>{busy?'Saving…':targetStatus?'Save documents & update status':'Save documents'}</Button>}</>}>
  <div className="document-workspace">
  {error&&<p role="alert" className="document-error">{error}</p>}
  <div className="document-readiness"><span className={covered?'document-state is-ready':'document-state'}><CheckCircle2 size={19}/>{covered?'Invoice ready':'Invoice needed'}</span><p>{targetStatus?'Add an invoice before updating the order status. Builty is optional.':'Keep invoices and transport receipts together for your customer.'}</p></div>

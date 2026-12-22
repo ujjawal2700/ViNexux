@@ -123,6 +123,7 @@ export const sendOtpSchema = {
   body: z
     .object({
       identifier: contactIdentifier,
+      email: z.string().trim().email().max(254).toLowerCase().optional(),
       purpose: z
         .enum(['signup', 'login', 'phone-change', 'password-reset'], {
           invalid_type_error: 'Purpose must be one of: signup, login, phone-change, password-reset',

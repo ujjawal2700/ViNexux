@@ -1,3 +1,5 @@
+import { accountIdentity } from '../../../shared/accountIdentity.js';
+import { DealerProfile } from '../models/DealerProfile.js';
 import { resolveQuotationProductLines } from './adminQuotationProducts.service.js';
 import { randomBytes } from 'node:crypto';
 import { User } from '../models/User.js';
@@ -21,10 +23,11 @@ export async function findReceivedQuotation(id, userId) {
 async function quotationRecipient(id) {
   const user = await User.findOne({ _id: id, role: { $in: ['customer', 'dealer', 'installer'] } }).select('fullName email phone address role accountStatus status').lean();
   if (!user) throw new AppError('Customer account not found.', 404, 'NOT_FOUND');
+  if (user.role === 'dealer') user.companyName = (await DealerProfile.findOne({ userId: user._id }))?.companyName || '';
   return user;
 }
 function recipientSnapshot(user, notes) {
-  return { name: user?.fullName || 'Unassigned quotation', email: user?.email || '', phone: user?.phone || '', role: user?.role || null, message: notes || '', hasGst: false, preferredContact: 'call' };
+  return { name: user ? accountIdentity(user).label : 'Unassigned quotation', companyName: user?.companyName || '', contactName: user?.fullName || '', email: user?.email || '', phone: user?.phone || '', role: user?.role || null, message: notes || '', hasGst: false, preferredContact: 'call' };
 }
 async function manualPrice(data, seller, previous = []) {
   const lines = await resolveQuotationProductLines(data.lines, previous);

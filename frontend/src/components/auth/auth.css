@@ -102,3 +102,29 @@
 .auth-fields details,.auth-fields .border-t.text-\[11px\] { font-size:14px;line-height:1.7; }
 @media(max-width:700px){.auth-heading h1{font-size:30px;}.auth-heading>p:last-child{font-size:15px;}.auth-fields [data-otp-digit]{height:56px;font-size:28px;}.auth-progress{gap:10px;}.auth-progress li{font-size:12px;}.auth-bottomline{font-size:13px;gap:10px;}}
 @media(max-width:359px){.auth-role-grid{grid-template-columns:minmax(0,1fr);}.auth-frame,.auth-frame-wide{padding-inline:18px;}.auth-progress{gap:8px;}.auth-progress li{font-size:11px;}}
+
+/* Registration: keep field feedback local and paired document uploads aligned. */
+.auth-register-form input[aria-invalid=true] {
+  border-color: #dc354f !important;
+  background: #fff3f5 !important;
+  box-shadow: 0 0 0 2px #dc354f20 !important;
+  animation: auth-field-shake .32s ease-in-out;
+}
+.auth-field-error { margin: 6px 0 0; color: #bb1239; font-size: 14px; line-height: 1.5; }
+.signup-error-summary:focus { outline: none; }
+.auth-document-grid { align-items: stretch; }
+.auth-file-field { display: flex; flex-direction: column; min-width: 0; }
+.auth-file-field > span { min-height: 3.4em; margin-bottom: 8px; line-height: 1.6; }
+.auth-file-field > div { min-height: 52px; margin-top: auto; }
+.auth-register-form .grid > div { min-width: 0; }
+@keyframes auth-field-shake { 0%,100% { transform: translateX(0); } 25%,75% { transform: translateX(-5px); } 50% { transform: translateX(5px); } }
+.dark .auth-register-form input[aria-invalid=true] { background: #3b1d2a !important; border-color: #fb7185 !important; }
+.dark .auth-field-error { color: #fda4af; }
+@media(max-width:639px) { .auth-file-field > span { min-height: 0; } }
+@media(prefers-reduced-motion:reduce) { .auth-register-form input[aria-invalid=true] { animation: none; } }
+
+@media(max-width:639px) {
+  .auth-otp-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .auth-otp-actions button[type=submit] { grid-row: 1; white-space: nowrap; }
+  .auth-otp-actions button[type=button] { justify-content: center; min-height: 44px; }
+}

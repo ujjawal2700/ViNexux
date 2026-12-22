@@ -1,5 +1,5 @@
 import { ORGANISATION_TYPES } from '../../../../shared/dealerOrganisation.js';
-import React, { lazy, Suspense, useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
 import AuthShell from '../../components/auth/AuthShell';
@@ -45,7 +45,7 @@ const LegalAcceptances = ({ prefix, agreedTerms, setAgreedTerms, agreedPrivacy, 
 );
 
 const FileDropField = ({ label, required, file, onChange, disabled }) => (
-  <label className="block text-left">
+  <label className="auth-file-field block text-left">
     <span className="text-[10px] sm:text-[11px] font-bold text-gray-600 uppercase tracking-wider mb-1 block">
       {label} {required && <span className="text-rose-600">*</span>}
     </span>
@@ -75,11 +75,16 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
+  const otpFormRef = useRef(null);
+  const errorRef = useRef(null);
+  const detailsFormRef = useRef(null);
+  const submittingRef = useRef(false);
 
   const [step, setStep] = useState(2); // directly on details form with sub-tabs
   const [role, setRole] = useState(initialRole === 'dealer' ? 'dealer' : 'customer');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState({});
   const [successMsg, setSuccessMsg] = useState(null);
   const [marketingEmailOptIn, setMarketingEmailOptIn] = useState(false);
   const [agreedTerms, setAgreedTerms] = useState(false);
@@ -94,7 +99,9 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
   const [dealerName, setDealerName] = useState('');
   const [dealerEmail, setDealerEmail] = useState('');
   const [dealerPhone, setDealerPhone] = useState('');
-  const [whatsappNumber, setWhatsappNumber] = useState('');
+  const [whatsappInput, setWhatsappNumber] = useState('');
+  const [whatsappSameAsMobile, setWhatsappSameAsMobile] = useState(false);
+  const whatsappNumber = whatsappSameAsMobile ? dealerPhone : whatsappInput;
   const [companyName, setCompanyName] = useState('');
   const [organisationType, setOrganisationType] = useState('');
   const [gstin, setGstin] = useState('');
@@ -135,7 +142,36 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
     return () => window.clearTimeout(timerId);
   }, [resendSeconds]);
 
+  // Step changes happen on this route, so the route scroll reset never runs.
+  // Bring OTP/errors above the sticky header instead of leaving users at the
+  // bottom of the long dealer form, which can look like the page reset.
+  useEffect(() => {
+    if (loading) return;
+    const invalidInput = detailsFormRef.current?.querySelector('[aria-invalid="true"]');
+    const target = error ? invalidInput || errorRef.current : step === 3 ? otpFormRef.current?.closest('.auth-wrap') : null;
+    if (!target) return;
+    const headerHeight = document.querySelector('.storefront-header')?.getBoundingClientRect().height || 0;
+    window.scrollTo({ top: Math.max(0, window.scrollY + target.getBoundingClientRect().top - headerHeight - 24), behavior: 'instant' });
+    if (error) target.focus({ preventScroll: true });
+    else otpFormRef.current?.querySelector('[data-otp-digit]')?.focus({ preventScroll: true });
+  }, [step, error, loading, fieldErrors]);
+
   const isDealer = role === 'dealer';
+
+  const clearContactError = field => {
+    if (!fieldErrors[field]) return;
+    setFieldErrors(current => { const next = { ...current }; delete next[field]; return next; });
+    setError(null);
+  };
+  const contactProps = field => ({ name: field, 'aria-invalid': Boolean(fieldErrors[field]), 'aria-describedby': fieldErrors[field] ? `signup-${field}-error` : undefined });
+  const contactError = field => fieldErrors[field] ? <p id={`signup-${field}-error`} className="auth-field-error">{fieldErrors[field]}</p> : null;
+  const showRequestError = (err, fallback) => {
+    const details = err.response?.data?.error?.details || err.response?.data?.details || [];
+    const contacts = Object.fromEntries(details.filter(item => ['phone', 'email'].includes(item.path)).map(item => [item.path, item.message]));
+    setFieldErrors(contacts);
+    if (Object.keys(contacts).length) setStep(2);
+    setError(err.response?.data?.message || err.message || fallback);
+  };
 
   const navigateByRole = () => {
     const from = location.state?.from?.pathname;
@@ -149,6 +185,7 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
   const handleRoleChange = (newRole) => {
     setRole(newRole);
     setError(null);
+    setFieldErrors({});
   };
 
   const validateStep2 = () => {
@@ -234,6 +271,7 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
 
   const handleStep2Submit = async (e) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     const validationError = validateStep2();
     if (validationError) {
       setError(validationError);
@@ -242,10 +280,11 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
 
     const identifier = isDealer ? dealerPhone.trim() : custPhone.trim();
 
+    submittingRef.current = true;
     setLoading(true);
     setError(null);
     try {
-      const response = await sendOtp(identifier, undefined, 'signup');
+      const response = await sendOtp(identifier, undefined, 'signup', undefined, (isDealer ? dealerEmail : custEmail).trim().toLowerCase());
       if (response.success) {
         setOtpIdentifier(identifier);
         setOtp('');
@@ -257,8 +296,9 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
         setError(response.message || 'Failed to send verification code.');
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to send verification code. Please try again.');
+      showRequestError(err, 'Failed to send verification code. Please try again.');
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   };
@@ -267,7 +307,7 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
     setResendLoading(true);
     setError(null);
     try {
-      const response = await sendOtp(otpIdentifier, undefined, 'signup');
+      const response = await sendOtp(otpIdentifier, undefined, 'signup', undefined, (isDealer ? dealerEmail : custEmail).trim().toLowerCase());
       if (response.success) {
         toast.success('A new verification code has been sent!');
         setResendSeconds(response.data?.resendAvailableInSeconds ?? 60);
@@ -275,7 +315,7 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
         setError(response.message || 'Failed to resend code.');
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to resend code.');
+      showRequestError(err, 'Failed to resend code.');
     } finally {
       setResendLoading(false);
     }
@@ -315,32 +355,25 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
           acceptTerms: agreedTerms,
         };
 
-    const response = await signup(payload);
+    // This callback runs only after verifySignupOtp succeeds and signup creates
+    // the account. Selecting a file or requesting an OTP never uploads documents.
+    const response = await signup(payload, {
+      beforeAuthenticate: async () => {
+        if (!isDealer) return;
+        const uploadFailures = [];
+        for (const [type, file, label] of [['gst', gstFile, 'GST Certificate'], ['msme', msmeFile, 'MSME Certificate']]) {
+          if (!file) continue;
+          try {
+            await dealerService.uploadKycDocument(type, file);
+          } catch {
+            uploadFailures.push(label);
+          }
+        }
+        return { companyName: companyName.trim(), uploadFailures };
+      },
+    });
     if (!response.success) {
       throw new Error(response.message || 'Signup failed. Please check your details and try again.');
-    }
-
-    if (isDealer) {
-      const uploadFailures = [];
-      try {
-        await dealerService.uploadKycDocument('gst', gstFile);
-      } catch {
-        uploadFailures.push('GST Certificate');
-      }
-      if (msmeFile) {
-        try {
-          await dealerService.uploadKycDocument('msme', msmeFile);
-        } catch {
-          uploadFailures.push('MSME Certificate');
-        }
-      }
-
-      if (uploadFailures.length) {
-        toast.error(
-          `Account created, but ${uploadFailures.join(' and ')} upload failed. Please upload it from the KYC page.`,
-          8000
-        );
-      }
     }
 
     return response.data?.user?.role || role;
@@ -364,14 +397,14 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
       }
 
       const finalRole = await finalizeSignup();
-      setSuccessMsg(
-        finalRole === 'dealer'
-          ? 'Dealer account created! Redirecting to storefront...'
-          : 'Account created successfully! Redirecting...'
-      );
+      if (finalRole === 'dealer') {
+        navigate('/account/profile', { replace: true });
+        return;
+      }
+      setSuccessMsg('Account created successfully! Redirecting...');
       setTimeout(() => navigateByRole(), 1200);
     } catch (err) {
-      setError(err.response?.data?.message || err.message || 'Verification failed. Please try again.');
+      showRequestError(err, 'Verification failed. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -380,10 +413,10 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
   return (
     <AuthShell wide={step === 2 && isDealer} title={step === 3 ? 'Verify your mobile.' : 'Create an account.'} description={step === 3 ? 'Verify your mobile number to finish creating your account.' : 'Choose your account type, add your details and get connected.'} eyebrow="ACCOUNT REGISTRATION" steps={['Your details', 'Verify mobile']} currentStep={step === 3 ? 2 : 1}>
       <div className="auth-wizard">
-        <div className="auth-tabs" aria-label="Account access">
+        {step === 2 && <div className="auth-tabs" aria-label="Account access">
           <button type="button" aria-pressed={false} onClick={onSwitchToLogin}>Login</button>
           <button type="button" aria-pressed={true}>Register</button>
-        </div>
+        </div>}
         {step === 2 && <div className="auth-role-grid" aria-label="Account type">
           <button type="button" aria-label="Customer" aria-pressed={role === 'customer'} onClick={() => handleRoleChange('customer')}><User size={20} /><span><strong>Customer</strong><small>Shop for your home or project</small></span></button>
           <button type="button" aria-label="Dealer / B2B" aria-pressed={role === 'dealer'} onClick={() => handleRoleChange('dealer')}><Building2 size={20} /><span><strong>Dealer / B2B</strong><small>Connect your business</small></span></button>
@@ -391,7 +424,7 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
         {step === 2 && <div className="mb-5"><h2 className="text-sm font-semibold text-gray-900">{isDealer ? 'Business & KYC details' : 'Your contact details'}</h2><p className="mt-1 text-[11px] leading-relaxed text-gray-500">{isDealer ? 'Have your business details and documents ready. Fields marked * are required.' : 'A few details to set up your account. Fields marked * are required.'}</p></div>}
       {/* Error Alert */}
       {error && (
-        <div role="alert" className="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2 text-left">
+        <div ref={errorRef} role="alert" tabIndex={-1} className="signup-error-summary mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2 text-left">
           <ShieldCheck className="w-4 h-4 text-rose-600 shrink-0" />
           <span>{error}</span>
         </div>
@@ -407,7 +440,7 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
 
       {/* STEP 2: CUSTOMER DETAILS FORM (Mega Jaipur Image 2 Style) */}
       {step === 2 && !isDealer && (
-        <form onSubmit={handleStep2Submit} className="space-y-4">
+        <form ref={detailsFormRef} onSubmit={handleStep2Submit} className="auth-register-form space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-left">
             {/* Full Name */}
             <div className="space-y-1">
@@ -438,13 +471,15 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
                 <input
                   type="email"
                   required
+                  {...contactProps('email')}
                   value={custEmail}
-                  onChange={(e) => setCustEmail(e.target.value)}
+                  onChange={(e) => { clearContactError('email'); setCustEmail(e.target.value); }}
                   placeholder="you@example.com"
                   className={inputClass}
                   disabled={loading}
                 />
               </div>
+              {contactError('email')}
             </div>
 
             {/* Mobile Number (Mandatory) */}
@@ -457,14 +492,16 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
                 <input
                   type="tel"
                   required
+                  {...contactProps('phone')}
                   value={custPhone}
-                  onChange={(e) => setCustPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                  onChange={(e) => { clearContactError('phone'); setCustPhone(e.target.value.replace(/\D/g, '').slice(0, 10)); }}
                   placeholder="10-digit Mobile number"
                   maxLength={10}
                   className={inputClass}
                   disabled={loading}
                 />
               </div>
+              {contactError('phone')}
             </div>
 
           </div>
@@ -486,7 +523,7 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
 
       {/* STEP 2: DEALER DETAILS & KYC FORM (Mega Jaipur Image 3 Style) */}
       {step === 2 && isDealer && (
-        <form onSubmit={handleStep2Submit} className="space-y-4">
+        <form ref={detailsFormRef} onSubmit={handleStep2Submit} className="auth-register-form space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-left">
             {/* Full Name */}
             <div className="space-y-1">
@@ -536,13 +573,15 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
                 <input
                   type="email"
                   required
+                  {...contactProps('email')}
                   value={dealerEmail}
-                  onChange={(e) => setDealerEmail(e.target.value)}
+                  onChange={(e) => { clearContactError('email'); setDealerEmail(e.target.value); }}
                   placeholder="Official Email Address"
                   className={inputClass}
                   disabled={loading}
                 />
               </div>
+              {contactError('email')}
             </div>
 
             {/* Mobile Number */}
@@ -555,18 +594,26 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
                 <input
                   type="tel"
                   required
+                  {...contactProps('phone')}
                   value={dealerPhone}
-                  onChange={(e) => setDealerPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                  onChange={(e) => { clearContactError('phone'); setDealerPhone(e.target.value.replace(/\D/g, '').slice(0, 10)); }}
                   placeholder="10-digit Indian Mobile Number"
                   className={inputClass}
                   disabled={loading}
                 />
               </div>
+              {contactError('phone')}
             </div>
 
             <div className="space-y-1">
               <label className="block text-[10px] sm:text-[11px] font-bold text-gray-500 uppercase tracking-wider">
                 WHATSAPP NUMBER *
+              </label>
+              <label className="flex items-center gap-2 py-1 text-sm text-gray-700 cursor-pointer">
+                <input type="checkbox" checked={whatsappSameAsMobile} disabled={loading}
+                  onChange={event => { setWhatsappSameAsMobile(event.target.checked); setWhatsappNumber(dealerPhone); }}
+                  className="h-4 w-4 shrink-0 accent-[var(--store-primary,#800020)]" />
+                Same as mobile number
               </label>
               <div className="relative">
                 <Phone className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -574,6 +621,8 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
                   type="tel"
                   required
                   value={whatsappNumber}
+                  readOnly={whatsappSameAsMobile}
+                  aria-label="WhatsApp number"
                   onChange={(e) => setWhatsappNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
                   placeholder="10-digit WhatsApp Number"
                   className={inputClass}
@@ -654,7 +703,7 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
             </div>
 
             {/* Document Uploads */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div className="auth-document-grid grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <FileDropField
                 label="GST Certificate (Photo or PDF)"
                 required
@@ -767,7 +816,7 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
 
       {/* Verify the registered mobile number. */}
       {step === 3 && (
-        <form onSubmit={handleVerifyOtp} className="space-y-5">
+        <form ref={otpFormRef} onSubmit={handleVerifyOtp} className="space-y-5">
           <div className="text-center space-y-1.5">
             <div className="auth-otp-icon mx-auto">
               <Phone className="w-5 h-5" />
@@ -811,7 +860,7 @@ const SignupWizard = ({ onSwitchToLogin, initialRole = 'customer' }) => {
             )}
           </div>}
 
-          <div className="flex gap-2.5 pt-2">
+          <div className="auth-otp-actions flex gap-2.5 pt-2">
             <button
               type="button"
               onClick={() => setStep(2)}

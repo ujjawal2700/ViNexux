@@ -102,6 +102,7 @@ const enquirySchema = new mongoose.Schema(
       ref: 'User',
       required: [true, 'User ID is required'],
     },
+    companyName: { type: String, trim: true, default: '' },
     contactName: {
       type: String,
       required: [true, 'Contact name snapshot is required'],

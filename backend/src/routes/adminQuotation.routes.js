@@ -1,3 +1,4 @@
+import { DealerProfile } from '../models/DealerProfile.js';
 import { searchQuotationProducts } from '../services/adminQuotationProducts.service.js';
 import { Router } from 'express';
 import { authenticate, authorize } from '../middlewares/auth.middleware.js';
@@ -28,8 +29,14 @@ adminQuotationRoutes.get('/products', validate(quoteProductSearchSchema), asyncH
 adminQuotationRoutes.get('/accounts', validate(quoteAccountsSchema), asyncHandler(async (req, res) => {
   const filter = { role: { $in: ['customer', 'dealer', 'installer'] } };
   if (req.query.id) filter._id = req.query.id;
-  if (req.query.search) filter.$or = ['fullName', 'email', 'phone'].map(key => ({ [key]: literalRegex(req.query.search) }));
+  if (req.query.search) {
+    const firms = await DealerProfile.find({ companyName: literalRegex(req.query.search) }).select('userId').lean();
+    filter.$or = [...['fullName', 'email', 'phone'].map(key => ({ [key]: literalRegex(req.query.search) })), { _id: { $in: firms.map(firm => firm.userId) }, role: 'dealer' }];
+  }
   const accounts = await User.find(filter).select('fullName email phone address role').sort({ fullName: 1, _id: 1 }).limit(20).lean();
+  const dealerIds = accounts.filter(account => account.role === 'dealer').map(account => account._id);
+  const firms = dealerIds.length ? await DealerProfile.find({ userId: { $in: dealerIds } }).select('userId companyName').lean() : [];
+  for (const account of accounts) if (account.role === 'dealer') account.companyName = firms.find(firm => String(firm.userId) === String(account._id))?.companyName || '';
   reply(res, { accounts });
 }));
 adminQuotationRoutes.get('/', validate(adminQuotationListSchema), asyncHandler(async (req, res) => {

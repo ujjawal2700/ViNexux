@@ -3,8 +3,8 @@ import { useLocation } from 'react-router-dom';
 import useTheme from '../../hooks/useTheme';
 
 const appearance = dark => dark
-  ? { colors: ['#f8fbff', '#cee4ff'], opacity: [.58, .92], size: [4, 13] }
-  : { colors: ['#728ca9', '#8da8c6'], opacity: [.38, .72], size: [3, 12] };
+  ? { colors: ['#f8fbff', '#cee4ff'], opacity: [.58, .92], size: [5, 16] }
+  : { colors: ['#728ca9', '#8da8c6'], opacity: [.38, .72], size: [4, 15] };
 
 // One permanent storefront canvas; changing appearance recolours existing flakes.
 export default function StorefrontSnowfall() {

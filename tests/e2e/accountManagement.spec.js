@@ -6,7 +6,7 @@ const decodeBody = req => {
   return JSON.parse(req.postData().match(/name="details"\r\n\r\n([^]*?)\r\n--/)[1]);
 };
 const fillDealer = async dialog => {
-  for (const [label, value] of [['Company name *', 'Cable Company'], ['GSTIN *' , '08ABCDE1234F1Z5'], ['PAN number (optional)' , 'ABCDE1234F'], ['Aadhaar number (optional)' , '123456789012'], ['WhatsApp number (optional)' , '9876543210'], ['Business address (optional)' , 'Business road'], ['Pincode (optional)' , '324001']]) {
+  for (const [label, value] of [['Company name *', 'Cable Company'], ['GSTIN *' , '08ABCDE1234F1Z5'], ['PAN number (optional)' , 'ABCDE1234F'], ['WhatsApp number (optional)' , '9876543210'], ['Business address (optional)' , 'Business road'], ['Pincode (optional)' , '324001']]) {
     await dialog.getByLabel(label, { exact: true }).fill(value);
   }
   await dialog.getByRole('combobox', { name: 'State', exact: true }).selectOption('Rajasthan');
@@ -16,7 +16,7 @@ const fillDealer = async dialog => {
   await dialog.getByLabel('Longitude', { exact: false }).fill('75.85');
 };
 const attachDocuments = async dialog => {
-  for (const label of ['GST certificate (optional)', 'Aadhaar front photo (required)', 'Aadhaar back photo (required)']) await dialog.getByLabel(label, { exact: true }).setInputFiles({ name: `${label}.pdf`, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 fixture') });
+  for (const label of ['GST certificate (optional)']) await dialog.getByLabel(label, { exact: true }).setInputFiles({ name: `${label}.pdf`, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 fixture') });
 };
 const id = '507f1f77bcf86cd799439099';
 for (const dealer of [false, true]) {
@@ -121,7 +121,7 @@ test('customer profile changes role without enrollment and supports retrying a f
   expect(submitted).toEqual({ role: 'dealer' });
 });
 
-test('admin creates a dealer only after both Aadhaar sides are uploaded', async ({ page }) => {
+test('admin creates a dealer without Aadhaar fields or document uploads', async ({ page }) => {
   await mockApi(page); await seedBrowserSession(page, 'admin');
   await page.route('https://tile.openstreetmap.org/**', route => route.abort());
   let submitted;
@@ -134,12 +134,7 @@ test('admin creates a dealer only after both Aadhaar sides are uploaded', async 
   const dialog = page.getByRole('dialog');
   for (const [label, value] of [['Full name *', 'Basic Dealer'], ['Email address *', 'basic@example.test'], ['Mobile number *', '9876543210'], ['Company name *', 'Basic Company'], ['GSTIN *', '08ABCDE1234F1Z5']]) await dialog.getByLabel(label, { exact: true }).fill(value);
   await expect(dialog.getByLabel('GST certificate (optional)', { exact: true })).toBeAttached();
-  await expect(dialog.getByLabel('Aadhaar front photo (required)', { exact: true })).toBeAttached();
-  const submit = dialog.getByRole('button', { name: 'Create & Approve Dealer', exact: true });
-  await submit.click(); expect(submitted).toBeUndefined();
-  await dialog.getByLabel('Aadhaar front photo (required)', { exact: true }).setInputFiles({ name: 'front.png', mimeType: 'image/png', buffer: Buffer.from('front fixture') });
-  await submit.click(); expect(submitted).toBeUndefined();
-  await dialog.getByLabel('Aadhaar back photo (required)', { exact: true }).setInputFiles({ name: 'back.png', mimeType: 'image/png', buffer: Buffer.from('back fixture') });
+  await expect(dialog.getByLabel(/Aadhaar/i)).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Create & Approve Dealer', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   expect(submitted.companyName).toBe('Basic Company');

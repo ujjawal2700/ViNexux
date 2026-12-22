@@ -58,12 +58,15 @@ export function playAdminArrivalSound(id) {
     const start = context.currentTime;
     tone.type = 'triangle'; tone.frequency.value = 880;
     gain.gain.setValueAtTime(0.0001, start);
-    for (const [index, offset] of [0, 0.33, 0.66].entries()) {
-      tone.frequency.setValueAtTime?.(index === 1 ? 1318 : 880, start + offset);
-      gain.gain.exponentialRampToValueAtTime(0.55, start + offset + 0.025);
+    // A sustained, repeating high/low ring is easier to hear in a busy shop
+    // than the former short, fading chime. Keep the peak below full scale.
+    for (const [index, offset] of [0, 0.36, 0.72, 1.08, 1.44, 1.80].entries()) {
+      tone.frequency.setValueAtTime?.(index % 2 ? 1318 : 880, start + offset);
+      gain.gain.exponentialRampToValueAtTime(0.95, start + offset + 0.025);
+      gain.gain.setValueAtTime(0.95, start + offset + 0.22);
       gain.gain.exponentialRampToValueAtTime(0.0001, start + offset + 0.30);
     }
-    tone.connect(gain); gain.connect(context.destination); tone.start(); tone.stop(start + 1);
+    tone.connect(gain); gain.connect(context.destination); tone.start(); tone.stop(start + 2.16);
     sounded.add(`admin:${id}`);
     if (sounded.size > 2000) sounded.delete(sounded.values().next().value);
     tone.onended = () => { tone.disconnect(); gain.disconnect(); };

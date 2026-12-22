@@ -274,9 +274,17 @@ export const AuthProvider = ({ children }) => {
   }, [handleAuthSuccess]);
 
   // Register Customer
-  const signup = async (signupData) => {
+  const [registrationNotice, setRegistrationNotice] = useState(null);
+  const dismissRegistrationNotice = () => setRegistrationNotice(null);
+
+  const signup = async (signupData, { beforeAuthenticate } = {}) => {
     const response = await authService.signup(signupData);
     if (response.success && response.data?.accessToken) {
+      // Keep the registration form mounted until verified KYC files finish uploading.
+      // Only the API token is available here; publishing the session triggers PublicRoute.
+      setAccessToken(response.data.accessToken, 'customer');
+      const notice = await beforeAuthenticate?.();
+      if (signupData.role === 'dealer') setRegistrationNotice(notice || { companyName: signupData.companyName, uploadFailures: [] });
       await handleAuthSuccess(response.data, 'customer');
     }
     return response;
@@ -292,8 +300,8 @@ export const AuthProvider = ({ children }) => {
   };
 
   // Send OTP
-  const sendOtp = async (identifier, portal, purpose, password) => {
-    return await authService.sendOtp(identifier, portal, purpose, password);
+  const sendOtp = async (identifier, portal, purpose, password, email) => {
+    return await authService.sendOtp(identifier, portal, purpose, password, email);
   };
 
   const verifySignupOtp = async (identifier, otpCode) => {
@@ -355,6 +363,7 @@ export const AuthProvider = ({ children }) => {
 
   // Logout (supports portal: 'admin' vs customer default)
   const logout = async (portal) => {
+    if (portal !== 'admin') setRegistrationNotice(null);
     try {
       if (portal === 'admin' && !adminAccessToken) return;
       await pushService.unregisterToken(undefined, portal || 'customer').catch(() => {});
@@ -471,6 +480,8 @@ export const AuthProvider = ({ children }) => {
     sessionConflict,
     conflictTicket,
     signup,
+    registrationNotice,
+    dismissRegistrationNotice,
     verifySignupOtp,
     googleLogin,
     sendOtp,

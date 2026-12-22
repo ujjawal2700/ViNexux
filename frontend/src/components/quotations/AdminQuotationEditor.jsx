@@ -1,3 +1,4 @@
+import { accountIdentity } from '../../../../shared/accountIdentity.js';
 import { useEffect, useRef, useState } from 'react';
 import { adminQuoteRequest } from '../../services/adminQuotationService';
 import { quoteMoney } from '../../../../shared/cctvQuote.js';
@@ -68,11 +69,11 @@ export default function AdminQuotationEditor({ quote, initialUserId = '', onClos
       <fieldset disabled={busy} className="min-w-0 space-y-5">
         <section className="space-y-3 rounded-xl border p-4" aria-label="Quotation recipient">
           <h3 className="font-semibold">Customer account (optional)</h3><p className="text-xs text-slate-500">Save without an account for quick access. Select an account before sending.</p>
-          {recipient && <p className="break-words text-sm"><strong>{recipient.fullName}</strong> · {recipient.role}<br />{recipient.email || 'No email'} · {recipient.phone || 'No phone'}</p>}
+          {recipient && <p className="break-words text-sm"><strong>{accountIdentity(recipient).label}</strong> · {recipient.role}<br />{recipient.email || 'No email'} · {recipient.phone || 'No phone'}</p>}
           {recipient && !quote?.sentAt && <button type="button" className="text-sm text-primary underline" onClick={() => setRecipient(null)}>Remove account</button>}
-          {!quote?.sentAt && <><label className="block text-sm font-semibold">Search customer account<input className={input} type="search" maxLength="100" placeholder="Name, email or phone" value={search} onChange={event => { setSearch(event.target.value); setAccounts([]); setSearchError(''); }} /></label>
+          {!quote?.sentAt && <><label className="block text-sm font-semibold">Search customer account<input className={input} type="search" maxLength="100" placeholder="Firm, contact name, email or phone" value={search} onChange={event => { setSearch(event.target.value); setAccounts([]); setSearchError(''); }} /></label>
             {searchError && <p role="status" className="text-sm text-slate-600">{searchError}</p>}
-            {accounts.length > 0 && <ul className="max-h-48 divide-y overflow-auto" aria-label="Matching quotation accounts">{accounts.map(account => <li key={account._id}><button type="button" className="w-full rounded-lg p-3 text-left text-sm hover:bg-slate-50" onClick={() => { setRecipient(account); setSearch(''); setAccounts([]); }}><strong>{account.fullName}</strong> · {account.role}<span className="block break-all text-xs">{account.email || account.phone}</span></button></li>)}</ul>}
+            {accounts.length > 0 && <ul className="max-h-48 divide-y overflow-auto" aria-label="Matching quotation accounts">{accounts.map(account => <li key={account._id}><button type="button" className="w-full rounded-lg p-3 text-left text-sm hover:bg-slate-50" onClick={() => { setRecipient(account); setSearch(''); setAccounts([]); }}><strong>{accountIdentity(account).label}</strong> · {account.role}<span className="block break-all text-xs">{account.email || account.phone}</span></button></li>)}</ul>}
           </>}
         </section>
         <label className="block text-sm font-semibold">Quotation name<input className={input} required minLength="2" maxLength="150" placeholder="e.g. Warehouse cameras - Option A" value={form.title} onChange={event => patch({ title: event.target.value })} /></label>

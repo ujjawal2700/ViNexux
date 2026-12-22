@@ -5,7 +5,7 @@ import { AppShellSkeleton } from '../components/ui/Skeleton';
 import { getStoredRefreshToken } from '../utils/tokenStorage';
 
 const PublicRoute = ({ restricted = false, portal = null }) => {
-  const { isAuthenticated, isAdminAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isAdminAuthenticated, isLoading, registrationNotice } = useAuth();
   const location = useLocation();
   const requestedPath = typeof location.state?.from === 'string' ? location.state.from : location.state?.from?.pathname;
   const returnPath = requestedPath?.startsWith('/') && !requestedPath.startsWith('//') &&
@@ -26,7 +26,7 @@ const PublicRoute = ({ restricted = false, portal = null }) => {
       }
     } else {
       if (isAuthenticated) {
-        return <Navigate to={returnPath} replace />;
+        return <Navigate to={registrationNotice ? "/account/profile" : returnPath} replace />;
       }
     }
   }

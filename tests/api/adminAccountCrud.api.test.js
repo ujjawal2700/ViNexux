@@ -19,9 +19,9 @@ const actorId = '507f1f77bcf86cd799439011';
 const userId = '507f1f77bcf86cd799439012';
 const profileId = '507f1f77bcf86cd799439013';
 const input = { fullName: 'Dealer Owner', email: 'owner@example.com', phone: '9876543210', companyName: 'Cable Company' };
-const details = { ...input, organisationType: 'Proprietorship', gstin: '08ABCDE1234F1Z5', pan: 'ABCDE1234F', aadhaarNumber: '123456789012', whatsappNumber: '9876543210', address: 'Business road', city: 'Kota', state: 'Rajasthan', pincode: '324001', officeLocation: { latitude: 25.18, longitude: 75.85 }, msmeNumber: '' };
+const details = { ...input, organisationType: 'Proprietorship', gstin: '08ABCDE1234F1Z5', pan: 'ABCDE1234F', whatsappNumber: '9876543210', address: 'Business road', city: 'Kota', state: 'Rajasthan', pincode: '324001', officeLocation: { latitude: 25.18, longitude: 75.85 }, msmeNumber: '' };
 const businessDetails = () => Object.fromEntries(Object.entries(details).filter(([key]) => !['fullName', 'email', 'phone'].includes(key)));
-const enroll = (body = details, { path = '/dealer', role = 'admin', documents = ['gst', 'aadhaar-front', 'aadhaar-back'] } = {}) => {
+const enroll = (body = details, { path = '/dealer', role = 'admin', documents = ['gst', 'msme', 'pan'] } = {}) => {
   let req = request.post(path).set('x-role', role).field('details', JSON.stringify(body));
   for (const type of documents) req = req.attach(type, Buffer.from('%PDF-1.4 fixture'), { filename: `${type}.pdf`, contentType: 'application/pdf' });
   return req;
@@ -59,9 +59,9 @@ test('super admin creates an instantly approved dealer with server-owned verifie
   expect(profiles).toHaveLength(1);
   expect(profiles[0].status).toBe('approved');
   expect(profiles[0].applicationSource).toBe('admin');
-  expect(profiles[0].aadhaarNumber).toBe(details.aadhaarNumber);
+  expect(profiles[0].aadhaarNumber || '').toBe('');
   expect(profiles[0].officeLocation.latitude).toBe(25.18);
-  expect(profiles[0].kycDocuments.map(doc => doc.type)).toEqual(['gst', 'aadhaar-front', 'aadhaar-back']);
+  expect(profiles[0].kycDocuments.map(doc => doc.type)).toEqual(['gst', 'pan', 'msme']);
   expect(String(profiles[0].kycVerifiedBy)).toBe(actorId);
   expect(profiles[0].kycVerifiedAt).toBeInstanceOf(Date);
   expect(users[0].isPhoneVerified).toBe(false);
@@ -144,16 +144,12 @@ test('dealer profile IDs resolve to the role-checked user for editing', async ()
 });
 
 
-test('admin dealer creation requires both Aadhaar sides while keeping other documents optional', async () => {
-  const body = { ...input, organisationType: '', gstin: details.gstin, pan: '', aadhaarNumber: '', whatsappNumber: '', msmeNumber: '', city: '', state: '', pincode: '' };
-  for (const documents of [[], ['aadhaar-front'], ['aadhaar-back'], ['aadhaar']]) {
-    expect((await enroll(body, { documents })).status).toBe(400);
-    expect(users).toHaveLength(0);
-    expect(storageService.uploadFile).not.toHaveBeenCalled();
-  }
-  expect((await enroll(body, { documents: ['aadhaar-front', 'aadhaar-back'] })).status).toBe(201);
-  expect(profiles[0].kycDocuments).toHaveLength(2);
+test('admin dealer creation needs no Aadhaar number or documents', async () => {
+  const body = { ...input, gstin: details.gstin };
+  expect((await enroll(body, { documents: [] })).status).toBe(201);
+  expect(profiles[0].kycDocuments).toHaveLength(0);
   expect(profiles[0].status).toBe('approved');
+  expect(storageService.uploadFile).not.toHaveBeenCalled();
 });
 
 test('provided business fields and coordinates are validated, and document URLs cannot be forged', async () => {
@@ -220,16 +216,16 @@ test('dealer enrollment rejects executable files, unknown document fields and ov
 });
 
 
-test('conversion requires both Aadhaar photos and retains the legacy document', async () => {
+test('conversion needs no new Aadhaar photos and retains the legacy document', async () => {
   const user = new User({ _id: userId, fullName: 'Existing Customer', email: 'customer@example.com', phone: '9888888888', role: 'customer', accountStatus: 'active' });
   lookup.mockReturnValue({ select() { return this; }, session: async () => user });
   const existing = new DealerProfile({ _id: profileId, userId, companyName: 'Old application', gstin: details.gstin, kycDocuments: [{ type: 'aadhaar', url: 'https://storage.example/original.pdf' }] });
   DealerProfile.findOne.mockReturnValue({ select() { return this; }, session: async () => existing });
-  const res = await enroll({ companyName: 'Updated company', gstin: details.gstin }, { path: `/customer/${userId}/convert-to-dealer`, documents: ['aadhaar-front', 'aadhaar-back'] });
+  const res = await enroll({ companyName: 'Updated company', gstin: details.gstin }, { path: `/customer/${userId}/convert-to-dealer`, documents: [] });
   expect(res.status).toBe(200); expect(user.role).toBe('dealer');
   expect(existing.kycDocuments[0].url).toBe('https://storage.example/original.pdf');
   expect(existing.gstin).toBe(details.gstin);
-  expect(existing.kycDocuments.map(doc => doc.type)).toEqual(['aadhaar', 'aadhaar-front', 'aadhaar-back']);
+  expect(existing.kycDocuments.map(doc => doc.type)).toEqual(['aadhaar']);
 });
 
 const existingDealer = () => {
@@ -312,11 +308,14 @@ test('customer discount is validated and saved only by a super admin', async () 
 });
 
 
-test.each([[], ['aadhaar-front'], ['aadhaar-back'], ['aadhaar']].map(documents => [documents]))('conversion rejects missing Aadhaar sides before uploading documents: %j', async documents => {
-  const response = await enroll(businessDetails(), { path: `/customer/${userId}/convert-to-dealer`, documents });
-  expect(response.status).toBe(400);
+test.each(['aadhaar', 'aadhaar-front', 'aadhaar-back'])('dealer enrollment rejects removed Aadhaar upload %s', async type => {
+  expect((await enroll(details, { documents: [type] })).status).toBe(400);
   expect(storageService.uploadFile).not.toHaveBeenCalled();
-  expect(session.withTransaction).not.toHaveBeenCalled();
+});
+
+test('removed Aadhaar number cannot be collected through dealer enrollment', async () => {
+  expect((await enroll({ ...details, aadhaarNumber: '123456789012' }, { documents: [] })).status).toBe(400);
+  expect(storageService.uploadFile).not.toHaveBeenCalled();
 });
 
 test('accounts with ledger history or unpaid bills cannot be deleted', async () => {

@@ -1,3 +1,4 @@
+import { accountIdentity } from '../../../../shared/accountIdentity.js';
 import { POS_ENABLED, LEDGER_ENABLED } from '../../../../shared/operationsAvailability.js';
 import './account-profile.css';
 import { DEALER_DOCUMENT_LABELS } from '../../../../shared/dealerDocuments.js';
@@ -11,6 +12,7 @@ import EnquiriesPage from './EnquiriesPage';
 import InvoicesPage from './InvoicesPage';
 import AccountBalanceSummary from '../../components/account/AccountBalanceSummary';
 import { Skeleton } from '../../components/ui/Skeleton';
+import { Modal } from '../../components/ui/Modal';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { AddressBookSection } from '../../components/address/AddressBookSection';
 import { StatusBadge } from '../../components/ui/Badge';
@@ -48,7 +50,7 @@ const KYC_DOC_TYPES = [
  * Brand theme: ViNexus signature Maroon (var(--store-primary)).
  */
 export const ProfilePage = ({ children }) => {
-  const { user, logout } = useAuth();
+  const { user, logout, registrationNotice, dismissRegistrationNotice } = useAuth();
   const toast = useToast();
   const confirmLogout = useLogoutConfirmation();
   const navigate = useNavigate();
@@ -124,6 +126,14 @@ export const ProfilePage = ({ children }) => {
   return (
     <div className="account-area account-page w-full max-w-[1920px] mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8 bg-gray-50 min-h-[calc(100vh-220px)]">
       
+      <Modal isOpen={Boolean(registrationNotice)} onClose={dismissRegistrationNotice}
+        title={registrationNotice?.uploadFailures?.length ? 'Your dealer account is created' : 'You’re successfully registered!'}
+        description={registrationNotice?.companyName}
+        footer={<button type="button" onClick={dismissRegistrationNotice} className="px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold">View my account</button>}>
+        {registrationNotice?.uploadFailures?.length ? (
+          <div className="space-y-3"><p>Your account is ready, but we couldn’t upload your {registrationNotice.uploadFailures.join(' and ')}. Please add the missing documents in your account to complete KYC.</p><Link to="/account/kyc" onClick={dismissRegistrationNotice} className="font-semibold text-primary underline">Complete KYC</Link></div>
+        ) : <p>Our team will verify your profile within 24 hours. Dealer prices will become available once your profile is approved. You can track your verification status here in your account.</p>}
+      </Modal>
       {/* 2-Column Responsive Dashboard Layout */}
       <div className="account-layout flex flex-col md:flex-row gap-6 lg:gap-8 items-start">
         
@@ -266,10 +276,10 @@ export const ProfilePage = ({ children }) => {
                   {/* Full Name */}
                   <div className="space-y-1.5 bg-[var(--store-background)] hover:bg-[var(--store-surface)] p-4 rounded-xl border border-gray-200/80 transition-colors">
                     <span className="text-gray-500 font-semibold flex items-center gap-2">
-                      <User className="w-3.5 h-3.5 text-[var(--store-primary)]" /> Full Name
+                      <User className="w-3.5 h-3.5 text-[var(--store-primary)]" /> {isDealer ? 'Firm & contact person' : 'Full Name'}
                     </span>
                     <span className="text-sm font-bold text-gray-900 block truncate">
-                      {user?.fullName || user?.name || user?.contactPerson || 'Dipesh Gocher'}
+                      {accountIdentity({ ...user, companyName: dealerProfile?.companyName || user?.companyName }).label}
                     </span>
                   </div>
 

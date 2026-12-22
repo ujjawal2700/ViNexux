@@ -208,7 +208,9 @@ apiClient.interceptors.response.use(
     }
 
     // Do not attempt refresh on auth endpoints themselves
-    const isAuthEndpoint = originalRequest.url?.includes('/auth/login') ||
+    const isAuthEndpoint = originalRequest.url?.includes('/auth/signup') ||
+                           originalRequest.url?.includes('/auth/verify-signup-otp') ||
+                           originalRequest.url?.includes('/auth/login') ||
                            originalRequest.url?.includes('/auth/verify-otp') ||
                            originalRequest.url?.includes('/auth/send-otp') ||
                            originalRequest.url?.includes('/auth/force-login') ||

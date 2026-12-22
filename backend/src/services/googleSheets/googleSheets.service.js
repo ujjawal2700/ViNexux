@@ -1,3 +1,4 @@
+import { accountIdentity } from '../../../../shared/accountIdentity.js';
 import mongoose from 'mongoose';
 import { getGoogleSheetsProvider } from '../../integrations/googleSheets/index.js';
 import { Enquiry } from '../../models/Enquiry.js';
@@ -23,7 +24,7 @@ export const googleSheetsService = {
     const enquiryNumber = enquiry.enquiryNumber || 'N/A';
     const createdAt = enquiry.createdAt ? new Date(enquiry.createdAt).toISOString() : new Date().toISOString();
     const userType = enquiry.userType || 'customer';
-    const contactName = enquiry.contactName || 'N/A';
+    const contactName = accountIdentity(enquiry).label;
     const contactEmail = enquiry.contactEmail || 'N/A';
     const contactPhone = enquiry.contactPhone || 'N/A';
 

@@ -1,9 +1,10 @@
+import { accountIdentity } from '../../../../shared/accountIdentity.js';
 import {POS_ENABLED} from '../../../../shared/operationsAvailability.js';
 import OrderDocumentDialog from '../../components/admin/OrderDocumentDialog';
 import { adminRecordPath, customerTypeLabel } from '../../../../shared/adminRecordRouting.js';
 import { isAvailabilityEnquiry as isRequestEnquiry } from '../../../../shared/enquiryConversation.js';
 import SendToBillingButton from '../../components/admin/SendToBillingButton';
-import { ALLOWED_ENQUIRY_TRANSITIONS as ALLOWED_STATUS_TRANSITIONS, ENQUIRY_STATUS_LABELS, canonicalEnquiryStatus } from '../../../../shared/enquiryStatuses.js';
+import { allowedAdminStatusTransitions, ENQUIRY_STATUS_LABELS, canonicalEnquiryStatus } from '../../../../shared/enquiryStatuses.js';
 import React, { useState, useEffect } from 'react';
 import { canAdmin } from '../../../../shared/adminAccess.js';
 import { Link, useOutletContext } from 'react-router-dom';
@@ -232,7 +233,7 @@ const AdminEnquiriesPage = ({ forcedUserType, source = 'storefront', recordKind 
             </Table.Header>
             <Table.Body>
               {enquiries.map((enq) => {
-                const allowedNext = ALLOWED_STATUS_TRANSITIONS[enq.status] || [enq.status];
+                const allowedNext = allowedAdminStatusTransitions(enq);
                 const statusOptions = [
                   { value: enq.status, label: ENQUIRY_STATUS_LABELS[enq.status] || enq.status },
                   ...allowedNext
@@ -261,7 +262,7 @@ const AdminEnquiriesPage = ({ forcedUserType, source = 'storefront', recordKind 
                       </div>
                     </Table.Cell>
                     <Table.Cell>
-                      <div className="text-xs font-bold text-foreground">{enq.userId?.fullName || enq.userId?.name || enq.contactName}</div>
+                      <div className="text-xs font-bold text-foreground">{accountIdentity(enq).label}</div>
                       <div className="text-[10px] text-muted-foreground">{enq.userId?.email || enq.userId?.phone || enq.contactEmail || enq.contactPhone}</div>
                     </Table.Cell>
                     <Table.Cell>

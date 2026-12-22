@@ -332,9 +332,11 @@ const runAdminEnquiryTests = async () => {
     const invalidStatusRes = await request(`/api/admin/enquiries/${testEnquiryId}`, { method: 'PUT', headers: adminHeaders }, { status: 'invalid_status_value' });
     assert(invalidStatusRes.status === 400, '17. Update with invalid status enum returns 400');
 
-    // Disallowed transition (closed -> new)
-    const badTransitionRes = await request(`/api/admin/enquiries/${testEnquiryId}`, { method: 'PUT', headers: adminHeaders }, { status: 'new' });
-    assert(badTransitionRes.status === 400, '17. Disallowed transition (closed -> new) returns 400');
+    // Admins may reopen/correct checkout orders (closed -> new); only availability
+    // enquiries keep the strict workflow (covered in tests/unit/enquiryCompletionStock.test.js).
+    const reopenRes = await request(`/api/admin/enquiries/${testEnquiryId}`, { method: 'PUT', headers: adminHeaders }, { status: 'new' });
+    assert(reopenRes.status === 200, '17. Admin can reopen a closed checkout order (closed -> new) returns 200');
+    assert(reopenRes.body.data.enquiry.status === 'new', 'Reopened order status is new');
 
     // -------------------------------------------------------------
     // SECTION E: ADMIN NOTES (18-20)

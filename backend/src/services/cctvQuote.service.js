@@ -1,3 +1,4 @@
+import { DealerProfile } from '../models/DealerProfile.js';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { CctvQuote, CctvQuoteSettings, QuoteEmailVerification } from '../models/CctvQuote.js';
 import { getQuoteCatalog } from './cctvQuoteCatalog.service.js';
@@ -69,11 +70,12 @@ export async function createCctvQuote(user, data) {
   const catalog = await getQuoteCatalog(user, settings);
   const pricing = calculateCctvQuote(catalog, data.selection, settings);
   if (pricing.issues.length) throw new AppError(pricing.issues.join(' '), 400, 'VALIDATION_ERROR');
-  const customer = { ...data.customer, gstin: data.customer.hasGst ? data.customer.gstin : '' };
+  const companyName = user.role === 'dealer' ? (await DealerProfile.findOne({ userId: user._id }))?.companyName || '' : '';
+  const customer = { ...data.customer, companyName, contactName: data.customer.name, name: companyName ? `${companyName} · ${data.customer.name}` : data.customer.name, gstin: data.customer.hasGst ? data.customer.gstin : '' };
   let quote;
   try { quote = await CctvQuote.create({ quoteNumber: `VNQ-${new Date().getFullYear()}-${randomBytes(6).toString('hex').toUpperCase()}`, userId: user._id, creatorRole: user.role, requestId: data.requestId, selection: data.selection, customer, pricing, seller: settings.seller, terms: settings.terms, expiresAt: new Date(Date.now() + settings.validityDays * 86400000) }); }
   catch (error) { if (error.code === 11000) { const saved = await CctvQuote.findOne({ userId: user._id, requestId: data.requestId }); if (saved) return saved; } throw error; }
-  await adminArrivalService.publish({ _id: quote._id, quoteNumber: quote.quoteNumber, contactName: customer.name }, 'quotation');
+  await adminArrivalService.publish({ _id: quote._id, quoteNumber: quote.quoteNumber, contactName: customer.contactName, companyName, userType: user.role }, 'quotation');
   await emailCctvQuote(quote);
   return quote;
 }

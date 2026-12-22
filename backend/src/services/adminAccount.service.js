@@ -43,7 +43,7 @@ const business = {
 };
 const customerDiscount = z.number().finite().min(0).max(100).refine(value => Math.abs(value * 100 - Math.round(value * 100)) < 1e-7, 'Use at most two decimal places').optional();
 const requiredGstin = z.string().trim().toUpperCase().regex(/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, 'Enter a valid GSTIN.');
-const dealerBusinessBody = z.object(Object.fromEntries(Object.entries(createDealerProfileSchema.body.omit({ kycDocuments: true }).shape).map(([key, schema]) => [key, key === 'companyName' ? schema : z.preprocess(value => typeof value === 'string' && !value.trim() ? undefined : value, schema)]))).extend({ gstin: requiredGstin }).strict();
+const dealerBusinessBody = z.object(Object.fromEntries(Object.entries(createDealerProfileSchema.body.omit({ kycDocuments: true, aadhaarNumber: true }).shape).map(([key, schema]) => [key, key === 'companyName' ? schema : z.preprocess(value => typeof value === 'string' && !value.trim() ? undefined : value, schema)]))).extend({ gstin: requiredGstin }).strict();
 const dealerEnrollmentBody = dealerBusinessBody.extend(contact).strict();
 export const accountBody = role => z.object({ ...contact, ...(role === 'dealer' ? business : {
   email: z.preprocess(value => typeof value === 'string' && !value.trim() ? undefined : value, contact.email.optional()),
@@ -65,9 +65,6 @@ async function resolveUser(id, role, session) {
   return user;
 }
 export async function saveAccount({ id, role, data, actorId, converting = false, documents }) {
-  if (role === 'dealer' && (!id || converting) && !['aadhaar-front', 'aadhaar-back'].every(type => documents?.some(document => document.type === type && document.url))) {
-    throw new AppError('Aadhaar front and back photos are required to create or convert a dealer.', 400, 'VALIDATION_ERROR');
-  }
   const session = await mongoose.startSession();
   let result;
   let replacedDocumentIds = [];
@@ -162,12 +159,13 @@ export async function deleteAccount({ id, role }) {
 }
 const documentTypes = DEALER_DOCUMENT_TYPES;
 const enrollmentUpload = uploadFields(documentTypes.map(name => ({ name, maxCount: 1 })), 'kyc');
+// Keep historical dealer Aadhaar records readable; new enrollment no longer collects them.
+const dealerEnrollmentUpload = uploadFields(documentTypes.filter(type => !type.startsWith('aadhaar')).map(name => ({ name, maxCount: 1 })), 'kyc');
 const parseEnrollment = converting => (req, res, next) => {
   try {
     if (Object.keys(req.body || {}).some(key => key !== 'details')) throw new AppError('Submit dealer details and document files.', 400, 'VALIDATION_ERROR');
     let details;
     try { details = JSON.parse(req.body?.details || '{}'); } catch { throw new AppError('Invalid dealer details.', 400, 'VALIDATION_ERROR'); }
-    if (!['aadhaar-front', 'aadhaar-back'].every(type => req.files?.[type]?.[0])) throw new AppError('Upload both Aadhaar front and back photos.', 400, 'VALIDATION_ERROR');
     req.body = (converting ? dealerBusinessBody : dealerEnrollmentBody).parse(details);
     next();
   } catch (error) { next(error); }
@@ -241,13 +239,13 @@ export function mountAccountCrud(router, role) {
       } catch (error) { await Promise.allSettled(documents.map(doc => storageService.deleteFile(doc.publicId))); throw error; }
     }));
   } else if (role === 'dealer') {
-    router.post('/', superAdminAccountsOnly, enrollmentUpload, parseEnrollment(false), enrollDealer(false));
+    router.post('/', superAdminAccountsOnly, dealerEnrollmentUpload, parseEnrollment(false), enrollDealer(false));
   } else {
     router.post('/', superAdminAccountsOnly, validate({ body: accountBody(role) }), asyncHandler(async (req, res) => {
       const user = await saveAccount({ role, data: req.body, actorId: req.user._id });
       ApiResponse.success(res, 'Customer created.', { user }, 201);
     }));
-    router.post('/:id/convert-to-dealer', superAdminAccountsOnly, validate({ params: idParams }), enrollmentUpload, parseEnrollment(true), enrollDealer(true));
+    router.post('/:id/convert-to-dealer', superAdminAccountsOnly, validate({ params: idParams }), dealerEnrollmentUpload, parseEnrollment(true), enrollDealer(true));
   }
   router.put('/:id', superAdminAccountsOnly, validate({ params: idParams }), ...(['dealer', 'installer'].includes(role) ? [accountEditUpload(role)] : []), validate({ body: accountBody(role) }), editAccount(role));
   router.delete('/:id', superAdminAccountsOnly, validate({ params: idParams }), asyncHandler(async (req, res) => {

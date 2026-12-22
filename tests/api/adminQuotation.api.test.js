@@ -1,3 +1,4 @@
+import { DealerProfile } from '../../backend/src/models/DealerProfile.js';
 import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
 import express from '../../backend/node_modules/express/index.js';
 import supertest from 'supertest';
@@ -33,6 +34,7 @@ beforeEach(() => {
   rows = [];
   jest.spyOn(Product, 'find').mockReturnValue(chain([]));
   jest.spyOn(Product, 'aggregate').mockResolvedValue([{ products: [], total: [] }]);
+  jest.spyOn(DealerProfile, 'find').mockReturnValue(chain([]));
   jest.spyOn(User, 'exists').mockResolvedValue({ _id: customerId });
   jest.spyOn(User, 'findById').mockReturnValue(chain({ _id: customerId, role: 'installer' }));
   jest.spyOn(CctvQuoteSettings, 'findOne').mockReturnValue(chain(quoteSettingsFixture));
@@ -172,4 +174,11 @@ test('unassigned quotations support independent drafts, CRUD and PDF, then can b
   expect((await received()).body.data.quotes).toHaveLength(1);
   expect((await admin('put', `/${first._id}/details`).send({ ...fields, userId: null, expectedVersion: 2 })).status).toBe(400);
   expect((await admin('delete', `/${second._id}`).send({ expectedVersion: 0 })).status).toBe(200);
+});
+
+ test('dealer quotations retain firm-first identity and a separate contact name', async () => {
+  User.findOne.mockReturnValue(chain({ _id: customerId, fullName: 'Amit', role: 'dealer', phone: '9876543210' }));
+  jest.spyOn(DealerProfile, 'findOne').mockReturnValue(chain({ companyName: 'Security House' }));
+  const quote = await create();
+  expect(quote.customer).toMatchObject({ name: 'Security House · Amit', companyName: 'Security House', contactName: 'Amit' });
 });

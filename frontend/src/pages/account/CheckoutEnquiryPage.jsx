@@ -1,3 +1,4 @@
+import { accountIdentity } from '../../../../shared/accountIdentity.js';
 import CheckoutSteps from '../../components/checkout/CheckoutSteps';
 import CartOfferRewards from '../../components/products/CartOfferRewards';
 import contentService from '../../services/contentService';
@@ -270,7 +271,7 @@ export const CheckoutEnquiryPage = () => {
         <section className="checkout-panel"><div className="checkout-section-title"><span>01</span><div><h2>Contact & delivery</h2><p>Where should we send your order?</p></div></div>
           <div className="checkout-contact-delivery">
           <div className="checkout-contact-block">
-          {contactComplete && !editingContact ? <div className="checkout-contact-summary"><div><strong>{contact.fullName}</strong><p>{contact.email}</p><p>{contact.phone}{whatsappNumber !== contact.phone ? ` · WhatsApp ${whatsappNumber}` : ''}</p></div><button type="button" onClick={() => setEditingContact(true)}>Edit contact details</button></div> : <>
+          {contactComplete && !editingContact ? <div className="checkout-contact-summary"><div><strong>{accountIdentity({ ...user, fullName: contact.fullName }).label}</strong><p>{contact.email}</p><p>{contact.phone}{whatsappNumber !== contact.phone ? ` · WhatsApp ${whatsappNumber}` : ''}</p></div><button type="button" onClick={() => setEditingContact(true)}>Edit contact details</button></div> : <>
           <div className="checkout-contact-grid" onFocusCapture={() => setEditingContact(true)}>
             <Input id="enquiry-contactName" name="contactName" error={fieldErrors.contactName} label="Full Name" value={contact.fullName} onChange={e => setContact({ ...contact, fullName: e.target.value })} />
             <Input id="enquiry-contactEmail" name="contactEmail" error={fieldErrors.contactEmail} label="Email" type="email" value={contact.email} onChange={e => setContact({ ...contact, email: e.target.value })} />

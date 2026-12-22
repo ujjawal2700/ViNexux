@@ -1,10 +1,11 @@
+import { accountIdentity } from '../../../../shared/accountIdentity.js';
 import {POS_ENABLED} from '../../../../shared/operationsAvailability.js';
 import OrderDocumentDialog from '../../components/admin/OrderDocumentDialog';
 import { adminRecordSection, adminRecordPath } from '../../../../shared/adminRecordRouting.js';
 import OrderPreferences from '../../components/checkout/OrderPreferences';
 import { isAvailabilityEnquiry as isRequestEnquiry } from '../../../../shared/enquiryConversation.js';
 import SendToBillingButton from '../../components/admin/SendToBillingButton';
-import { ALLOWED_ENQUIRY_TRANSITIONS as ALLOWED_STATUS_TRANSITIONS, ENQUIRY_STATUS_LABELS, canonicalEnquiryStatus } from '../../../../shared/enquiryStatuses.js';
+import { allowedAdminStatusTransitions, ENQUIRY_STATUS_LABELS, canonicalEnquiryStatus } from '../../../../shared/enquiryStatuses.js';
 import EnquiryConversation from '../../components/ui/EnquiryConversation';
 import React, { useState, useEffect } from 'react';
 import { canAdmin } from '../../../../shared/adminAccess.js';
@@ -199,7 +200,7 @@ const AdminEnquiryDetailPage = () => {
   const backToListPath = `/admin/${adminRecordSection(enquiry)}`;
   const waLink = buildEnquiryWhatsAppLink(enquiry);
 
-  const allowedNext = ALLOWED_STATUS_TRANSITIONS[enquiry.status] || [enquiry.status];
+  const allowedNext = allowedAdminStatusTransitions(enquiry);
   const statusOptions = [
     { value: enquiry.status, label: ENQUIRY_STATUS_LABELS[enquiry.status] || enquiry.status },
     ...allowedNext
@@ -264,7 +265,7 @@ const AdminEnquiryDetailPage = () => {
               <div className="space-y-2">
                 <div className="flex justify-between py-1 border-b border-border">
                   <span className="text-muted-foreground">Contact Name:</span>
-                  <span className="font-bold text-foreground">{profile?.fullName || profile?.name || enquiry.contactName}</span>
+                  <span className="font-bold text-foreground">{accountIdentity(enquiry).label}</span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-border">
                   <span className="text-muted-foreground">Email Address:</span>

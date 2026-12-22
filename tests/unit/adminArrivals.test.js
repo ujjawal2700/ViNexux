@@ -43,22 +43,24 @@ test('arrival feed is reserved for super admins', () => {
 });
 test('louder two-tone admin ring supports a hidden panel and deduplicates arrivals', async () => {
   const previousWindow = globalThis.window, previousDocument = globalThis.document;
-  const handlers = {}, stop = jest.fn(), start = jest.fn(), ramp = jest.fn(), frequency = jest.fn();
+  const handlers = {}, stop = jest.fn(), start = jest.fn(), ramp = jest.fn(), frequency = jest.fn(), gainLevel = jest.fn();
   let oscillator;
   globalThis.window = { addEventListener: (name, fn) => { handlers[name] = fn; }, removeEventListener() {}, AudioContext: class {
     state = 'running'; currentTime = 5; destination = {};
     resume() { return Promise.resolve(); }
     createOscillator() { oscillator = { frequency: { setValueAtTime: frequency }, connect() {}, start, stop }; return oscillator; }
-    createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime: ramp }, connect() {} }; }
+    createGain() { return { gain: { setValueAtTime: gainLevel, exponentialRampToValueAtTime: ramp }, connect() {} }; }
   } };
   globalThis.document = { visibilityState: 'hidden' };
   try {
     enableEnquiryNotificationSound(); await handlers.pointerdown();
     playAdminArrivalSound(id); playAdminArrivalSound(id);
-    expect(start).toHaveBeenCalledTimes(1); expect(stop).toHaveBeenCalledWith(6);
+    expect(start).toHaveBeenCalledTimes(1); expect(stop).toHaveBeenCalledWith(7.16);
     expect(oscillator.type).toBe('triangle');
-    expect(ramp).toHaveBeenCalledWith(0.55, 5.025);
-    expect(frequency).toHaveBeenCalledWith(1318, 5.33);
+    expect(ramp).toHaveBeenCalledWith(0.95, 5.025);
+    expect(gainLevel).toHaveBeenCalledWith(0.95, 5.22);
+    expect(frequency).toHaveBeenCalledTimes(6);
+    expect(frequency).toHaveBeenCalledWith(1318, 5.36);
   } finally { globalThis.window = previousWindow; globalThis.document = previousDocument; }
 });
 
@@ -67,4 +69,11 @@ test('admin-created POS invoices do not create arrivals or push new-order alerts
   await adminArrivalService.publish({ _id: id, documentType: 'invoice', invoiceNumber: 'POS-1' }, 'sale');
   await adminArrivalService.publish({ _id: id, invoiceNumber: 'LEGACY-POS-1' }, 'sale');
   expect(AdminArrival.create).not.toHaveBeenCalled(); expect(pushService.sendToUser).not.toHaveBeenCalled();
+});
+
+test('dealer arrival notifications identify the firm before its contact person', async () => {
+  jest.spyOn(AdminArrival, 'create').mockImplementation(async row => ({ ...row, _id: id }));
+  jest.spyOn(User, 'find').mockReturnValue({ select: () => ({ lean: async () => [] }) });
+  await adminArrivalService.publish({ _id: id, enquiryNumber: 'B2B-12', userType: 'dealer', companyName: 'Security House', contactName: 'Amit' });
+  expect(AdminArrival.create).toHaveBeenCalledWith(expect.objectContaining({ customerName: 'Security House · Amit', body: 'B2B-12 · Security House · Amit' }));
 });

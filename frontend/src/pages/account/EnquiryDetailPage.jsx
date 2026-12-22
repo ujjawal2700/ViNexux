@@ -1,3 +1,4 @@
+import { accountIdentity } from '../../../../shared/accountIdentity.js';
 import OrderActions from '../../components/orders/OrderActions';
 import OrderPreferences from '../../components/checkout/OrderPreferences';
 import { isAvailabilityEnquiry as isRequestEnquiry } from '../../../../shared/enquiryConversation.js';
@@ -237,7 +238,7 @@ export const EnquiryDetailPage = () => {
               <div className="space-y-2">
                 <span className="text-xs font-bold uppercase text-slate-700 tracking-wider">Contact Person</span>
                 <div className="space-y-1 text-slate-800">
-                  <div className="font-bold text-foreground text-sm">{profile?.fullName || profile?.name || enquiry.contactName}</div>
+                  <div className="font-bold text-foreground text-sm">{accountIdentity(enquiry).label}</div>
                   <div className="flex items-center gap-1.5 break-all"><Mail className="w-3.5 h-3.5 shrink-0 text-slate-600" /> {profile?.email || enquiry.contactEmail}</div>
                   <div className="flex items-center gap-1.5"><Phone className="w-3.5 h-3.5 shrink-0 text-slate-600" /> {profile?.phone || enquiry.contactPhone}</div>
                   {enquiry.whatsappNumber && (

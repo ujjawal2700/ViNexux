@@ -117,3 +117,22 @@ test('stale cart out-of-stock items cannot be selected for checkout or WhatsApp 
   await expect(page.getByRole('button', { name: 'Order on WhatsApp', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Continue to checkout', exact: true }).first()).toBeDisabled();
 });
+
+test('dealer firm name precedes contact name in enquiry and order lists and details', async ({ page }) => {
+  await mockApi(page); await seedBrowserSession(page, 'admin');
+  const enquiry = { ...initial(), userType: 'dealer', contactName: 'Amit', userId: { _id: id, role: 'dealer', fullName: 'Amit', dealerProfileId: { companyName: 'Security House' } } };
+  await page.route('**/api/admin/enquiries**', route => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({ json: { success: true, data: path === '/api/admin/enquiries' ? { enquiries: [enquiry], pagination: { total: 1, totalItems: 1, totalPages: 1 } } : { enquiry } } });
+  });
+  await page.goto('/admin/enquiries');
+  await expect(page.getByText('Security House · Amit', { exact: true })).toBeVisible();
+  await page.goto(`/admin/enquiries/${id}`);
+  await expect(page.getByText('Security House · Amit', { exact: true })).toBeVisible();
+  enquiry.enquiryType = 'order'; enquiry.companyName = 'Security House';
+  await page.route('**/api/admin/orders**', route => route.fulfill({ json: { success: true, data: { enquiries: [enquiry], pagination: { total: 1, totalItems: 1, totalPages: 1 } } } }));
+  await page.goto('/admin/orders');
+  await expect(page.getByText('Security House · Amit', { exact: true })).toBeVisible();
+  await page.goto(`/admin/orders/${id}`);
+  await expect(page.getByText('Security House · Amit', { exact: true })).toBeVisible();
+});

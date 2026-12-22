@@ -2,6 +2,8 @@ import { test, expect } from '@playwright/test';
 import { mockApi, seedBrowserSession } from './mockApi.js';
 const id = '507f1f77bcf86cd799439011', secondId = '507f1f77bcf86cd799439012';
 const cursor = '000000000000000000000000';
+// The admin arrival ring is a sustained ~2.16s high/low tone; the mock records each oscillator stop time.
+const RING = 2.16;
 async function setup(page, adminId = id) {
   await mockApi(page); await seedBrowserSession(page, 'admin');
   await page.addInitScript(adminId => {
@@ -13,7 +15,7 @@ async function setup(page, adminId = id) {
     };
   }, adminId);
 }
-test('every logged-in super admin gets one-second ring, persistent banner, and live Orders card without push permission', async ({ browser }, testInfo) => {
+test('every logged-in super admin gets a sustained ring, persistent banner, and live Orders card without push permission', async ({ browser }, testInfo) => {
   const pages = [await browser.newPage(), await browser.newPage()];
   let arrival = null;
   const bootstrapped = new Set();
@@ -37,17 +39,17 @@ test('every logged-in super admin gets one-second ring, persistent banner, and l
   for (const page of pages) {
     await expect(page.getByRole('status', { name: 'New order or enquiry' })).toBeVisible({ timeout: 7500 });
     await expect(page.getByRole('region', { name: 'Business overview' }).locator('a[href="/admin/orders"]').getByRole('heading', { name: '8', exact: true })).toBeVisible();
-    expect(await page.evaluate(() => window.rings)).toEqual([1]);
+    expect(await page.evaluate(() => window.rings)).toEqual([RING]);
   }
   await pages[0].screenshot({ path: testInfo.outputPath('super-admin-new-order-banner.png'), fullPage: false });
   // A duplicate push must not create a second banner/ring after polling delivered it.
   await pages[0].evaluate(id => window.dispatchEvent(new CustomEvent('vinexus-push', { detail: { title: 'New WhatsApp order lead', body: 'VNX-000008', data: { type: 'admin-arrival', arrivalId: id, link: `/admin/whatsapp-orders/${id}` } } })), id);
-  expect(await pages[0].evaluate(() => window.rings)).toEqual([1]);
+  expect(await pages[0].evaluate(() => window.rings)).toEqual([RING]);
   await pages[0].waitForTimeout(6500);
   await expect(pages[0].getByRole('status', { name: 'New order or enquiry' })).toHaveCount(1);
   await pages[0].getByRole('button',{name:/Dismiss order notification/}).click();
   await expect(pages[0].getByRole('status', { name: 'New order or enquiry' })).toHaveCount(0);
-  expect(await pages[0].evaluate(() => window.rings)).toEqual([1]);
+  expect(await pages[0].evaluate(() => window.rings)).toEqual([RING]);
   for (const page of pages) await page.close();
 });
 test('push alert works on any admin page and links to the exact enquiry', async ({ page }) => {
@@ -56,7 +58,7 @@ test('push alert works on any admin page and links to the exact enquiry', async 
   await page.getByRole('button', { name: 'Enable alert sound' }).click();
   await page.evaluate(id => window.dispatchEvent(new CustomEvent('vinexus-push', { detail: { title: 'New enquiry received', body: 'VNX-000009', enquiryType:'out-of-stock', data: { type: 'admin-arrival', arrivalId: id, link: `/admin/enquiries/${id}` } } })), id);
   const banner = page.getByRole('status', { name: 'New order or enquiry' });
-  await expect(banner).toBeVisible(); expect(await page.evaluate(() => window.rings)).toEqual([1]);
+  await expect(banner).toBeVisible(); expect(await page.evaluate(() => window.rings)).toEqual([RING]);
   await banner.getByRole('link').click();
   await expect(page).toHaveURL(`/admin/enquiries/${id}`);
 });
@@ -84,9 +86,9 @@ test('enabling sound during a visible arrival rings it once and offers a test', 
   await expect(page.getByRole('status', { name: 'New order or enquiry' })).toBeVisible();
   expect(await page.evaluate(() => window.rings)).toEqual([]);
   await page.getByRole('button', { name: 'Enable alert sound' }).click();
-  await expect.poll(() => page.evaluate(() => window.rings)).toEqual([1]);
+  await expect.poll(() => page.evaluate(() => window.rings)).toEqual([RING]);
   await page.getByRole('button', { name: 'Test alert sound' }).click();
-  await expect.poll(() => page.evaluate(() => window.rings)).toEqual([1, 1]);
+  await expect.poll(() => page.evaluate(() => window.rings)).toEqual([RING, RING]);
 });
 
 test('an ordinary admin interaction enables audio and a suspended context resumes for a new arrival', async ({ page }) => {
@@ -107,6 +109,6 @@ test('an ordinary admin interaction enables audio and a suspended context resume
       title: 'New order', data: { type: 'admin-arrival', arrivalId: id, link: '/admin/whatsapp-orders' },
     } }));
   }, id);
-  await expect.poll(() => page.evaluate(() => window.rings)).toEqual([1]);
+  await expect.poll(() => page.evaluate(() => window.rings)).toEqual([RING]);
   expect(await page.evaluate(() => window.adminAudio.state)).toBe('running');
 });

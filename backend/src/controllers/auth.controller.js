@@ -118,8 +118,8 @@ export const verifySignupOtp = asyncHandler(async (req, res) => {
 });
 
 export const sendOtp = asyncHandler(async (req, res) => {
-  const { identifier, purpose, portal, password } = req.body;
-  const result = await authService.sendOtp({ identifier, purpose, portal, password, location: readAuditLocation(req.headers) });
+  const { identifier, purpose, portal, password, email } = req.body;
+  const result = await authService.sendOtp({ identifier, purpose, portal, password, email, location: readAuditLocation(req.headers) });
 
   return ApiResponse.success(
     res,

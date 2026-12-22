@@ -63,3 +63,26 @@ test('product-scoped paperwork cannot silently become a whole-order invoice when
  await dialog.getByRole('button',{name:'Save documents',exact:true}).click();await expect(dialog.getByRole('alert')).toContainText('Select at least one');expect(state.uploads).toBe(0);
  await product.check();await dialog.getByRole('button',{name:'Save documents',exact:true}).click();await expect(dialog).toHaveCount(0);expect(state.uploads).toBe(1);
 });
+
+for (const surface of ['list', 'detail']) for (const initialStatus of ['spam', 'closed']) test(`admin can reopen and freely change a ${initialStatus} order from ${surface}`, async ({ page }) => {
+ const state = await setup(page);
+ state.order.status = initialStatus;
+ state.order.orderDocuments = [{ _id: '507f1f77bcf86cd799439019', kind: 'invoice', productIds: [], name: 'invoice.pdf' }];
+ await page.goto(surface === 'list' ? '/admin/orders' : `/admin/orders/${id}`);
+ const select = surface === 'list' ? page.getByRole('row').filter({ hasText: 'ORD-100' }).locator('select') : page.getByLabel('Change Status', { exact: true });
+ for (const status of ['new', 'in-progress', 'completed', 'closed', 'spam', 'new']) {
+   const labels = { new: 'New', 'in-progress': 'In Progress', completed: 'Completed', closed: 'Closed', spam: 'Spam' };
+   if (surface === 'list') await select.selectOption(status);
+   else { await select.click(); await page.getByRole('menuitem', { name: labels[status], exact: true }).click(); }
+   if (status !== 'spam') {
+     const dialog = page.getByRole('dialog', { name: 'Documents & status update', exact: true });
+     await dialog.getByRole('button', { name: 'Save documents & update status', exact: true }).click();
+     await expect(dialog).toHaveCount(0);
+   }
+   await expect.poll(() => state.order.status).toBe(status);
+   if (surface === 'list') await expect(select).toHaveValue(status);
+   else await expect(select).toHaveText(labels[status]);
+ }
+ expect(state.writes).toBe(6);
+ await expect(page.getByRole('dialog')).toHaveCount(0);
+});

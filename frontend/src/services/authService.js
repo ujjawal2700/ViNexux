@@ -27,11 +27,12 @@ export const authService = {
   // `password` (admin sign-in is password + OTP two-factor, not OTP-only).
   // `purpose` defaults to 'login' server-side; pass 'signup' for pre-account
   // contact verification during registration.
-  sendOtp: async (identifier, portal, purpose, password) => {
+  sendOtp: async (identifier, portal, purpose, password, email) => {
     const response = await apiClient.post('/auth/send-otp', {
       identifier,
       ...(portal ? { portal } : {}),
       ...(purpose ? { purpose } : {}),
+      ...(purpose === 'signup' && email ? { email } : {}),
       ...(password ? { password } : {}),
     }, { portal });
     return response.data;

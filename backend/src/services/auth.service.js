@@ -51,6 +51,24 @@ const generateOtp = () => {
   return crypto.randomInt(100000, 999999).toString();
 };
 
+// Check both contacts before generating or delivering a registration OTP.
+// Signup checks again to cover accounts created while the OTP was in flight.
+async function dealerSessionIdentity(userId) {
+  const profile = await DealerProfile.findOne({ userId });
+  return { ...dealerAccessState(profile), companyName: profile?.companyName || '' };
+}
+
+export async function assertSignupContactsAvailable(phone, email) {
+  const [phoneTaken, emailTaken] = await Promise.all([
+    phone ? User.exists({ phone: normalizeIdentifier(phone) }) : false,
+    email ? User.exists({ email: email.trim().toLowerCase() }) : false,
+  ]);
+  const details = [];
+  if (phoneTaken) details.push({ path: 'phone', message: 'An account with this phone number already exists. Please sign in.' });
+  if (emailTaken) details.push({ path: 'email', message: 'An account with this email address already exists. Please sign in.' });
+  if (details.length) throw new AppError(details.map(item => item.message).join(' '), 409, 'SIGNUP_CONTACT_EXISTS', details);
+}
+
 export const authService = {
   /**
    * Registers a new user account (Customer or Dealer) with password hashing.
@@ -95,6 +113,7 @@ export const authService = {
     const normalizedEmail = email.trim().toLowerCase();
     const normalizedPhone = phone ? phone.trim() : '';
     const isDealer = role === 'dealer';
+    await assertSignupContactsAvailable(normalizedPhone, normalizedEmail);
 
     // Every customer and dealer must verify the submitted mobile number
     // before an account can be created.
@@ -122,64 +141,7 @@ export const authService = {
     let user = await User.findOne({ email: normalizedEmail });
 
     if (user) {
-      if (user.role === 'admin') {
-        throw new AppError('This is Not Admin Portal', HTTP_STATUS.FORBIDDEN, ERROR_CODES.FORBIDDEN);
-      }
-
-      if (isDealer && user.role === 'installer') throw new AppError('Contact an administrator to change your account role.', 403, ERROR_CODES.FORBIDDEN);
-      if (isDealer) {
-        const existingDealerProfile = await DealerProfile.findOne({ userId: user._id });
-        if (existingDealerProfile) {
-          throw new AppError(
-            'A Dealer account with this email address already exists. Please Sign In.',
-            HTTP_STATUS.BAD_REQUEST,
-            ERROR_CODES.BAD_REQUEST
-          );
-        }
-
-        // Upgrade existing Customer/User account to Dealer role & create DealerProfile
-        user.role = 'dealer';
-        user.fullName = fullName.trim();
-        user.name = fullName.trim();
-        if (normalizedPhone) user.phone = normalizedPhone;
-        user.isPhoneVerified = true;
-        if (dob) user.dob = new Date(dob);
-        user.passwordHash = passwordHash;
-        user.legalConsent = legalConsent;
-
-        const dealerProfile = await DealerProfile.create({
-          userId: user._id,
-          companyName: companyName ? companyName.trim() : `${fullName.trim()} Enterprise`,
-          organisationType,
-          gstin: gstin ? gstin.trim().toUpperCase() : undefined,
-          pan: pan ? pan.trim().toUpperCase() : undefined,
-          msmeNumber: msmeNumber ? msmeNumber.trim().toUpperCase() : undefined,
-          whatsappNumber: whatsappNumber ? whatsappNumber.trim() : undefined,
-          aadhaarNumber: aadhaarNumber ? aadhaarNumber.trim() : undefined,
-          address: address ? address.trim() : undefined,
-          city: city ? city.trim() : undefined,
-          state: state ? state.trim() : undefined,
-          pincode: pincode ? pincode.trim() : undefined,
-          officeLocation,
-          status: 'pending',
-        });
-
-        user.dealerProfileId = dealerProfile._id;
-        await user.save();
-        await OtpVerification.deleteOne({ _id: verifiedOtp._id });
-
-        const sessionData = await this.createSessionAndIssueTokens(user, reqInfo);
-        return {
-          message: 'Dealer registration submitted! Your account status is Pending Review. Admin has been notified for approval.',
-          ...sessionData,
-        };
-      } else {
-        throw new AppError(
-          'An account with this email address already exists.',
-          HTTP_STATUS.BAD_REQUEST,
-          ERROR_CODES.BAD_REQUEST
-        );
-      }
+      throw new AppError('An account with this email address already exists. Please sign in.', 409, 'SIGNUP_CONTACT_EXISTS', [{ path: 'email', message: 'An account with this email address already exists. Please sign in.' }]);
     }
 
     // Check if phone number is taken by another account
@@ -188,8 +150,9 @@ export const authService = {
       if (existingPhone) {
         throw new AppError(
           'An account with this phone number already exists.',
-          HTTP_STATUS.BAD_REQUEST,
-          ERROR_CODES.BAD_REQUEST
+          409,
+          'SIGNUP_CONTACT_EXISTS',
+          [{ path: 'phone', message: 'An account with this phone number already exists. Please sign in.' }]
         );
       }
     }
@@ -325,12 +288,14 @@ export const authService = {
   /**
    * Generates and dispatches an OTP for signup, login, or phone-change.
    */
-  async sendOtp({ identifier, purpose = 'login', portal, password }) {
+  async sendOtp({ identifier, purpose = 'login', portal, password, email }) {
     const normalized = normalizeIdentifier(identifier);
     let smsRecipient = null, employeeCredentialId = null;
     if (!normalized) {
       throw new AppError('Identifier is required', HTTP_STATUS.BAD_REQUEST, ERROR_CODES.VALIDATION_ERROR);
     }
+
+    if (purpose === 'signup') await assertSignupContactsAvailable(normalized, email);
 
     // For login and password-reset purposes: ensure user exists
     if (purpose === 'login' || purpose === 'password-reset') {
@@ -844,7 +809,7 @@ export const authService = {
     let dealerAccess = {};
     if (user.role === 'dealer') {
       const dp = await DealerProfile.findOne({ userId: user._id });
-      dealerAccess = dealerAccessState(dp);
+      dealerAccess = { ...dealerAccessState(dp), companyName: dp?.companyName || '' };
       dealerStatus = dealerAccess.dealerStatus;
     }
 
@@ -972,7 +937,7 @@ export const authService = {
         status: user.status,
         isPhoneVerified: user.isPhoneVerified,
         isEmailVerified: user.isEmailVerified,
-        ...(user.role === 'dealer' ? dealerAccessState(await DealerProfile.findOne({ userId: user._id })) : { dealerStatus: null, kycStatus: null }),
+        ...(user.role === 'dealer' ? await dealerSessionIdentity(user._id) : { dealerStatus: null, kycStatus: null }),
         dealerProfileId: user.dealerProfileId,
       },
       session: {
@@ -1017,7 +982,7 @@ export const authService = {
     let dealerAccess = {};
     if (user.role === 'dealer') {
       const dp = await DealerProfile.findOne({ userId: user._id });
-      dealerAccess = dealerAccessState(dp);
+      dealerAccess = { ...dealerAccessState(dp), companyName: dp?.companyName || '' };
       dealerStatus = dealerAccess.dealerStatus;
     }
 
@@ -1137,7 +1102,7 @@ export const authService = {
         if (pincode) dealerProfile.pincode = pincode.trim();
         await dealerProfile.save();
         dealerStatus = dealerProfile.status;
-        dealerAccess = dealerAccessState(dealerProfile);
+        dealerAccess = { ...dealerAccessState(dealerProfile), companyName: dealerProfile.companyName || '' };
       }
     }
 

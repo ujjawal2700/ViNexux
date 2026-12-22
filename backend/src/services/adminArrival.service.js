@@ -1,3 +1,4 @@
+import { accountIdentity } from '../../../shared/accountIdentity.js';
 import { POS_ENABLED } from '../../../shared/operationsAvailability.js';
 import { adminRecordPath } from '../../../shared/adminRecordRouting.js';
 import { isAvailabilityEnquiry } from '../../../shared/enquiryConversation.js';
@@ -16,12 +17,12 @@ export const adminArrivalService = {
       const deliveryNote = sale && record.documentType === 'delivery-note';
       const quotation = kind === 'quotation';
       const whatsapp = record.source === 'whatsapp';
-      const metadata={customerName:sale ? record.customer?.name || 'Customer' : record.contactName || 'Customer',customerType:record.userType || (record.billingType === 'b2b' ? 'dealer' : 'customer'),orderNumber:record.quoteNumber || record.invoiceNumber || record.enquiryNumber};
+      const metadata={customerName:sale ? record.customer?.name || 'Customer' : accountIdentity(record).label,customerType:record.userType || (record.billingType === 'b2b' ? 'dealer' : 'customer'),orderNumber:record.quoteNumber || record.invoiceNumber || record.enquiryNumber};
       const arrival = await AdminArrival.create({
         ...metadata,
         eventKey: `${kind}:${record._id}`,
         title: deliveryNote ? 'New delivery note dispatched' : quotation ? 'New CCTV quotation request' : sale ? 'New order received' : whatsapp ? 'New WhatsApp order lead' : isAvailabilityEnquiry(record) ? 'New enquiry received' : 'New order received',
-        body: `${record.quoteNumber || record.invoiceNumber || record.enquiryNumber} · ${sale ? record.customer?.name || 'Customer' : record.contactName || 'Customer'}`,
+        body: `${record.quoteNumber || record.invoiceNumber || record.enquiryNumber} · ${sale ? record.customer?.name || 'Customer' : accountIdentity(record).label}`,
         link: deliveryNote ? `/admin/pos?deliveryNote=${record._id}` : quotation ? `/admin/quotations/${record._id}` : sale ? `/admin/pos?invoice=${record._id}` : adminRecordPath(record),
       });
       const admins = await User.find({ role: 'admin', isEmployee: { $ne: true }, accountStatus: { $ne: 'blocked' }, status: { $ne: 'blocked' } }).select('_id').lean();

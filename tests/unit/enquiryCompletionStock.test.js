@@ -1,3 +1,4 @@
+import { allowedAdminStatusTransitions } from '../../shared/enquiryStatuses.js';
 import { Offer } from '../../backend/src/models/Offer.js';
 import { EnquiryCounter } from '../../backend/src/models/EnquiryCounter.js';
 import { adminArrivalService } from '../../backend/src/services/adminArrival.service.js';
@@ -25,8 +26,8 @@ afterEach(() => jest.restoreAllMocks());
 
 // A transaction test double commits together or restores its initial state.
 // All model calls still have to explicitly join the same session.
-const setup = ({ status = 'in-progress', items, stock = 10, retry = false } = {}) => {
-  let stored = { _id: enquiryId, status, orderDocuments:[{kind:'invoice',productIds:[]}], stockDeductedAt: null,
+const setup = ({ status = 'in-progress', items, stock = 10, retry = false, orderDocuments = [{ kind: 'invoice', productIds: [] }] } = {}) => {
+  let stored = { _id: enquiryId, status, orderDocuments, stockDeductedAt: null,
     items: items || [{ productId, productName: 'Camera', quantity: 3 }], notes: [], customerReplies: [] };
   let products = new Map([
     [productId, { stockQuantity: stock, specifications: [{ key: 'Stock', value: '99' }] }],
@@ -165,11 +166,12 @@ describe('Enquiry completion and inventory', () => {
     expect(state.stock().stockQuantity).toBe(10);
     expect(Product.findOneAndUpdate).not.toHaveBeenCalled();
   });
-  test('New cannot bypass the In Progress step to complete an order', async () => {
+  test('an admin can complete a New order directly', async () => {
     const state = setup({ status: 'new' });
-    await expect(updateEnquiryStatus(enquiryId, { status: 'completed' }, adminId)).rejects.toThrow('Invalid status transition');
-    expect(state.read().status).toBe('new');
-    expect(Product.findOneAndUpdate).not.toHaveBeenCalled();
+    await updateEnquiryStatus(enquiryId, { status: 'completed' }, adminId);
+    expect(state.read().status).toBe('completed');
+    expect(state.stock().stockQuantity).toBe(7);
+    expect(Product.findOneAndUpdate).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -207,4 +209,33 @@ test('a closed lead can be corrected to Completed with exactly one stock deducti
   await updateEnquiryStatus(enquiryId, { status: 'completed' }, adminId);
   expect(state.read().status).toBe('completed'); expect(state.stock().stockQuantity).toBe(7);
   expect(Product.findOneAndUpdate).toHaveBeenCalledTimes(1);
+});
+
+
+describe('admin order workflow corrections', () => {
+  const statuses = ['new', 'in-progress', 'completed', 'closed', 'spam'];
+  test.each(statuses.flatMap(from => statuses.map(to => [from, to])))('admin can move an order from %s to %s', async (from, to) => {
+    const state = setup({ status: from });
+    await updateEnquiryStatus(enquiryId, { status: to }, adminId);
+    expect(state.read().status).toBe(to);
+    expect(state.stock().stockQuantity).toBe(to === 'completed' && from !== 'completed' ? 7 : 10);
+  });
+  test('reopening and completing the same fulfilled order never deducts stock twice', async () => {
+    const state = setup({ status: 'new' });
+    for (const status of ['completed', 'new', 'spam', 'in-progress', 'completed']) await updateEnquiryStatus(enquiryId, { status }, adminId);
+    expect(state.read().status).toBe('completed');
+    expect(state.stock().stockQuantity).toBe(7);
+    expect(Product.findOneAndUpdate).toHaveBeenCalledTimes(1);
+  });
+});
+
+test('reopening spam orders still requires an invoice except when marking spam', async () => {
+  const state = setup({ status: 'spam', orderDocuments: [] });
+  await expect(updateEnquiryStatus(enquiryId, { status: 'new' }, adminId)).rejects.toMatchObject({ errorCode: 'INVOICE_REQUIRED' });
+  expect(state.read().status).toBe('spam');
+  await expect(updateEnquiryStatus(enquiryId, { status: 'spam' }, adminId)).resolves.toBeDefined();
+});
+test('availability enquiries keep their workflow and legacy order statuses can be reopened', () => {
+  for (const enquiryType of ['out-of-stock', 'on-demand']) expect(allowedAdminStatusTransitions({ enquiryType, status: 'spam' })).toEqual([]);
+  expect(allowedAdminStatusTransitions({ enquiryType: 'order', status: 'cancelled' })).toEqual(['new', 'in-progress', 'completed', 'spam']);
 });

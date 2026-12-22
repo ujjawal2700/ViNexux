@@ -1,3 +1,4 @@
+import { accountIdentity } from '../../../../shared/accountIdentity.js';
 import { getWhatsAppProvider } from '../../integrations/whatsapp/index.js';
 import { Enquiry } from '../../models/Enquiry.js';
 import { AppError } from '../../utils/AppError.js';
@@ -104,7 +105,7 @@ export class WhatsAppService {
       event: 'ENQUIRY_CREATED',
       template: 'vinexus_enquiry_created',
       variables: {
-        customer_name: enquiry.contactName || 'Valued Customer',
+        customer_name: accountIdentity(enquiry).label,
         enquiry_number: enquiry.enquiryNumber || 'VNX-000000',
       },
     });
@@ -128,7 +129,7 @@ export class WhatsAppService {
       event: 'ENQUIRY_STATUS_UPDATED',
       template: 'vinexus_enquiry_status_update',
       variables: {
-        customer_name: enquiry.contactName || 'Valued Customer',
+        customer_name: accountIdentity(enquiry).label,
         enquiry_number: enquiry.enquiryNumber || 'VNX-000000',
         new_status: newStatus,
       },

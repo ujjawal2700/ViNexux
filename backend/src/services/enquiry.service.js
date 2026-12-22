@@ -1,3 +1,5 @@
+import { accountIdentity } from '../../../shared/accountIdentity.js';
+import { DealerProfile } from '../models/DealerProfile.js';
 import { POS_ENABLED } from '../../../shared/operationsAvailability.js';
 import { assertOrderInvoice } from '../../../shared/orderDocuments.js';
 import { SHIPPING_METHODS, PAYMENT_METHODS } from '../../../shared/checkoutOptions.js';
@@ -9,7 +11,7 @@ import { resolveVariant, variantStockChange, productLineKey } from '../utils/pro
 import { stockUpdate } from '../utils/productStockUpdate.js';
 import mongoose from 'mongoose';
 import { Product } from '../models/Product.js';
-import { ALLOWED_ENQUIRY_TRANSITIONS, canonicalEnquiryStatus } from '../../../shared/enquiryStatuses.js';
+import { allowedAdminStatusTransitions, canonicalEnquiryStatus } from '../../../shared/enquiryStatuses.js';
 import { Enquiry } from '../models/Enquiry.js';
 import { Cart } from '../models/Cart.js';
 import { User } from '../models/User.js';
@@ -91,6 +93,7 @@ export const createEnquiryFromCart = async (userId, payload = {}, options = {}) 
   for (const item of selectedItems) assertQuantityAvailable(resolveVariant(productById.get(String(item.productId)), item.variantId), item.quantity);
 
   // 4. Build Contact Snapshot
+  const companyName = user.role === 'dealer' ? (await DealerProfile.findOne({ userId: user._id }))?.companyName || '' : '';
   const contactName = payload.contactName || user.fullName || user.name || 'Vinexus Customer';
   const contactEmail = payload.contactEmail || user.email;
   const contactPhone = payload.contactPhone || user.phone;
@@ -169,6 +172,7 @@ export const createEnquiryFromCart = async (userId, payload = {}, options = {}) 
     enquiryNumber,
     userId,
     contactName,
+    companyName,
     contactEmail,
     contactPhone,
     whatsappNumber,
@@ -204,7 +208,7 @@ export const createEnquiryFromCart = async (userId, payload = {}, options = {}) 
   const itemsText = enquiryItems
     .map((item) => `${item.productName} — Qty ${item.quantity} × ₹${item.priceShown} = ₹${item.quantity * item.priceShown}`)
     .join('\n');
-  const adminText = `Enquiry: ${enquiryNumber}\nName: ${contactName}\nEmail: ${contactEmail}\nPhone: ${contactPhone}\nAddress: ${addressText}\nShipping: ${SHIPPING_METHODS[enquiry.shippingMethod] || "Not specified"}\nPayment method: ${PAYMENT_METHODS[enquiry.paymentMethod] || "Not specified"}\nPayment reference: ${enquiry.paymentReference || "Not supplied"} (unverified)\n\nProducts:\n${itemsText}\n\nMessage: ${message || '-'}`;
+  const adminText = `Enquiry: ${enquiryNumber}\nName: ${accountIdentity(enquiry).label}\nEmail: ${contactEmail}\nPhone: ${contactPhone}\nAddress: ${addressText}\nShipping: ${SHIPPING_METHODS[enquiry.shippingMethod] || "Not specified"}\nPayment method: ${PAYMENT_METHODS[enquiry.paymentMethod] || "Not specified"}\nPayment reference: ${enquiry.paymentReference || "Not supplied"} (unverified)\n\nProducts:\n${itemsText}\n\nMessage: ${message || '-'}`;
   const emailJobs = [];
   if (footer?.email) {
     emailJobs.push(emailService.sendEmail({ to: footer.email, subject: `New enquiry ${enquiryNumber}`, text: adminText }));
@@ -213,7 +217,7 @@ export const createEnquiryFromCart = async (userId, payload = {}, options = {}) 
     emailJobs.push(emailService.sendEmail({
       to: contactEmail,
       subject: `We received your enquiry ${enquiryNumber}`,
-      text: `Hello ${contactName},\n\nYour enquiry has been received. Our team will contact you shortly.\n\n${itemsText}`,
+      text: `Hello ${accountIdentity(enquiry).label},\n\nYour enquiry has been received. Our team will contact you shortly.\n\n${itemsText}`,
     }));
   }
   if (emailJobs.length) {
@@ -235,7 +239,7 @@ export const createEnquiryFromCart = async (userId, payload = {}, options = {}) 
   // 12. Populate and return enquiry record
 
   return await enquiry.populate([
-    { path: 'userId', select: 'fullName email phone role accountStatus' },
+    { path: 'userId', select: 'fullName email phone role accountStatus dealerProfileId', populate: { path: 'dealerProfileId', select: 'companyName' } },
     { path: 'assignedTo', select: 'fullName email phone role' },
     { path: 'notes.adminId', select: 'fullName email phone role' },
     { path: 'customerReplies.adminId', select: 'fullName email role' },
@@ -271,7 +275,7 @@ export const getMyEnquiries = async (userId, query = {}) => {
   const enquiries = await Enquiry.find(filter)
     .select('-notes')
     .populate([
-      { path: 'userId', select: 'fullName email phone role accountStatus' },
+      { path: 'userId', select: 'fullName email phone role accountStatus dealerProfileId', populate: { path: 'dealerProfileId', select: 'companyName' } },
       { path: 'assignedTo', select: 'fullName email phone role' },
       { path: 'customerReplies.adminId', select: 'fullName email role' },
       {
@@ -303,7 +307,7 @@ export const getMyEnquiries = async (userId, query = {}) => {
  */
 export const getMyEnquiryById = async (userId, enquiryId) => {
   const enquiry = await Enquiry.findById(enquiryId).select('-notes').populate([
-    { path: 'userId', select: 'fullName email phone role accountStatus' },
+    { path: 'userId', select: 'fullName email phone role accountStatus dealerProfileId', populate: { path: 'dealerProfileId', select: 'companyName' } },
     { path: 'assignedTo', select: 'fullName email phone role' },
     { path: 'customerReplies.adminId', select: 'fullName email role' },
     {
@@ -345,8 +349,10 @@ export const listAllEnquiries = async (query = {}) => {
 
   if (search) {
     const safeSearch = escapeRegex(search);
+    const firms = await DealerProfile.find({ companyName: new RegExp(safeSearch, 'i') }).select('userId').lean();
     const matchingUsers = await User.find({
       $or: [
+        { _id: { $in: firms.map(firm => firm.userId) }, role: 'dealer' },
         { fullName: new RegExp(safeSearch, 'i') },
         { name: new RegExp(safeSearch, 'i') },
         { email: new RegExp(safeSearch, 'i') },
@@ -357,6 +363,7 @@ export const listAllEnquiries = async (query = {}) => {
     const searchOr = [
       { enquiryNumber: new RegExp(safeSearch, 'i') },
       { contactName: new RegExp(safeSearch, 'i') },
+      { companyName: new RegExp(safeSearch, 'i') },
       { contactEmail: new RegExp(safeSearch, 'i') },
       { contactPhone: new RegExp(safeSearch, 'i') },
       { whatsappNumber: new RegExp(safeSearch, 'i') },
@@ -381,7 +388,7 @@ export const listAllEnquiries = async (query = {}) => {
   const totalItems = await Enquiry.countDocuments(filter);
   const enquiries = await Enquiry.find(filter)
     .populate([
-      { path: 'userId', select: 'fullName email phone role accountStatus' },
+      { path: 'userId', select: 'fullName email phone role accountStatus dealerProfileId', populate: { path: 'dealerProfileId', select: 'companyName' } },
       { path: 'assignedTo', select: 'fullName email phone role' },
       { path: 'notes.adminId', select: 'fullName email phone role' },
       { path: 'customerReplies.adminId', select: 'fullName email role' },
@@ -414,7 +421,7 @@ export const listAllEnquiries = async (query = {}) => {
  */
 export const getEnquiryById = async (enquiryId) => {
   const enquiry = await Enquiry.findById(enquiryId).populate([
-    { path: 'userId', select: 'fullName email phone role accountStatus' },
+    { path: 'userId', select: 'fullName email phone role accountStatus dealerProfileId', populate: { path: 'dealerProfileId', select: 'companyName' } },
     { path: 'assignedTo', select: 'fullName email phone role' },
     { path: 'notes.adminId', select: 'fullName email phone role' },
     { path: 'customerReplies.adminId', select: 'fullName email role' },
@@ -453,7 +460,7 @@ export const updateEnquiryStatus = async (enquiryId, updateData = {}, adminUserI
           const missing = assertOrderInvoice(enquiry);
           if (missing) throw new AppError(missing, 400, 'INVOICE_REQUIRED');
         }
-        const allowed = ALLOWED_ENQUIRY_TRANSITIONS[oldStatus] || [];
+        const allowed = allowedAdminStatusTransitions(enquiry);
         if (!allowed.includes(status)) {
           throw new AppError(`Invalid status transition from '${oldStatus}' to '${status}'`, HTTP_STATUS.BAD_REQUEST, ERROR_CODES.BAD_REQUEST);
         }
@@ -539,7 +546,7 @@ export const updateEnquiryStatus = async (enquiryId, updateData = {}, adminUserI
 
   return await enquiry.populate([
 
-    { path: 'userId', select: 'fullName email phone role accountStatus' },
+    { path: 'userId', select: 'fullName email phone role accountStatus dealerProfileId', populate: { path: 'dealerProfileId', select: 'companyName' } },
     { path: 'assignedTo', select: 'fullName email phone role' },
     { path: 'notes.adminId', select: 'fullName email phone role' },
     { path: 'customerReplies.adminId', select: 'fullName email role' },
@@ -562,6 +569,7 @@ export const createAvailabilityEnquiry = async (userId, { productId, variantId, 
   if (!onDemand && product.stockStatus !== 'out-of-stock' && getAvailableStock(product) !== 0) throw new AppError('This product is available. Add it to your cart for an order enquiry.', 409, ERROR_CODES.CONFLICT);
   const { enquiry, created } = await createProductEnquiry({
     enquiryType: onDemand ? 'on-demand' : 'out-of-stock', enquiryNumber: await generateUniqueEnquiryNumber(user.role === 'dealer' ? 'dealer' : 'customer'), userId,
+    companyName: user.role === 'dealer' ? (await DealerProfile.findOne({ userId: user._id }))?.companyName || '' : '',
     contactName: user.fullName || user.name || 'Customer', contactEmail: user.email || '', contactPhone: user.phone || '', whatsappNumber: '',
     userType: user.role === 'dealer' ? 'dealer' : user.role === 'installer' ? 'installer' : 'customer', message: message.trim(), status: 'new',
     items: [{ productId, variantId: variantId || null, variantName: product.variant || '', productName: product.name, sku: product.sku || '',

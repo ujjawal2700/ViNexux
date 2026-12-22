@@ -13,3 +13,14 @@ export const ALLOWED_ENQUIRY_TRANSITIONS = {
   closed: ['completed'],
   spam: [],
 };
+
+// Admins may correct/reopen any checkout or WhatsApp order. Availability
+// enquiries retain their separate workflow. Validation and permissions still
+// happen on the server; this helper keeps both admin status menus in sync.
+export const allowedAdminStatusTransitions = record => {
+  const current = canonicalEnquiryStatus(record?.status);
+  if (!['out-of-stock', 'on-demand'].includes(record?.enquiryType)) {
+    return ENQUIRY_STATUSES.filter(status => status !== current);
+  }
+  return ALLOWED_ENQUIRY_TRANSITIONS[current] || [];
+};
