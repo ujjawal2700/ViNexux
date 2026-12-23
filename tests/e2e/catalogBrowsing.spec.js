@@ -119,7 +119,7 @@ for (const width of [1280, 390]) test(`search text stays on results and clears a
   await expect(input).toHaveValue('');
   await input.fill('Camera'); await input.press('Enter');
   await expect(input).toHaveValue('Camera');
-  await page.getByRole('link', { name: 'Vinexus home', exact: true }).filter({ visible: true }).click();
+  await page.getByRole('link', { name: 'VI Nexus home', exact: true }).filter({ visible: true }).click();
   await expect(page).toHaveURL('/');
   await expect(input).toHaveValue('');
   await page.goBack();

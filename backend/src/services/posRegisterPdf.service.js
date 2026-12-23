@@ -9,7 +9,7 @@ const amount = value => Number(value || 0).toLocaleString('en-IN', { minimumFrac
 const date = value => new Date(value).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 export async function generatePosRegisterPdf(sales, filters = {}) {
-  const doc = new PDFDocument({ size: 'A3', layout: 'landscape', margin: 28, bufferPages: true, info: { Title: 'VI NEXUS Sales Register', Author: 'VI NEXUS' } });
+  const doc = new PDFDocument({ size: 'A3', layout: 'landscape', margin: 28, bufferPages: true, info: { Title: 'VI Nexus Sales Register', Author: 'VI Nexus' } });
   doc.registerFont('regular', `${assets}LiberationSans-Regular.ttf`);
   doc.registerFont('bold', `${assets}LiberationSans-Bold.ttf`);
   const chunks = [];
@@ -73,7 +73,7 @@ export async function generatePosRegisterPdf(sales, filters = {}) {
     refunds: totals.refunds + Number(sale.refundDue || 0), due: totals.due + Number(sale.balanceDue || 0),
   }), { net: 0, received: 0, refunds: 0, due: 0 });
   function pageHeader(first) {
-    text(`VI NEXUS | ${reportTitle}`, left, 25, width, { bold: true, size: 17 });
+    text(`VI Nexus | ${reportTitle}`, left, 25, width, { bold: true, size: 17 });
     text('Amounts in INR. Bill dates and times are shown in IST.', left, 50, width, { size: 8, color: '#475569' });
     text(filterText, left, 66, width, { size: 8, color: '#475569' });
     y = 76 + doc.font('regular').fontSize(8).heightOfString(filterText, { width, lineGap: 2 });

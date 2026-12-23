@@ -177,7 +177,7 @@ const productSchema = new mongoose.Schema(
     standardPrice: {
       type: Number,
       default: 0,
-      min: [0, 'Standard price cannot be negative'],
+      min: [0, 'Customer price cannot be negative'],
     },
     installerPrice: { type: Number, min: 0, default: 0 },
     dealerPrice: {

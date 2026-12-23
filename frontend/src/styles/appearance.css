@@ -50,7 +50,7 @@ html.dark{--store-primary:#f2a1bb;--store-primary-hover:#fac1d3;--store-backgrou
 .dark .admin-arrival-open:hover{background:var(--muted);}.dark .admin-arrival-heading{color:var(--primary);}.dark .admin-arrival-customer span{background:#3c2b3c;color:#f5b0c7;}.dark .admin-arrival-stack :is(header,footer){border-color:var(--border);}.dark .admin-arrival-stack :is(small,footer,.admin-arrival-card>button){color:var(--muted-foreground);}
 @media print{html.dark{color-scheme:light;}.appearance-toggle{display:none!important}}
 html.dark{--admin-field-background:#151c29;--admin-field-border:#414e65;}
-.dark .admin-sidebar img,.dark .storefront-identity>img,.dark .storefront-mobile a[aria-label="Vinexus home"] img{background:#fff;padding:4px;border-radius:8px;}
+.dark .admin-sidebar img,.dark .storefront-identity>img,.dark .storefront-mobile a[aria-label="VI Nexus home"] img{background:#fff;padding:4px;border-radius:8px;}
 @media print{html.dark{--background:#fff;--foreground:#111827;--card:#fff;--card-foreground:#111827;--muted:#f5f5f5;--muted-foreground:#4b5563;--border:#d1d5db;--primary:#800020;--primary-foreground:#fff;--store-background:#fff;--store-surface:#fff;--store-text:#111827;--store-muted:#4b5563;--store-border:#d1d5db;}}
 .dark .offers-store{--offer-ink:var(--store-text);--offer-muted:var(--store-muted);}
 .dark .storefront-theme .cart-continue{background:var(--store-action);color:#fff;}

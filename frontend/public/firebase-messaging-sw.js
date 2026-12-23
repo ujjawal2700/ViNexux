@@ -28,7 +28,7 @@ if (config.apiKey && config.projectId) {
     if (data.expiresAt && Number(data.expiresAt) < Date.now()) return;
     let actions = [];
     try { actions = JSON.parse(data.actions || '[]').slice(0, 2).map((action, i) => ({ action: `action-${i}`, title: action.label, url: safeUrl(action.url) })); } catch { /* optional actions */ }
-    return self.registration.showNotification(data.title || 'ViNexus', {
+    return self.registration.showNotification(data.title || 'VI Nexus', {
       body: data.body || '', icon: data.iconUrl ? safeUrl(data.iconUrl) : '/logo.png',
       ...(data.badgeUrl ? { badge: safeUrl(data.badgeUrl) } : {}), ...(data.imageUrl ? { image: safeUrl(data.imageUrl) } : {}),
       tag: data.tag || undefined, requireInteraction: data.requireInteraction === 'true',

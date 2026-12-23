@@ -84,7 +84,7 @@ export default function AdminTopLinePage() {
     <section aria-label="Top line preview" className="sticky -top-4 z-20 overflow-hidden rounded-2xl border border-border bg-card shadow-md sm:-top-6 lg:-top-8">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
         <h2 className="text-sm font-bold max-sm:mr-auto">Live preview</h2>
-        <span className="flex-1 text-xs text-muted-foreground max-sm:order-last max-sm:basis-full max-sm:empty:hidden">{!form.enabled && (form.text || form.graphic) ? 'Message is off. Visitors see only the drifting dots.' : ''}</span>
+        <span className="flex-1 text-xs text-muted-foreground max-sm:order-last max-sm:basis-full max-sm:empty:hidden">{!form.enabled ? 'Message is off. Signed-in customers see a welcome with their name. Everyone else sees the drifting dots.' : ''}</span>
         {dirty && <span className="flex items-center gap-2 text-xs font-semibold text-foreground"><span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden="true" /><span className="max-sm:sr-only">Unsaved changes</span></span>}
         {dirty && <Button type="button" variant="ghost" size="sm" disabled={saving || uploading} onClick={() => { setForm(saved); setError(''); setNotice(''); }}>Discard</Button>}
         <Button type="submit" size="sm" disabled={saving || uploading || !canWrite || missingMessage} isLoading={saving}>Save top line</Button>

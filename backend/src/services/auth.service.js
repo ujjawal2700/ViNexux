@@ -1,3 +1,4 @@
+import { MongoRateLimitStore } from '../utils/mongoRateLimitStore.js';
 import { dealerAccessState } from '../../../shared/dealerKyc.js';
 import { employeeWorkService } from './employeeWork.service.js';
 import { optionalAdminLocation } from '../utils/adminLocation.util.js';
@@ -68,6 +69,10 @@ export async function assertSignupContactsAvailable(phone, email) {
   if (emailTaken) details.push({ path: 'email', message: 'An account with this email address already exists. Please sign in.' });
   if (details.length) throw new AppError(details.map(item => item.message).join(' '), 409, 'SIGNUP_CONTACT_EXISTS', details);
 }
+
+const TEAM_LOGIN_MAX_ATTEMPTS = 5;
+const teamLoginAttempts = new MongoRateLimitStore({ prefix: 'team-login' });
+teamLoginAttempts.init({ windowMs: 15 * 60 * 1000 });
 
 export const authService = {
   /**
@@ -206,8 +211,8 @@ export const authService = {
 
     return {
       message: isDealer
-        ? 'Dealer registration submitted! Your account is in Pending Review. You can browse catalog items with Standard pricing while Admin reviews your KYC.'
-        : 'Account created successfully! Welcome to Vinexus.',
+        ? 'Dealer registration submitted! Your account is in Pending Review. You can browse catalog items with customer pricing while Admin reviews your KYC.'
+        : 'Account created successfully! Welcome to VI Nexus.',
       ...sessionData,
     };
   },
@@ -286,11 +291,33 @@ export const authService = {
   },
 
   /**
+   * Password-only sign-in for team members. Wrong guesses are counted per
+   * account across every IP address, because daily passwords have six digits.
+   */
+  async signInEmployee(user, password, reqInfo) {
+    const key = String(user._id);
+    // Counting before checking keeps simultaneous guesses inside the limit.
+    const { totalHits, resetTime } = await teamLoginAttempts.increment(key);
+    if (totalHits > TEAM_LOGIN_MAX_ATTEMPTS) {
+      const retryAfterSeconds = Math.max(1, Math.ceil((resetTime.getTime() - Date.now()) / 1000));
+      const error = new AppError(`Too many wrong passwords. Try again in ${Math.ceil(retryAfterSeconds / 60)} minutes.`, HTTP_STATUS.TOO_MANY_REQUESTS, ERROR_CODES.TOO_MANY_REQUESTS);
+      error.retryAfterSeconds = retryAfterSeconds;
+      throw error;
+    }
+    let matches;
+    try { matches = await employeeWorkService.verifyPassword(user, password); }
+    catch (error) { await teamLoginAttempts.decrement(key); throw error; } // Outside working hours is not a wrong guess.
+    if (!matches) throw new AppError('Invalid administrator credentials.', HTTP_STATUS.UNAUTHORIZED, ERROR_CODES.UNAUTHORIZED);
+    await teamLoginAttempts.resetKey(key);
+    return this.createSessionAndIssueTokens(user, reqInfo);
+  },
+
+  /**
    * Generates and dispatches an OTP for signup, login, or phone-change.
    */
-  async sendOtp({ identifier, purpose = 'login', portal, password, email }) {
+  async sendOtp({ identifier, purpose = 'login', portal, password, email, reqInfo }) {
     const normalized = normalizeIdentifier(identifier);
-    let smsRecipient = null, employeeCredentialId = null;
+    let smsRecipient = null;
     if (!normalized) {
       throw new AppError('Identifier is required', HTTP_STATUS.BAD_REQUEST, ERROR_CODES.VALIDATION_ERROR);
     }
@@ -352,6 +379,9 @@ export const authService = {
             );
           }
 
+          // Team members use their password only; administrators also need an OTP.
+          if (user.isEmployee) return this.signInEmployee(user, password, reqInfo);
+
           // Two-factor admin sign-in: password is verified BEFORE an OTP is
           // ever generated/sent. No passwordHash set at all (e.g. a freshly
           // seeded admin who hasn't used /forgot-password yet) is treated
@@ -364,7 +394,6 @@ export const authService = {
               ERROR_CODES.UNAUTHORIZED
             );
           }
-          if (user.isEmployee) employeeCredentialId = (await employeeWorkService.loginWindow(user))?.credentialId || null;
         } else {
           // Standard customer/dealer login surface (/login): reject admin accounts
           if (user.role === 'admin') {
@@ -416,7 +445,6 @@ export const authService = {
         identifier: normalized,
         purpose,
         otpHash,
-        employeeCredentialId,
         expiresAt,
         attempts: 0,
         isVerified: false,
@@ -533,9 +561,9 @@ export const authService = {
       }
     }
 
-    if (user.role === 'admin' && user.isEmployee) {
-      const work = await employeeWorkService.loginWindow(user);
-      if (work && String(otpRecord.employeeCredentialId) !== String(work.credentialId)) throw new AppError('The daily employee password changed. Request a new login OTP with today’s password.', 401, 'EMPLOYEE_SESSION_EXPIRED');
+    // Only a login OTP is issued after the password check, so no other code may sign an admin in.
+    if (user.role === 'admin' && (user.isEmployee || purpose !== 'login')) {
+      throw new AppError('Sign in with your password on the administrator login page.', HTTP_STATUS.FORBIDDEN, ERROR_CODES.FORBIDDEN);
     }
 
     // A successful mobile OTP proves ownership of the current login number.

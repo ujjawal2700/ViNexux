@@ -30,7 +30,7 @@ export const employeeWorkService = {
     const filter = { userId: user._id, roleId: role._id, workDate: window.workDate, revision: role.workScheduleRevision || 0 };
     const existing = await EmployeeWorkCredential.findOne(filter).select(secretFields);
     if (existing) return existing.discardedAt ? null : existing;
-    const password = crypto.randomBytes(18).toString('base64url');
+    const password = String(crypto.randomInt(100000, 1000000));
     const passwordHash = await bcrypt.hash(password, 12), encrypted = encrypt(password);
     try {
       return await mongoose.connection.transaction(async session => {

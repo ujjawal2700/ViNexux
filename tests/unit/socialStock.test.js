@@ -7,7 +7,7 @@ import { assertQuantityAvailable } from '../../backend/src/services/cart.service
 import { computeCatalogFields } from '../../backend/src/utils/productCatalogFields.js';
 const id = '507f1f77bcf86cd799439011';
 const shell = readFileSync(new URL('../../frontend/index.html', import.meta.url), 'utf8');
-const options = { origin: 'https://vinexus.com', settings: { ogImage: { url: 'https://cdn.example.test/generic.png' }, metaTitle: 'Vinexus Store' } };
+const options = { origin: 'https://vinexus.com', settings: { ogImage: { url: 'https://cdn.example.test/generic.png' }, metaTitle: 'VI Nexus Store' } };
 const product = { name: '12V Adapter', images: [{ url: 'https://cdn.example.test/adapter.webp' }], description: '<p>12V & 2A adapter</p>' };
 describe('initial HTML social previews', () => {
   test.each([`/products/${id}`, `/security/${id}`, `/security/accessories/${id}`, `/security/power/adapters/adapter-${id}`, `/brands/acme/${id}`])('product URL %s has only the product image', pathname => {

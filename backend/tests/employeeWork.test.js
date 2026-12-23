@@ -44,17 +44,18 @@ try {
   const reveal = async employee => check(await api('post', `/admin/access/employees/${employee._id}/daily-password`));
   const send = (employee, password) => request.post('/api/auth/send-otp').send({ identifier: employee.email, portal: 'admin', password });
   const signin = async (employee, password, shareLocation = true) => {
-    const otpRequest = send(employee, password);
-    if (!shareLocation) otpRequest.set('X-Test-No-Admin-Location', '1');
-    check(await otpRequest);
-    const verifyRequest = request.post('/api/auth/verify-otp').send({ identifier: employee.email, portal: 'admin', otp: config.mockOtpCode });
-    if (!shareLocation) verifyRequest.set('X-Test-No-Admin-Location', '1');
-    return check(await verifyRequest);
+    const loginRequest = send(employee, password);
+    if (!shareLocation) loginRequest.set('X-Test-No-Admin-Location', '1');
+    const data = check(await loginRequest);
+    assert.ok(data.accessToken && data.refreshToken, 'Team members are signed in by their password alone');
+    assert.equal(data.mockOtp, undefined);
+    return data;
   };
   assert.equal((await reveal(staff[0])).available, false, 'No password is issued before 8 AM');
   assert.equal(await EmployeeWorkCredential.countDocuments(), 0);
   clock('2026-11-30T08:00:00+05:30'); await employeeWorkService.tick();
   const first = await reveal(staff[0]), other = await reveal(staff[1]);
+  assert.match(first.password, /^\d{6}$/); assert.match(other.password, /^\d{6}$/);
   assert.equal(first.available, true); assert.notEqual(first.password, other.password);
   assert.notEqual(first.password, initialPassword); assert.equal(first.window.loginFrom, '2026-11-30T03:30:00.000Z');
   await employeeWorkService.tick(); assert.equal((await reveal(staff[0])).password, first.password, 'Repeated worker runs never rotate twice in one day');
@@ -65,6 +66,21 @@ try {
   const employeeSession = await Session.findOne({ sessionId: signed.session.sessionId });
   assert.equal(employeeSession.expiresAt.toISOString(), '2026-11-30T13:50:00.000Z');
   assert.ok(employeeSession.loginLocation.latitude); assert.equal(signed.user.employeeWorkWindow.warnAt, '2026-11-30T13:15:00.000Z');
+  // An OTP that was never tied to a password cannot sign any admin in.
+  for (const account of [staff[0], owner]) {
+    check(await request.post('/api/auth/send-otp').send({ identifier: account.email, purpose: 'phone-change', portal: 'admin' }));
+    check(await request.post('/api/auth/verify-otp').send({ identifier: account.email, purpose: 'phone-change', portal: 'admin', otp: config.mockOtpCode }), 403);
+  }
+  // Six digits need a limit on guesses, counted per account.
+  const wrong = first.password === '111111' ? '222222' : '111111';
+  for (let i = 0; i < 5; i++) check(await send(staff[0], wrong), 401);
+  const locked = await send(staff[0], first.password);
+  check(locked, 429); assert.ok(Number(locked.headers['retry-after']) > 0);
+  await signin(staff[1], other.password); // Other accounts are unaffected.
+  clock('2026-11-30T09:16:00+05:30');
+  await Promise.all(Array.from({ length: 12 }, () => send(staff[0], wrong)));
+  check(await send(staff[0], first.password), 429, 'Simultaneous guesses share one limit');
+  await mongoose.connection.collection('rate_limits').deleteMany({});
   const own = check(await api('get', '/auth/me', staff[0], employeeSession));
   assert.ok(!JSON.stringify(own).includes(first.password));
   check(await api('post', `/admin/access/employees/${staff[0]._id}/daily-password`, staff[0], employeeSession), 403);
@@ -98,18 +114,17 @@ try {
   check(await api('put', `/admin/access/employees/${staff[0]._id}`).send({ ...employeeDetails, accountStatus: 'blocked' }));
   check(await api('put', `/admin/access/employees/${staff[0]._id}`).send({ ...employeeDetails, accountStatus: 'active' }));
   const restored = await reveal(staff[0]); assert.equal(restored.available, true); assert.notEqual(restored.password, next.password, 'Unblocking issues a fresh credential inside the current window');
-  check(await request.post('/api/auth/verify-otp').send({ identifier: staff[0].email, portal: 'admin', otp: config.mockOtpCode }), 401, 'A pending OTP cannot revive the discarded password');
+  check(await send(staff[0], next.password), 401, 'The discarded password stays unusable');
   await signin(staff[0], restored.password);
   clock('2026-12-05T10:00:00+05:30'); await employeeWorkService.tick();
   const saturday = await reveal(staff[0]); assert.equal(saturday.window.expiresAt, '2026-12-05T09:50:00.000Z');
   const satLogin = await signin(staff[0], saturday.password);
   const satSession = await Session.findOne({ sessionId: satLogin.session.sessionId });
-  check(await send(staff[0], saturday.password)); // Pending OTP must not survive timetable/password changes.
   const changedSchedule = structuredClone(workSchedule); changedSchedule.days.saturday.end = '17:00';
   check(await api('put', `/admin/access/roles/${role._id}`).send({ name: role.name, description: '', isActive: true, permissions: { products: { read: true, write: true } }, workSchedule: changedSchedule }));
   assert.equal((await Session.findById(satSession._id)).isActive, false);
   const changed = await reveal(staff[0]); assert.notEqual(changed.password, saturday.password); assert.equal(changed.window.expiresAt, '2026-12-05T11:50:00.000Z');
-  check(await request.post('/api/auth/verify-otp').send({ identifier: staff[0].email, portal: 'admin', otp: config.mockOtpCode }), 401);
+  check(await send(staff[0], saturday.password), 401);
   clock('2026-12-06T10:00:00+05:30'); await employeeWorkService.tick();
   assert.equal((await reveal(staff[0])).window.working, false); check(await send(staff[0], changed.password), 403);
   // Missing, denied, invalid and stale locations do not block admin access.
@@ -118,11 +133,14 @@ try {
     if (location) req.set('X-Admin-Location', JSON.stringify(location)); else req.set('X-Test-No-Admin-Location', '1');
     check(await req);
   }
-  check(await request.post('/api/auth/send-otp').set('X-Test-No-Admin-Location', '1').send({ identifier: owner.email, portal: 'admin', password: initialPassword }));
+  const ownerRequest = check(await request.post('/api/auth/send-otp').set('X-Test-No-Admin-Location', '1').send({ identifier: owner.email, portal: 'admin', password: initialPassword }));
+  assert.equal(ownerRequest.accessToken, undefined, 'Administrators still need an OTP after their password');
+  check(await request.post('/api/auth/verify-otp').send({ identifier: owner.email, portal: 'admin', otp: '000000' }), 400);
+  assert.ok(check(await request.post('/api/auth/verify-otp').send({ identifier: owner.email, portal: 'admin', otp: config.mockOtpCode })).accessToken);
   const customer = await User.create({ fullName: 'Customer', email: 'location.customer@example.test', phone: '9777777777', role: 'customer', accountStatus: 'active', status: 'active' });
   const customerSession = await Session.create({ userId: customer._id, userType: 'customer', sessionId: randomUUID(), issuedAt: new Date(), createdAt: new Date(), expiresAt: new Date(Date.now() + 3600000) });
   check(await api('get', '/auth/me', customer, customerSession).set('X-Test-No-Admin-Location', '1'));
-  console.log('Employee work integration passed: per-day timetables, 8 AM unique encrypted passwords, one-hour early login, cutoff/refresh enforcement, password disposal, early logout reuse, schedule edits, OTP binding and optional admin location.');
+  console.log('Employee work integration passed: per-day timetables, 8 AM unique encrypted passwords, one-hour early login, cutoff/refresh enforcement, password disposal, early logout reuse, schedule edits, six-digit password-only sign-in, guess limit, administrator OTP and optional admin location.');
 } finally {
   mock.timers.reset();
   if (connected) await mongoose.connection.dropDatabase();

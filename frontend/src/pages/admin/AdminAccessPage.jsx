@@ -144,7 +144,7 @@ export default function AdminAccessPage() {
       </> : error ? <p className="text-sm text-muted-foreground">Unable to confirm this role can be deleted. Close and try again.</p> : <p className="text-sm leading-6 text-muted-foreground">No employees are assigned to this role. Delete it permanently? Assigned employees are checked again before deletion.</p>}
       {error && <p role="alert" className="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
     </Modal>
-    <Modal isOpen={!!editor} onClose={() => !busy && setEditor(null)} size={editor?.type === 'role' ? 'xl' : 'lg'} title={editor?.type === 'role' ? `${editor.id ? 'Edit' : 'Create'} custom role` : `${editor?.id ? 'Edit' : 'Add'} employee`} description={editor?.type === 'role' ? 'Permissions apply immediately to every employee assigned to this role.' : 'Employees sign in through the admin login with their password and the existing OTP verification.'}>
+    <Modal isOpen={!!editor} onClose={() => !busy && setEditor(null)} size={editor?.type === 'role' ? 'xl' : 'lg'} title={editor?.type === 'role' ? `${editor.id ? 'Edit' : 'Create'} custom role` : `${editor?.id ? 'Edit' : 'Add'} employee`} description={editor?.type === 'role' ? 'Permissions apply immediately to every employee assigned to this role.' : 'Employees sign in through the admin login with their password. No OTP is needed.'}>
       {editor && draft && <form onSubmit={save} className="space-y-5">
         {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
         <fieldset disabled={busy} className="space-y-5">

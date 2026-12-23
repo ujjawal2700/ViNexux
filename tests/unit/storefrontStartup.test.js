@@ -26,6 +26,10 @@ test('startup data is escaped JSON with public presentation fields only', () => 
   expect(parsed.grid.sections[0].images[0]).not.toHaveProperty('standardPrice');
   expect(publicStartup(startup, 123).createdAt).toBe(123);
 });
+test('the top line and its animations are in the page, so they never wait for the first settings poll', () => {
+  const topLine = { enabled: false, text: '', lottie: { enabled: true, animations: [{ id: 'a'.repeat(64), name: 'tree' }] } };
+  expect(publicStartup({ ...startup, settings: { ...startup.settings, topLine } }).settings.topLine).toEqual(topLine);
+});
 test('private, maintenance, error and non-home pages never get startup data or image hints', () => {
   for (const override of [{ pathname: '/admin/login' }, { pathname: '/products' }, { status: 503 }, { settings: { maintenanceEnabled: true } }, { startup: null }]) expect(renderStorefrontStartup(shell, { ...page, ...override })).toBe(shell);
 });

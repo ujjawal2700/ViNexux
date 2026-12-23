@@ -1,5 +1,5 @@
 /**
- * Abstract OTP Provider interface contract for Vinexus backend.
+ * Abstract OTP Provider interface contract for VI Nexus backend.
  * Concrete implementations (DevOtpProvider, Msg91OtpProvider, SendGridOtpProvider, etc.)
  * must implement the `sendOtp` method.
  */

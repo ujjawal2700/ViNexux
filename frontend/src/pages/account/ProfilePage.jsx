@@ -44,10 +44,10 @@ const KYC_DOC_TYPES = [
 ];
 
 /**
- * Account Dashboard for ViNexus (Mega Jaipur 2-column layout).
+ * Account Dashboard for VI Nexus (Mega Jaipur 2-column layout).
  * Left Sidebar: ACCOUNT (My Profile, My Enquiries, Delete Account, Log Out)
  * Right Pane: Dynamic content depending on active tab.
- * Brand theme: ViNexus signature Maroon (var(--store-primary)).
+ * Brand theme: VI Nexus signature Maroon (var(--store-primary)).
  */
 export const ProfilePage = ({ children }) => {
   const { user, logout, registrationNotice, dismissRegistrationNotice } = useAuth();
@@ -137,7 +137,7 @@ export const ProfilePage = ({ children }) => {
       {/* 2-Column Responsive Dashboard Layout */}
       <div className="account-layout flex flex-col md:flex-row gap-6 lg:gap-8 items-start">
         
-        {/* LEFT COLUMN: ACCOUNT SIDEBAR (Mega Jaipur Style with ViNexus Maroon) */}
+        {/* LEFT COLUMN: ACCOUNT SIDEBAR (Mega Jaipur Style with VI Nexus Maroon) */}
         <aside className="account-sidebar w-full md:w-64 lg:w-72 shrink-0">
           <button type="button" className="account-menu-toggle" aria-expanded={mobileNavOpen} aria-controls="account-navigation-content" onClick={() => setMobileNavOpen(value => !value)}><span><User size={18} />Account menu</span><ChevronDown size={17} /></button>
           <div id="account-navigation-content" className={`account-navigation-content bg-white rounded-xl border border-gray-200 p-3 sm:p-4 shadow-2xs space-y-1 ${mobileNavOpen ? 'is-open' : ''}`}>
@@ -371,7 +371,7 @@ export const ProfilePage = ({ children }) => {
                           <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-2.5">
                             <Clock className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
                             <p className="text-amber-900">
-                              Your business profile and documents are under Vinexus admin review. Standard pricing applies
+                              Your business profile and documents are under VI Nexus admin review. Customer pricing applies
                               until approved.
                             </p>
                           </div>

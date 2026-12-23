@@ -72,7 +72,7 @@ const UiPreviewPage = () => {
           <span className="px-3 py-1 text-xs font-semibold tracking-wider text-primary bg-muted border border-border rounded-full uppercase mb-3 inline-block">
             Internal Component Library
           </span>
-          <h1 className="text-3xl font-extrabold text-foreground tracking-tight">Vinexus Shared Design System Showcase</h1>
+          <h1 className="text-3xl font-extrabold text-foreground tracking-tight">VI Nexus Shared Design System Showcase</h1>
           <p className="text-xs text-muted-foreground mt-1">
             Phase 12 interactive component showcase & verification panel.
           </p>
@@ -194,7 +194,7 @@ const UiPreviewPage = () => {
         <Modal
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
-          title="Vinexus Modal Dialog"
+          title="VI Nexus Modal Dialog"
           description="Reusable overlay component with backdrop blur and ESC listener"
           footer={
             <Button variant="secondary" size="sm" onClick={() => setIsModalOpen(false)}>

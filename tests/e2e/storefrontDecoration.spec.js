@@ -5,7 +5,7 @@ import { presetConfig } from '../../shared/seasonalThemes.js';
 for (const width of [1440, 768, 390]) {
   test(`portrait banner is 3:4 with aligned horizontal banner at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 1000 }); await mockApi(page);
-    await page.route('**/api/content/theme', route => route.fulfill({ json: { success: true, data: { theme: { config: { ...presetConfig('diwali'), announcement: 'Welcome to ViNexus' } } } } }));
+    await page.route('**/api/content/theme', route => route.fulfill({ json: { success: true, data: { theme: { config: { ...presetConfig('diwali'), announcement: 'Welcome to VI Nexus' } } } } }));
     await page.goto('/');
     const first = page.locator('.bento-banner-tile-1'), second = page.locator('.bento-banner-tile-2');
     await expect(second).toBeVisible();

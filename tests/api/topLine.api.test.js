@@ -26,7 +26,7 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 const path = '/api/admin/cms/top-line';
-const message = { ...DEFAULT_TOP_LINE, textColor: '#224466', textIntensity: 65, fontSize: 18, fontWeight: 'bold', fontStyle: 'italic', fontFamily: 'serif', underline: true, enabled: true, effect: 'rain', effectSpeed: 'fast', effectDensity: 'dense', textSpeed: 'slow', text: 'Welcome to ViNexus — New offers ₹100', animation: 'scroll' };
+const message = { ...DEFAULT_TOP_LINE, textColor: '#224466', textIntensity: 65, fontSize: 18, fontWeight: 'bold', fontStyle: 'italic', fontFamily: 'serif', underline: true, enabled: true, effect: 'rain', effectSpeed: 'fast', effectDensity: 'dense', textSpeed: 'slow', text: 'Welcome to VI Nexus — New offers ₹100', animation: 'scroll' };
 test('admins save a dedicated top line without modifying other website settings', async () => {
   expect((await request.get(path).set('x-role', 'admin')).body.data.topLine).toEqual(DEFAULT_TOP_LINE);
   stored = { websiteName: 'Existing store', metaTitle: 'Existing SEO' };

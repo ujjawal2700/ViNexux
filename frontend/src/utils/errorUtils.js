@@ -5,7 +5,7 @@ export const formatApiError = (error) => {
   if (!response) {
     if (error.request) {
       return {
-        message: 'Network Error. Unable to reach the Vinexus server.',
+        message: 'Network Error. Unable to reach the VI Nexus server.',
         statusCode: 0,
         errorCode: 'NETWORK_ERROR',
       };
@@ -83,7 +83,7 @@ export const formatApiError = (error) => {
     case 502:
     case 503:
       return {
-        message: 'Vinexus Server Error. Our technical team has been notified.',
+        message: 'VI Nexus Server Error. Our technical team has been notified.',
         statusCode: status,
         errorCode: 'SERVER_ERROR',
         details,

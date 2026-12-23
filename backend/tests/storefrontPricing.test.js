@@ -13,7 +13,7 @@ const id = '507f1f77bcf86cd799439011';
 const product = {
   _id: id, name: 'Pricing test camera', standardPrice: 7891, dealerPrice: 6789,
   applicablePrice: 7891, price: 7891, priceHistory: [{ previousPrice: 7000 }],
-  specifications: [{ key: 'Standard Price', value: '7891' }, { key: 'Resolution', value: '4 MP' }],
+  specifications: [{ key: 'Standard Price', value: '7891' }, { key: 'Customer Price', value: '7891' }, { key: 'Resolution', value: '4 MP' }],
   stockQuantity: 10,
 };
 
@@ -72,5 +72,5 @@ test('removing stored guest prices does not mutate the original product', () => 
   const cleaned = withoutStorefrontPrices(product);
   assert.equal(cleaned.standardPrice, undefined);
   assert.equal(product.standardPrice, 7891);
-  assert.equal(product.specifications.length, 2);
+  assert.equal(product.specifications.length, 3);
 });

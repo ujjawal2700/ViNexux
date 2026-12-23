@@ -476,48 +476,48 @@ export const ProductsPage = ({ lowStockOnly = false, trendingOnly = false }) => 
 
   // Dynamic SEO metadata targeting Networking & IT Search Ranking
   const seoTitle = useMemo(() => {
-    if (lowStockOnly) return "Low Stock Products | Vinexus";
-    if (trendingOnly) return "Trending Products | Vinexus";
+    if (lowStockOnly) return "Low Stock Products | VI Nexus";
+    if (trendingOnly) return "Trending Products | VI Nexus";
     if (headerSlug === "networking" || activeCategory?.slug === "networking") {
-      return "Networking Products, Enterprise PoE Switches, Routers & Racks | Vinexus";
+      return "Networking Products, Enterprise PoE Switches, Routers & Racks | VI Nexus";
     }
     if (headerSlug === "security" || activeCategory?.slug === "security") {
-      return "CCTV Cameras, DVRs, NVRs & Security Systems | Vinexus";
+      return "CCTV Cameras, DVRs, NVRs & Security Systems | VI Nexus";
     }
     if (brandSlug) {
       const bName = routeBrand || brandSlug.replace(/-/g, " ").toUpperCase();
-      return `${bName} Networking & IT Products | Buy at Best Price - Vinexus`;
+      return `${bName} Networking & IT Products | Buy at Best Price - VI Nexus`;
     }
     if (activeCategory?.name) {
-      return `${activeCategory.name} — Buy Online at Best Price | Vinexus`;
+      return `${activeCategory.name} — Buy Online at Best Price | VI Nexus`;
     }
     if (searchTerm) {
-      return `Search: "${searchTerm}" — Products | Vinexus`;
+      return `Search: "${searchTerm}" — Products | VI Nexus`;
     }
-    return "All Products — Enterprise Networking, CCTV & IT Hardware | Vinexus";
+    return "All Products — Enterprise Networking, CCTV & IT Hardware | VI Nexus";
   }, [lowStockOnly, trendingOnly, headerSlug, activeCategory, brandSlug, routeBrand, searchTerm]);
 
   const seoDescription = useMemo(() => {
     if (headerSlug === "networking" || activeCategory?.slug === "networking") {
-      return "Explore high-performance enterprise networking products, managed PoE switches, routers, optical transceivers, and patch panels at wholesale dealer prices in India on Vinexus.";
+      return "Explore high-performance enterprise networking products, managed PoE switches, routers, optical transceivers, and patch panels at wholesale dealer prices in India on VI Nexus.";
     }
     if (headerSlug === "security" || activeCategory?.slug === "security") {
-      return "Buy high-definition CCTV cameras, NVRs, DVRs, surveillance systems, and security equipment at wholesale dealer rates on Vinexus. Official warranty & GST invoices.";
+      return "Buy high-definition CCTV cameras, NVRs, DVRs, surveillance systems, and security equipment at wholesale dealer rates on VI Nexus. Official warranty & GST invoices.";
     }
     if (brandSlug) {
       const bName = routeBrand || brandSlug.replace(/-/g, " ").toUpperCase();
-      return `Shop authentic ${bName} networking, surveillance, and computing products on Vinexus. Bulk dealer discounts, GST billing, and express shipping across India.`;
+      return `Shop authentic ${bName} networking, surveillance, and computing products on VI Nexus. Bulk dealer discounts, GST billing, and express shipping across India.`;
     }
-    return "Browse India's top B2B catalog of enterprise networking products, CCTV cameras, servers, laptops, and IT hardware on Vinexus.";
+    return "Browse India's top B2B catalog of enterprise networking products, CCTV cameras, servers, laptops, and IT hardware on VI Nexus.";
   }, [headerSlug, activeCategory, brandSlug, routeBrand]);
 
   const missingSeoPage = (targetCategorySlug && categoriesLoaded && !routeCategory) || (brandSlug && !resolvedBrand);
   usePageSeo({
-    title: missingSeoPage ? 'Page not found | ViNexus' : seoTitle,
+    title: missingSeoPage ? 'Page not found | VI Nexus' : seoTitle,
     robots: missingSeoPage ? 'noindex, follow' : undefined,
     description: seoDescription,
     keywords:
-      "networking products, enterprise switches, managed PoE switch, WiFi 6 router, Cat6 cable, CCTV cameras India, Vinexus Kota",
+      "networking products, enterprise switches, managed PoE switch, WiFi 6 router, Cat6 cable, CCTV cameras India, VI Nexus Kota",
   });
 
 

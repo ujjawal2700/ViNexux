@@ -95,7 +95,7 @@ All primary PRD modules (Public Catalog, Dual Pricing, Shopping Cart with WhatsA
 ---
 
 ## 7. Customer Verification
-- **Verified**: Retail Customers see Standard Price, manage cart, submit enquiry `VNX-XXXXXX`, and view personal history.
+- **Verified**: Retail Customers see Customer Price, manage cart, submit enquiry `VNX-XXXXXX`, and view personal history.
 - **Audit Verdict**: `PASS`.
 
 ---
@@ -114,7 +114,7 @@ All primary PRD modules (Public Catalog, Dual Pricing, Shopping Cart with WhatsA
 ---
 
 ## 10. Product & Pricing Verification
-- **Verified**: Standard Price vs Dealer Price handling in Product model (`standardPrice`, `dealerPrice`).
+- **Verified**: Customer Price vs Dealer Price handling in Product model (`standardPrice`, `dealerPrice`).
 - **Audit Verdict**: `PASS`.
 
 ---

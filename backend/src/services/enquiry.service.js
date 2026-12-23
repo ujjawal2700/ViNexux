@@ -94,7 +94,7 @@ export const createEnquiryFromCart = async (userId, payload = {}, options = {}) 
 
   // 4. Build Contact Snapshot
   const companyName = user.role === 'dealer' ? (await DealerProfile.findOne({ userId: user._id }))?.companyName || '' : '';
-  const contactName = payload.contactName || user.fullName || user.name || 'Vinexus Customer';
+  const contactName = payload.contactName || user.fullName || user.name || 'VI Nexus Customer';
   const contactEmail = payload.contactEmail || user.email;
   const contactPhone = payload.contactPhone || user.phone;
   const userType = user.role === 'dealer' ? 'dealer' : user.role === 'installer' ? 'installer' : 'customer';
@@ -132,7 +132,7 @@ export const createEnquiryFromCart = async (userId, payload = {}, options = {}) 
   const pricesByProduct = await calculateApplicablePrices(userId, selectedItems.map(item => resolveVariant(productById.get(String(item.productId)), item.variantId)));
   for (const item of selectedItems) {
     const product = resolveVariant(productById.get(String(item.productId)), item.variantId);
-    const productName = product ? product.name : 'Vinexus Product';
+    const productName = product ? product.name : 'VI Nexus Product';
     const priceShown = product ? pricesByProduct.get(productLineKey(product._id, item.variantId)) : 0;
 
     enquiryItems.push({

@@ -819,7 +819,7 @@ const AdminProductDetailPage = () => {
       scrollToAndHighlightField(
         "standardPrice",
         "variants",
-        "Please enter a valid Standard Retail Price (₹ 0 or greater)."
+        "Please enter a valid Customer Price (₹ 0 or greater)."
       );
       return;
     }
@@ -1615,7 +1615,7 @@ const AdminProductDetailPage = () => {
                   Product Pricing & Media
                 </h3>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  Set standard retail and wholesale dealer pricing, and manage
+                  Set customer, installer and dealer pricing, and manage
                   product gallery photos.
                 </p>
               </div>
@@ -1630,7 +1630,7 @@ const AdminProductDetailPage = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div id="field-standardPrice" data-field="standardPrice" className="rounded-xl transition-all">
                     <label className="text-xs font-black uppercase tracking-wider text-gray-700 block mb-1.5">
-                      Standard Retail Price (₹) *
+                      Customer Price (₹) *
                     </label>
                     <Input
                       type="number"
@@ -1653,12 +1653,12 @@ const AdminProductDetailPage = () => {
                       </p>
                     ) : (
                       <p className="text-[11px] text-gray-400 mt-1">
-                        Default public retail price
+                        The price normal customers pay
                       </p>
                     )}
                   </div>
 
-                  <div id="field-installerPrice" data-field="installerPrice"><Input label="Installer price (₹)" type="number" min="0" step="0.01" value={installerPrice} disabled={variants.length > 0} onChange={event => setInstallerPrice(event.target.value)} /><p className="mt-1 text-xs text-gray-500">Optional. Leave blank or use 0 to fall back to the standard price.</p></div>
+                  <div id="field-installerPrice" data-field="installerPrice"><Input label="Installer price (₹)" type="number" min="0" step="0.01" value={installerPrice} disabled={variants.length > 0} onChange={event => setInstallerPrice(event.target.value)} /><p className="mt-1 text-xs text-gray-500">Optional. Leave blank or use 0 to fall back to the customer price.</p></div>
                   <div id="field-dealerPrice" data-field="dealerPrice" className="rounded-xl transition-all">
                     <label className="text-xs font-black uppercase tracking-wider text-emerald-700 block mb-1.5">
                       Wholesale Dealer Price (₹) *

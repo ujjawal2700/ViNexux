@@ -2,10 +2,10 @@ import apiClient from '../../api/axios';
 import './sidebar-order.css';
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, BarChart3, FolderTree, Layers, Folder, GitBranch, Package, ListOrdered, SlidersHorizontal, Tags, Wallet, FileCog, Receipt, FileSpreadsheet, Truck, ShoppingBag, Inbox, MessageCircle, BadgeCheck, Building2, Wrench, UserCheck, Crown, Users, MonitorSmartphone, BookOpen, Sparkles, PanelTop, Settings2, Image, GalleryHorizontalEnd, FileText, LayoutList, Gift, Send, CircleUser, Boxes, ShoppingCart, UsersRound, Globe, Megaphone, CircleUserRound, Activity, ChevronDown, ChevronRight, Search, X } from 'lucide-react';
+import { LayoutDashboard, BarChart3, FolderTree, Layers, Folder, GitBranch, Package, ListOrdered, SlidersHorizontal, Tags, Wallet, FileCog, Receipt, FileSpreadsheet, Truck, ShoppingBag, Inbox, MessageCircle, BadgeCheck, Building2, Wrench, UserCheck, Crown, Users, MonitorSmartphone, BookOpen, Sparkles, PanelTop, Settings2, Hexagon, Image, GalleryHorizontalEnd, FileText, LayoutList, Gift, Send, CircleUser, Boxes, ShoppingCart, UsersRound, Globe, Megaphone, CircleUserRound, Activity, ChevronDown, ChevronRight, Search, X } from 'lucide-react';
 import { visibleAdminNavigation, arrangeAdminNavigation } from '../../../../shared/adminNavigation.js';
 
-const icons = { LayoutDashboard, BarChart3, FolderTree, Layers, Folder, GitBranch, Package, ListOrdered, SlidersHorizontal, Tags, Wallet, FileCog, Receipt, FileSpreadsheet, Truck, ShoppingBag, Inbox, MessageCircle, BadgeCheck, Building2, Wrench, UserCheck, Crown, Users, MonitorSmartphone, BookOpen, Sparkles, PanelTop, Settings2, Image, GalleryHorizontalEnd, FileText, LayoutList, Gift, Send, CircleUser };
+const icons = { LayoutDashboard, BarChart3, FolderTree, Layers, Folder, GitBranch, Package, ListOrdered, SlidersHorizontal, Tags, Wallet, FileCog, Receipt, FileSpreadsheet, Truck, ShoppingBag, Inbox, MessageCircle, BadgeCheck, Building2, Wrench, UserCheck, Crown, Users, MonitorSmartphone, BookOpen, Sparkles, PanelTop, Settings2, Hexagon, Image, GalleryHorizontalEnd, FileText, LayoutList, Gift, Send, CircleUser };
 // Each section has its own icon and hue; the name and card carry the meaning.
 const sections = {
   Overview: [Activity, '#2563eb'], 'Catalog & Inventory': [Boxes, '#c2570c'], 'Sales & Enquiries': [ShoppingCart, '#047857'],

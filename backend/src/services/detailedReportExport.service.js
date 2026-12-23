@@ -10,7 +10,7 @@ const filterText = report => Object.entries(report.filters).filter(([key, value]
 }).join(' | ');
 const summaryLabel = (report, key) => ({ openingBalance: 'Opening balance (INR)', closingBalance: 'Closing balance (INR)', currentBalance: 'Current balance (INR)', outstanding: 'Outstanding (INR)', credit: 'Credit (INR)', overdue: 'Overdue (INR)', debit: 'Debit (INR)' }[key]) || (key === 'count' ? 'Matching records' : report.columns.find(c => c.key === key)?.label || key);
 export async function detailedReportExcel(report) {
-  const workbook = new ExcelJS.Workbook(); workbook.creator = 'VI NEXUS';
+  const workbook = new ExcelJS.Workbook(); workbook.creator = 'VI Nexus';
   const info = workbook.addWorksheet('Report information');
   info.columns = [{ width: 28 }, { width: 110 }];
   info.addRows([['Report', report.title], ['Generated (IST)', formatReportValue(report.generatedAt, 'date')], ['Filters', filterText(report)], ['Matched rows', report.total], ...Object.entries(report.summary).filter(([key]) => key !== 'count').map(([key, value]) => [summaryLabel(report, key), value])]);
@@ -29,10 +29,10 @@ export async function detailedReportExcel(report) {
 }
 export function detailedReportPdf(report) {
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: 'A4', margin: 36, bufferPages: true, info: { Title: report.title, Author: 'VI NEXUS' } });
+    const doc = new PDFDocument({ size: 'A4', margin: 36, bufferPages: true, info: { Title: report.title, Author: 'VI Nexus' } });
     const chunks = []; doc.on('data', c => chunks.push(c)); doc.on('end', () => resolve(Buffer.concat(chunks))); doc.on('error', reject);
     const width = doc.page.width - 72, bottom = doc.page.height - 48;
-    const header = () => { doc.font('Helvetica-Bold').fontSize(14).fillColor('#800020').text(`VI NEXUS | ${report.title}`, 36, 30, { width }); doc.font('Helvetica').fontSize(8).fillColor('#555555').text(`Generated ${formatReportValue(report.generatedAt, 'date')} IST | ${report.total} matched rows`, 36, 51, { width }); doc.y = 72; };
+    const header = () => { doc.font('Helvetica-Bold').fontSize(14).fillColor('#800020').text(`VI Nexus | ${report.title}`, 36, 30, { width }); doc.font('Helvetica').fontSize(8).fillColor('#555555').text(`Generated ${formatReportValue(report.generatedAt, 'date')} IST | ${report.total} matched rows`, 36, 51, { width }); doc.y = 72; };
     const ensure = height => { if (doc.y + height > bottom) { doc.addPage(); header(); } };
     header();
     doc.font('Helvetica').fontSize(8).fillColor('#333333').text(filterText(report), { width, lineGap: 2 }); doc.moveDown();

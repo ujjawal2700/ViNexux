@@ -1,4 +1,5 @@
 import dotenv from 'dotenv';
+import { BRAND_NAME, brandName } from '../../../shared/brandName.js';
 import { parseFirebaseServiceAccount } from './firebaseCredentials.js';
 
 dotenv.config();
@@ -71,7 +72,7 @@ export const config = {
   emailUser: process.env.EMAIL_USER || '',
   emailPassword: process.env.EMAIL_PASSWORD || '',
   emailFrom: process.env.EMAIL_FROM || 'noreply@vinexus.com',
-  emailFromName: process.env.EMAIL_FROM_NAME || 'Vinexus',
+  emailFromName: brandName(process.env.EMAIL_FROM_NAME) || BRAND_NAME,
   googleSheetsEnabled: process.env.GOOGLE_SHEETS_ENABLED === 'true',
   googleSheetsProvider: process.env.GOOGLE_SHEETS_PROVIDER || 'development',
   googleSheetsSpreadsheetId: process.env.GOOGLE_SHEETS_SPREADSHEET_ID || '',

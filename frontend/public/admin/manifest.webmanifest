@@ -1,8 +1,8 @@
 {
   "id": "/admin/",
-  "name": "ViNexus Admin",
+  "name": "VI Nexus Admin",
   "short_name": "VNX Admin",
-  "description": "ViNexus administration for authorized administrators and employees.",
+  "description": "VI Nexus administration for authorized administrators and employees.",
   "start_url": "/admin/login",
   "scope": "/admin/",
   "display": "standalone",

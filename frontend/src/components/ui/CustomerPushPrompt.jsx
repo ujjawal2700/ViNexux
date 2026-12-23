@@ -39,7 +39,7 @@ function Prompt({ accountId }) {
   };
   if (!visible) return null;
   return <aside aria-label="Enable customer notifications" className="fixed bottom-5 left-5 z-[90] w-80 max-w-[90vw] rounded-2xl border border-gray-200 bg-white p-5 shadow-2xl">
-    <h2 className="font-bold text-gray-900">Stay updated with ViNexus</h2>
+    <h2 className="font-bold text-gray-900">Stay updated with VI Nexus</h2>
     <p className="mt-2 text-sm text-gray-600">Enable notifications for order updates, new products and special offers. No location access is needed.</p>
     {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
     <div className="mt-4 flex flex-wrap gap-3">

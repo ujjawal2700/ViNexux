@@ -41,7 +41,7 @@ for(const width of [1440,390]) {
   test(`admin login uses the shared design at ${width}px`,async({page})=>{
     await page.setViewportSize({width,height:1000});await setup(page);await page.goto('/admin/login');await expect(page.getByRole('heading',{name:'Administrator sign in.',exact:true})).toBeVisible();
     await page.getByLabel('Administrator Email / Phone',{exact:true}).fill('admin@example.test');await page.getByLabel('Administrator Password',{exact:true}).fill('Password123!');await page.getByRole('checkbox',{name:'Show password',exact:true}).check();await expect(page.getByLabel('Administrator Password',{exact:true})).toHaveAttribute('type','text');
-    await page.locator('.auth-scene').screenshot({path:test.info().outputPath('admin-login.png')});await noOverflow(page);await page.getByRole('button',{name:'Request Admin OTP',exact:true}).click();await expect(page).toHaveURL('/admin/verify-otp');await expect(page.getByText('Administrator access',{exact:true})).toBeVisible();
+    await page.locator('.auth-scene').screenshot({path:test.info().outputPath('admin-login.png')});await noOverflow(page);await page.getByRole('button',{name:'Continue',exact:true}).click();await expect(page).toHaveURL('/admin/verify-otp');await expect(page.getByText('Administrator access',{exact:true})).toBeVisible();
   });
 }
 for (const portal of ['customer','admin']) test(`${portal} password recovery follows the account design`,async({page})=>{

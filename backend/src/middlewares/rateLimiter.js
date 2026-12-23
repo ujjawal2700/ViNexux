@@ -78,7 +78,7 @@ export const otpRequestRateLimiter = rateLimit({
     res.setHeader('Retry-After', retryAfterSeconds);
     return res.status(429).json({
       success: false,
-      message: `OTP request limit reached. Please wait ${retryAfterSeconds} seconds before trying again.`,
+      message: `${req.body?.portal === 'admin' ? 'Too many sign-in attempts' : 'OTP request limit reached'}. Please wait ${retryAfterSeconds} seconds before trying again.`,
       error: { code: 'TOO_MANY_REQUESTS', retryAfterSeconds },
     });
   },

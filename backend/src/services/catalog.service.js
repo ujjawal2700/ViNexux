@@ -524,7 +524,7 @@ export const getPublicProducts = async (query = {}, user = null, options = {}) =
     const rawKey = spec.key?.trim() || spec._id.key?.trim() || '';
     if (!rawKey || typeof spec._id.value !== 'string' || !spec._id.value.trim()) continue;
     if (isInventorySpecification(rawKey)) continue;
-    if (/^(brand|manufacturer|model|model number|sku|warranty|country of origin|hsn|hsn code|stock|inventory|variant|highlight \d+|product url|information phone|dealer price|price|standard price)$/i.test(rawKey)) continue;
+    if (/^(brand|manufacturer|model|model number|sku|warranty|country of origin|hsn|hsn code|stock|inventory|variant|highlight \d+|product url|information phone|dealer price|price|standard price|customer price|installer price)$/i.test(rawKey)) continue;
 
     const lowerKey = rawKey.toLowerCase();
     if (configuredByKey.get(lowerKey)?.isFilterable === false) continue;

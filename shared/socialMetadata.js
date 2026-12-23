@@ -40,13 +40,13 @@ export const socialMetadata = ({ pathname = '/', origin, settings = {}, product 
     ? [...(product?.images || [])].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0)).find(asset => asset?.url)?.url || product?.imageUrl || product?.image || ''
     : settings.ogImage?.url && settings.ogImage.url !== '/favicon.jpeg' ? settings.ogImage.url : '/social-preview.png';
   return {
-    title: isProduct ? product?.name ? `${product.name} | Vinexus` : 'Product unavailable | Vinexus' : settings.metaTitle || settings.websiteName || 'Vinexus | CCTV & Networking Products',
-    description: isProduct ? productShareDescription(product) : settings.metaDescription || 'CCTV cameras and networking products from Vinexus.',
+    title: isProduct ? product?.name ? `${product.name} | VI Nexus` : 'Product unavailable | VI Nexus' : settings.metaTitle || settings.websiteName || 'VI Nexus | CCTV & Networking Products',
+    description: isProduct ? productShareDescription(product) : settings.metaDescription || 'CCTV cameras and networking products from VI Nexus.',
     image: absoluteUrl(image, origin),
-    imageAlt: isProduct ? product?.name || '' : settings.websiteName || 'Vinexus',
+    imageAlt: isProduct ? product?.name || '' : settings.websiteName || 'VI Nexus',
     url: absoluteUrl(pathname, origin),
     type: isProduct ? 'product' : 'website',
-    siteName: settings.websiteName || 'Vinexus',
+    siteName: settings.websiteName || 'VI Nexus',
     ...metadata,
   };
 };

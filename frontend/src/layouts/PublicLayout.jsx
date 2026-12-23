@@ -7,7 +7,6 @@ import DealerKycNotice from '../components/account/DealerKycNotice';
 import TopLineAnnouncement from '../components/ui/TopLineAnnouncement';
 import TopLineAnimation from '../components/ui/TopLineAnimation';
 import QuickQuoteTab from '../components/quotations/QuickQuoteTab';
-import { responsiveImage } from '../utils/responsiveImage';
 import { productLineKey } from '../../../shared/productVariants.js';
 import PriceGate, { LoginToViewPrices, usePriceVisibility } from '../components/products/PriceGate';
 import { getRecentSearches, rememberSearch } from '../utils/browsingHistory';
@@ -26,7 +25,9 @@ import axios from 'axios';
 import categoryService from '../services/categoryService';
 import productService from '../services/productService';
 import { ROLES } from '../constants';
-import Logo from '../components/ui/Logo';
+import Logo, { isCustomLogo } from '../components/ui/Logo';
+import { topLineFor } from '../../../shared/topLine.js';
+import { brandName } from '../../../shared/brandName.js';
 import useWebsiteSettings from '../hooks/useWebsiteSettings';
 import { Drawer } from '../components/ui/Drawer';
 import { Skeleton } from '../components/ui/Skeleton';
@@ -107,14 +108,10 @@ const PublicLayout = () => {
   const location = useLocation();
   const navigationType = useNavigationType();
   const previousSearchLocation = useRef(location.key);
-  const { settings: websiteSettings } = useWebsiteSettings();
+  const { settings: websiteSettings, loading: websiteSettingsLoading } = useWebsiteSettings();
   const configuredWebsiteName = websiteSettings.websiteName || 'VI Nexus';
-  const websiteName = /^vi\s*nexus(?:\s+compu\s+world)?$/i.test(configuredWebsiteName.trim()) ? 'VI Nexus' : configuredWebsiteName;
-  const hasCustomLogo = Boolean(
-    websiteSettings?.logo?.url &&
-    websiteSettings.logo.url !== '/logo.png' &&
-    websiteSettings.logo.url !== '/logo-dark.png'
-  );
+  const websiteName = /^vi\s*nexus(?:\s+compu\s+world)?$/i.test(configuredWebsiteName.trim()) ? 'VI Nexus' : brandName(configuredWebsiteName);
+  const hasCustomLogo = isCustomLogo(websiteSettings?.logo?.url);
   const { brands: catalogBrands } = useCatalogBrands();
 
   // Search state
@@ -808,7 +805,7 @@ const PublicLayout = () => {
 
         {/* Top Announcement Bar */}
         <div className="storefront-utility"><div className="storefront-utility-inner storefront-container">
-          <TopLineAnnouncement config={websiteSettings.topLine} />
+          <TopLineAnnouncement config={websiteSettingsLoading ? websiteSettings.topLine : topLineFor(websiteSettings.topLine, isAuthenticated ? user : null)} />
         </div></div>
         <TopLineAnimation config={websiteSettings.topLine?.lottie} />
 
@@ -832,15 +829,15 @@ const PublicLayout = () => {
               </button>
 
               {hasCustomLogo ? (
-                <Link to="/" className="flex items-center shrink-0 group bg-[var(--store-surface)]/95 rounded px-2 py-0.5 shadow-xs" aria-label="Vinexus home">
-                  <img
-                    {...responsiveImage(websiteSettings.logo.url, { widths: [160, 320, 560], sizes: '(max-width: 1023px) 140px, 240px' })} width={280} height={70} decoding="async"
-                    alt={websiteName || 'Vinexus'}
+                <Link to="/" className="flex items-center shrink-0 group bg-[var(--store-surface)]/95 rounded px-2 py-0.5 shadow-xs" aria-label="VI Nexus home">
+                  <Logo
+                    sizes="(max-width: 1023px) 140px, 240px" width={280} height={70}
+                    alt={websiteName}
                     className="h-7 sm:h-8 w-auto max-w-[140px] sm:max-w-[170px] object-contain"
                   />
                 </Link>
               ) : (
-                <Link to="/" className="flex items-center gap-2 min-w-0 group" aria-label="Vinexus home">
+                <Link to="/" className="flex items-center gap-2 min-w-0 group" aria-label="VI Nexus home">
                   <Logo className="w-8 h-8 object-contain rounded bg-[var(--store-surface)] p-0.5 shrink-0" />
                   <span className="text-lg sm:text-xl font-bold tracking-tight text-white truncate">
                     {websiteName}
@@ -931,8 +928,8 @@ const PublicLayout = () => {
         {/* Desktop identity, search and shopping actions, with compact support controls. */}
         <div className="storefront-desktop hidden lg:block">
           <div className="storefront-main storefront-container">
-            <Link to="/" className="storefront-identity" aria-label="Vinexus home">
-              {hasCustomLogo ? <img className="storefront-identity-logo" {...responsiveImage(websiteSettings.logo.url, { widths: [160, 320, 560], sizes: '240px' })} width={280} height={70} decoding="async" alt={websiteName || 'Vinexus'} /> : <><Logo className="w-12 h-12 object-contain" /><span>{websiteName}</span></>}
+            <Link to="/" className="storefront-identity" aria-label="VI Nexus home">
+              {hasCustomLogo ? <Logo className="storefront-identity-logo" width={280} height={70} alt={websiteName} /> : <><Logo className="w-12 h-12 object-contain" /><span>{websiteName}</span></>}
             </Link>
             <form ref={desktopSearchRef} onSubmit={handleSearchSubmit} role="search" className="store-search storefront-search">
               <Search size={18} className="storefront-search-icon" aria-hidden="true" />
@@ -1108,7 +1105,7 @@ const PublicLayout = () => {
             <div className="flex items-center gap-3">
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--store-surface)]/15"><User className="h-5 w-5" /></span>
               <div className="min-w-0 flex-1">
-                <p data-clarity-mask="true" className="truncate text-sm font-bold">{isAuthenticated ? (user?.fullName || user?.name || 'My account') : 'Welcome to Vinexus'}</p>
+                <p data-clarity-mask="true" className="truncate text-sm font-bold">{isAuthenticated ? (user?.fullName || user?.name || 'My account') : 'Welcome to VI Nexus'}</p>
                 <p className="text-xs text-white/80">{isAuthenticated ? 'Manage your account and enquiries' : 'Sign in to manage your enquiries'}</p>
               </div>
               <button type="button" onClick={() => setIsMobileMenuOpen(false)} aria-label="Close menu" className="rounded-full p-2 text-white hover:bg-[var(--store-surface)]/15"><X className="h-5 w-5" /></button>
@@ -1238,7 +1235,7 @@ const PublicLayout = () => {
             </div>
             <p className="text-[15px] leading-6">
               {footerData.companyDescription ||
-                `${footerData.companyName || 'Vinexus'} is India's leading technology hardware provider, specializing in CCTV surveillance systems, laptops, enterprise networking, IT spare parts, and security equipment.`}
+                `${footerData.companyName || 'VI Nexus'} is India's leading technology hardware provider, specializing in CCTV surveillance systems, laptops, enterprise networking, IT spare parts, and security equipment.`}
             </p>
             {(footerData.socialLinks || []).length > 0 && (
               <div className="flex flex-wrap gap-x-4 gap-y-2 pt-4">

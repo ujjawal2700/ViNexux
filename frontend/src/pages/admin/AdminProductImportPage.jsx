@@ -99,7 +99,7 @@ export default function AdminProductImportPage() {
         </Link>
         <h1 className="mt-3 text-2xl font-bold">Bulk Product Import</h1>
         <p className="mt-1 text-sm text-slate-700">
-          Use the Vinexus Excel template to add up to 200 products at once. The
+          Use the VI Nexus Excel template to add up to 200 products at once. The
           full import succeeds together, or no products are added.
         </p>
       </div>

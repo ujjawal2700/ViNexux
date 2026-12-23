@@ -1,5 +1,5 @@
 /**
- * Abstract Storage Provider interface contract for Vinexus backend.
+ * Abstract Storage Provider interface contract for VI Nexus backend.
  * Concrete implementations (DevStorageProvider, CloudinaryStorageProvider, S3StorageProvider)
  * must implement uploadFile and deleteFile methods.
  */

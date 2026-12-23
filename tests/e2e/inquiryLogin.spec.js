@@ -30,6 +30,19 @@ for (const portal of ['customer', 'admin']) test(`${portal} OTP submits automati
   expect(attempts).toHaveLength(2);
 });
 
+test('team members sign in with their password and never see the OTP page', async ({ page }) => {
+  await mockApi(page); await seedBrowserSession(page, 'storefront');
+  let sent; const verified = [];
+  await page.route('**/api/auth/verify-otp', route => { verified.push(1); return route.fulfill({ status: 400, json: { success: false } }); });
+  await page.route('**/api/auth/send-otp', route => { sent = route.request().postDataJSON(); return route.fulfill({ json: { success: true, data: { accessToken: 'e2e-access', refreshToken: 'admin-refresh', user: { _id: id, name: 'Team Member', role: 'admin', isEmployee: true, email: 'team@example.test' }, session: { expiresAt: new Date(Date.now() + 86400000).toISOString() } } } }); });
+  await page.goto('/admin/login');
+  await page.getByPlaceholder('Enter Email Address or Phone Number').fill('team@example.test');
+  await page.getByPlaceholder('Enter Administrator Password').fill('482913');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page).toHaveURL('/admin/dashboard');
+  expect(sent).toMatchObject({ portal: 'admin', password: '482913' }); expect(verified).toHaveLength(0);
+});
+
 test('customer OTP accepts operating-system autofill without clicking Verify', async ({ page }) => {
   await mockApi(page); await seedBrowserSession(page, 'storefront');
   await page.route('**/api/auth/send-otp', route => route.fulfill({ json: { success: true, data: { mockOtpEnabled: true } } }));

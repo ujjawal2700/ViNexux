@@ -1,12 +1,12 @@
-import { expect, test } from '@jest/globals';
+import { describe, expect, test } from '@jest/globals';
 import { topLineSchema } from '../../backend/src/validators/cms.validator.js';
-import { DEFAULT_TOP_LINE, TOP_LINE_MAX_LENGTH, TOP_LINE_EFFECTS, TOP_LINE_FONT_FAMILIES } from '../../shared/topLine.js';
+import { DEFAULT_TOP_LINE, TOP_LINE_MAX_LENGTH, TOP_LINE_EFFECTS, TOP_LINE_FONT_FAMILIES, topLineFor } from '../../shared/topLine.js';
 import { canAdmin, sectionForAdminPath } from '../../shared/adminAccess.js';
 import { visibleAdminNavigation } from '../../shared/adminNavigation.js';
 
 test('existing top-line settings stay compatible with the billboard and require enabling a message', () => {
   expect(DEFAULT_TOP_LINE).toEqual({ enabled: false, text: '', animation: 'static', textSpeed: 'normal', textColor: '', textIntensity: 100, fontSize: 12, fontWeight: 'regular', fontStyle: 'normal', fontFamily: 'theme', underline: false, effect: 'floating-dots', effectSpeed: 'normal', effectDensity: 'medium', motionPreset: 'none', graphic: null, graphicLabel: '', lottie: { enabled: false, animations: [], height: 24, layout: 'repeat', speed: 'normal' } });
-  expect(topLineSchema.body.parse({ ...DEFAULT_TOP_LINE, enabled: true, text: '  Welcome to ViNexus ₹  ' }).text).toBe('Welcome to ViNexus ₹');
+  expect(topLineSchema.body.parse({ ...DEFAULT_TOP_LINE, enabled: true, text: '  Welcome to VI Nexus ₹  ' }).text).toBe('Welcome to VI Nexus ₹');
 });
 test('enabled text is required and movement and length are validated', () => {
   for (const input of [ { ...DEFAULT_TOP_LINE, enabled: true }, { ...DEFAULT_TOP_LINE, animation: 'flash' }, { ...DEFAULT_TOP_LINE, enabled: 'true' }, { ...DEFAULT_TOP_LINE, text: 'x'.repeat(TOP_LINE_MAX_LENGTH + 1) }, { ...DEFAULT_TOP_LINE, websiteName: 'Forged name' } ]) expect(topLineSchema.body.safeParse(input).success).toBe(false);
@@ -45,4 +45,20 @@ test('font weight, italic, underline and local font families are validated with 
   expect(topLineSchema.body.parse({ enabled: true, text: 'Announcement', animation: 'scroll' })).toMatchObject({ fontWeight: 'regular', fontStyle: 'normal', fontFamily: 'theme', underline: false });
   for (const font of TOP_LINE_FONT_FAMILIES) expect(topLineSchema.body.parse({ ...DEFAULT_TOP_LINE, fontWeight: 'bold', fontStyle: 'italic', fontFamily: font.value, underline: true })).toMatchObject({ fontFamily: font.value, fontWeight: 'bold', fontStyle: 'italic', underline: true });
   for (const input of [{ fontWeight: 700 }, { fontWeight: 'heavy' }, { fontStyle: 'blink' }, { fontFamily: 'url(https://example.test/font)' }, { underline: 'true' }]) expect(topLineSchema.body.safeParse({ ...DEFAULT_TOP_LINE, ...input }).success).toBe(false);
+});
+
+describe('default greeting', () => {
+  const off = { ...DEFAULT_TOP_LINE, text: 'Old offer', graphic: { rows: 16 } };
+  test.each([
+    [{ role: 'customer', fullName: 'Asha Rao', companyName: 'Ignored' }, 'Welcome Asha Rao'],
+    [{ role: 'installer', name: 'Ravi' }, 'Welcome Ravi'],
+    [{ role: 'dealer', fullName: 'Meera Shah', companyName: 'Shah Traders' }, 'Welcome Shah Traders - Meera Shah'],
+    [{ role: 'dealer', fullName: 'Meera Shah' }, 'Welcome Meera Shah'],
+  ])('%j', (user, text) => expect(topLineFor(off, user)).toMatchObject({ enabled: true, text, graphic: null, personal: true }));
+  test('guests and admins keep the dots, and a saved message always wins', () => {
+    expect(topLineFor(off, null).enabled).toBe(false);
+    expect(topLineFor(off, { role: 'admin', name: 'Owner' }).enabled).toBe(false);
+    expect(topLineFor({ enabled: true, text: 'Sale' }, { role: 'customer', name: 'Asha' }).text).toBe('Sale');
+    expect(topLineFor({ enabled: true, text: '  ' }, { role: 'customer', name: 'Asha' }).text).toBe('Welcome Asha');
+  });
 });

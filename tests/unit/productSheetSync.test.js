@@ -14,7 +14,7 @@ function setup() {
   config.googleServiceAccountEmail = 'test@example.test'; config.googleServiceAccountPrivateKey = 'test';
   const refs = createReferences([{ _id: id, name: 'Brand', isActive: true }], [{ _id: id, name: 'Cameras', slug: 'cameras', isActive: true }]);
   const products = [{ _id: id, sku: 'CAM-1', name: 'Camera', modelNumber: 'CAM-1', brandId: id, categoryId: id, categoryIds: [id], images: [{ url: 'https://example.com/camera.webp' }], standardPrice: 100, dealerPrice: 80, stockQuantity: 5, isActive: true, updatedAt: new Date('2026-11-02T10:00:00Z') }];
-  const state = { spreadsheetId: 'spreadsheet-test-id-12345', sheetTitle: 'ViNexus Products', sheetId: 1, referenceTitle: 'References', guideTitle: 'Guide', referenceSheetId: 2, guideSheetId: 3, initializedAt: new Date(), save: jest.fn().mockResolvedValue() };
+  const state = { spreadsheetId: 'spreadsheet-test-id-12345', sheetTitle: 'VI Nexus Products', sheetId: 1, referenceTitle: 'References', guideTitle: 'Guide', referenceSheetId: 2, guideSheetId: 3, initializedAt: new Date(), save: jest.fn().mockResolvedValue() };
   const baselines = new Map([[id, productValues(products[0])]]);
   const rows = [HEADERS, exportProductRow(products[0], refs)];
   jest.spyOn(ProductSheetConnection, 'updateOne').mockResolvedValue({ matchedCount: 1 });
@@ -28,7 +28,7 @@ function setup() {
   const read = jest.fn(async () => ({ data: { values: rows.map(row => [...row]) } }));
   const write = jest.fn(async ({ requestBody }) => {
     for (const range of requestBody.data) {
-      if (!range.range.startsWith("'ViNexus Products'!")) continue;
+      if (!range.range.startsWith("'VI Nexus Products'!")) continue;
       const match = range.range.match(/!([A-Z]+)(\d+)/);
       const start = Number(match[2]) - 1;
       range.values.forEach((values, index) => {

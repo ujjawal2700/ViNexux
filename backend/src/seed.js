@@ -102,7 +102,7 @@ async function seed() {
       } else {
         const dp = await DealerProfile.create({
           userId: user._id,
-          companyName: 'Vinexus Wholesale Security Solutions',
+          companyName: 'VI Nexus Wholesale Security Solutions',
           gstin: '27ABCDE1234F1Z5',
           pan: 'ABCDE1234F',
           address: '108 Commercial Security Plaza',
@@ -731,7 +731,7 @@ async function seed() {
   const trustData = [
     {
       title: 'Direct Manufacturer Warranty',
-      description: 'All Vinexus hardware comes backed by 2-Year official replacement warranty & technical support.',
+      description: 'All VI Nexus hardware comes backed by 2-Year official replacement warranty & technical support.',
       icon: { url: 'https://images.unsplash.com/photo-1557597774-9d273605dfa9?w=100' },
       sortOrder: 1,
       isActive: true,
@@ -760,8 +760,8 @@ async function seed() {
   console.log('[Seed] Seeding Footer Content...');
   await FooterContent.deleteMany({});
   await FooterContent.create({
-    companyName: 'Vinexus - Lead Generation & Product Catalog Platform',
-    companyDescription: 'Browse products, manage enquiries and connect with the Vinexus team.',
+    companyName: 'VI Nexus - Lead Generation & Product Catalog Platform',
+    companyDescription: 'Browse products, manage enquiries and connect with the VI Nexus team.',
     email: 'vinexus@gmail.com',
     phone: '+91 82092 24481',
     quickLinks: [
@@ -770,7 +770,7 @@ async function seed() {
     legalLinks: [
       { label: 'Privacy Policy', url: '/privacy', sortOrder: 1 },
       { label: 'Terms & Conditions', url: '/terms', sortOrder: 2 },
-      { label: 'About Vinexus', url: '/content/pages/about-us', sortOrder: 3 },
+      { label: 'About VI Nexus', url: '/content/pages/about-us', sortOrder: 3 },
     ],
     isActive: true,
   });
@@ -782,7 +782,7 @@ async function seed() {
     {
       slug: 'privacy-policy',
       title: 'Privacy Policy',
-      content: '<p>The current Privacy Policy is published at <a href="/privacy">/privacy</a>. That page explains what details Vinexus collects, why it uses them, browser storage choices and how users can make privacy requests. Contact vinexus@gmail.com for privacy questions.</p>',
+      content: '<p>The current Privacy Policy is published at <a href="/privacy">/privacy</a>. That page explains what details VI Nexus collects, why it uses them, browser storage choices and how users can make privacy requests. Contact vinexus@gmail.com for privacy questions.</p>',
       isPublished: true,
     },
     {
@@ -793,8 +793,8 @@ async function seed() {
     },
     {
       slug: 'about-us',
-      title: 'About Vinexus Security Platforms',
-      content: '<p>Vinexus is a technology-driven security infrastructure distributor supplying high-performance CCTV cameras, NVRs, and PoE network equipment across India.</p><p>We empower dealers and enterprise system integrators with simple product enquiries, transparent wholesale pricing, and direct technical support.</p>',
+      title: 'About VI Nexus Security Platforms',
+      content: '<p>VI Nexus is a technology-driven security infrastructure distributor supplying high-performance CCTV cameras, NVRs, and PoE network equipment across India.</p><p>We empower dealers and enterprise system integrators with simple product enquiries, transparent wholesale pricing, and direct technical support.</p>',
       isPublished: true,
     },
   ];

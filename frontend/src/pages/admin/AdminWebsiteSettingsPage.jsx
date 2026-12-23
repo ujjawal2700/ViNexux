@@ -1,4 +1,5 @@
 import { getProductImageMimeType } from '../../../../shared/productImageTypes.js';
+import { Link } from 'react-router-dom';
 import React, { useEffect, useRef, useState } from 'react';
 import { Globe2, Image as ImageIcon, Save, Search, Upload } from 'lucide-react';
 import adminService from '../../services/adminService';
@@ -13,17 +14,15 @@ import useToast from '../../hooks/useToast';
 import useWebsiteSettings from '../../hooks/useWebsiteSettings';
 
 const emptyForm = {
-  websiteName: 'Vinexus',
-  metaTitle: 'Vinexus | IT, Laptop, CCTV & Networking Products',
-  metaDescription: 'Browse laptops, computers, CCTV, networking and IT products on Vinexus. Explore product details and send an enquiry to our team.',
+  websiteName: 'VI Nexus',
+  metaTitle: 'VI Nexus | IT, Laptop, CCTV & Networking Products',
+  metaDescription: 'Browse laptops, computers, CCTV, networking and IT products on VI Nexus. Explore product details and send an enquiry to our team.',
   favicon: { url: '/favicon.jpeg' },
-  logo: { url: '/logo.png' },
   ogImage: { url: '/social-preview.png' },
 };
 
 const assetFields = [
   { key: 'favicon', label: 'Favicon', help: 'Browser tab icon. A square PNG, JPG, WebP or SVG image is recommended.', previewClass: 'h-24 w-24 object-contain' },
-  { key: 'logo', label: 'Website Logo', help: 'Displayed in the storefront header, admin panel and authentication pages.', previewClass: 'h-24 max-w-64 object-contain' },
   { key: 'ogImage', label: 'OG / Social Image', help: 'Preview image used when website links are shared on social platforms.', previewClass: 'h-32 w-full object-contain' },
 ];
 
@@ -102,7 +101,7 @@ const AdminWebsiteSettingsPage = () => {
         metaDescription: form.metaDescription.trim(),
       }));
 
-      for (const field of ['favicon', 'logo', 'ogImage']) {
+      for (const field of ['favicon', 'ogImage']) {
         if (files[field]) saved = extractSettings(await adminService.uploadWebsiteAssetAdmin(field, files[field]));
       }
 
@@ -130,7 +129,7 @@ const AdminWebsiteSettingsPage = () => {
     <form className="space-y-6" onSubmit={handleSubmit}>
       <AdminPageHeader
         title="Website / SEO Settings"
-        subtitle="Manage the public website name, search metadata, favicon, logo and social sharing image."
+        subtitle="Manage the public website name, search metadata, favicon and social sharing image."
         badge="CMS"
         action={<Button type="submit" isLoading={saving} leftIcon={<Save className="h-4 w-4" />}>Save Changes</Button>}
       />
@@ -147,7 +146,7 @@ const AdminWebsiteSettingsPage = () => {
           error={errors.websiteName}
           maxLength={150}
           onChange={(event) => setForm((current) => ({ ...current, websiteName: event.target.value }))}
-          placeholder="Vi Nexus"
+          placeholder="VI Nexus"
         />
       </Card>
 
@@ -177,7 +176,7 @@ const AdminWebsiteSettingsPage = () => {
         />
       </Card>
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         {assetFields.map((asset) => (
           <Card key={asset.key} className="flex flex-col gap-4">
             <div className="flex items-center gap-2"><ImageIcon className="h-4 w-4 text-primary" /><h2 className="font-bold">{asset.label}</h2></div>
@@ -194,6 +193,8 @@ const AdminWebsiteSettingsPage = () => {
           </Card>
         ))}
       </div>
+
+      <p className="text-sm text-muted-foreground">To change the logo, open <Link to="/admin/cms/website-logo" className="font-semibold text-primary underline">Website Logo</Link>.</p>
 
       <div className="flex justify-end border-t border-border pt-5">
         <Button type="submit" size="lg" isLoading={saving} leftIcon={<Save className="h-4 w-4" />}>Save Changes</Button>

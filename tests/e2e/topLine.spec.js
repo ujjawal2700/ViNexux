@@ -240,3 +240,33 @@ test('removing every animation hides the line and keeps the top line usable',asy
  await page.getByRole('button',{name:'Save top line',exact:true}).click();await expect(page.getByRole('status')).toContainText('Top line saved.');
  expect(state.saved.lottie).toMatchObject({enabled:false,animations:[]});
 });
+
+for (const [role, extra, greeting] of [['customer', {}, 'Welcome Asha Rao'], ['installer', {}, 'Welcome Asha Rao'], ['dealer', { companyName: 'Shah Traders', dealerStatus: 'approved' }, 'Welcome Shah Traders - Asha Rao']]) test(`${role} is welcomed by name until the admin saves a message`, async ({ page }, testInfo) => {
+  const state = await setup(page); await seedBrowserSession(page, 'account');
+  const user = { _id: '507f1f77bcf86cd799439011', role, name: 'Asha Rao', fullName: 'Asha Rao', phone: '9876543210', email: 'asha@example.test', accountStatus: 'active', ...extra };
+  await page.route('**/api/auth/refresh-token', route => route.fulfill({ json: { success: true, data: { accessToken: 'e2e-access', refreshToken: 'customer-refresh', user, session: { expiresAt: new Date(Date.now() + 86400000).toISOString() } } } }));
+  await page.route('**/api/auth/me', route => route.fulfill({ json: { success: true, data: { user } } }));
+  await page.goto('/');
+  await expect(board(page).locator('.dot-billboard-message')).toHaveText(greeting);
+  await expect(board(page)).toHaveAttribute('data-clarity-mask', 'true');
+  await expect.poll(() => litPixels(board(page).locator('canvas'))).toBeGreaterThan(20);
+  await board(page).screenshot({ path: testInfo.outputPath('greeting.png') });
+  state.saved = { ...defaults, enabled: true, text: 'Festive sale' }; await page.reload();
+  await expect(board(page).locator('.dot-billboard-message')).toHaveText('Festive sale');
+  await expect(board(page)).not.toHaveAttribute('data-clarity-mask', 'true');
+});
+
+for (const included of [true, false]) test(`animations appear promptly on the homepage when the page ${included ? 'includes' : 'omits'} the top line, without waiting for a slow file`, async ({ page }) => {
+  const [quick, slow] = ['a'.repeat(64), 'b'.repeat(64)];
+  const topLine = { ...defaults, lottie: { ...defaults.lottie, enabled: true, animations: [{ id: slow, name: 'slow' }, { id: quick, name: 'quick' }] } };
+  await setup(page, { saved: topLine }); const files = await animations(page); files[quick] = files[slow] = JSON.stringify(christmasLottie());
+  let release; const held = new Promise(resolve => { release = resolve; });
+  await page.route(`**/api/content/top-line-animations/${slow}`, async route => { await held; await route.fallback(); });
+  await page.route(url => url.pathname === '/', async route => {
+    const response = await route.fetch(), startup = { version: 1, createdAt: Date.now(), settings: { websiteName: 'VI Nexus', ...(included ? { topLine } : {}) }, theme: null, grid: null };
+    await route.fulfill({ response, body: (await response.text()).replace('</head>', `<script id="storefront-startup" type="application/json">${JSON.stringify(startup)}</script></head>`) });
+  });
+  await page.goto('/');
+  await expect(strip(page)).toHaveAttribute('data-ready', '1', { timeout: 7000 });
+  release(); await expect(strip(page)).toHaveAttribute('data-ready', '2');
+});

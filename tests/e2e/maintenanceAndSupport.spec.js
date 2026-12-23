@@ -42,7 +42,7 @@ test('super admin profile saves maintenance mode and message', async ({ page }) 
 test('support numbers use their selected dial or WhatsApp action and icon', async ({ page }) => {
   await mockApi(page);
   await page.route('**/api/content/footer-content', route => route.fulfill({ json: { success: true, data: { footer: {
-    isActive: true, companyName: 'Vinexus', whatsappNumbers: [
+    isActive: true, companyName: 'VI Nexus', whatsappNumbers: [
       { number: '9876543210', label: 'Sales', type: 'call' },
       { number: '9876543211', label: 'Support', type: 'whatsapp' },
       { number: '9876543212', label: 'Legacy' },
@@ -60,7 +60,7 @@ test('support numbers use their selected dial or WhatsApp action and icon', asyn
 
 test('footer editor saves and reloads the selected support contact type', async ({ page }) => {
   await mockApi(page); await seedBrowserSession(page, 'admin');
-  let footer = { companyName: 'Vinexus', companyDescription: 'IT products', isActive: true,
+  let footer = { companyName: 'VI Nexus', companyDescription: 'IT products', isActive: true,
     phoneNumbers: [], emails: [], quickLinks: [], socialLinks: [], bankAccounts: [],
     whatsappNumbers: [{ number: '9876543210', label: 'WhatsApp', type: 'whatsapp' }] };
   await page.route('**/api/admin/cms/footer-content', route => {

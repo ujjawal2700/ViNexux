@@ -193,7 +193,7 @@ try {
   assert.equal((await auth('post', '/admin/super-admins').send({ ...newAdmin, password: 'short' })).status, 400);
 
   const supportNumbers = [{ number: '9555555555', label: 'Sales', type: 'call' }, { number: '9444444444', label: 'Support', type: 'whatsapp' }];
-  const footerSaved = await auth('put', '/admin/cms/footer-content').send({ companyName: 'Vinexus', whatsappNumbers: supportNumbers });
+  const footerSaved = await auth('put', '/admin/cms/footer-content').send({ companyName: 'VI Nexus', whatsappNumbers: supportNumbers });
   assert.equal(footerSaved.status, 200, JSON.stringify(footerSaved.body));
   const publicFooter = await request.get('/api/content/footer-content');
   assert.equal(publicFooter.status, 200);

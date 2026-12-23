@@ -526,7 +526,7 @@ export default function AdminPosPage() {
     if (!url) throw new Error('Set a valid public website address in invoice sharing settings.');
     if (typeof navigator.share === 'function') {
       try {
-        await navigator.share({ title: `${documentName} ${latest.invoiceNumber}`, text: `${documentName} ${latest.invoiceNumber} from VI NEXUS`, url });
+        await navigator.share({ title: `${documentName} ${latest.invoiceNumber}`, text: `${documentName} ${latest.invoiceNumber} from VI Nexus`, url });
         return;
       } catch (error) {
         if (error.name === 'AbortError') return;

@@ -1,3 +1,4 @@
+import { brandNames } from '../middlewares/brandNames.js';
 import shippingRoutes from './shipping.routes.js';
 import { POS_ENABLED, LEDGER_ENABLED } from '../../../shared/operationsAvailability.js';
 import { adminQuotationRoutes, receivedQuotationRoutes } from './adminQuotation.routes.js';
@@ -47,6 +48,9 @@ router.use(maintenanceGuard);
 router.use('/seo', seoRoutes);
 router.use('/admin/maintenance', maintenanceRoutes);
 router.get('/share-page', sharePage);
+
+// Text saved in the database follows the same brand-name format as the code.
+router.use(['/content', '/categories', '/products', '/offers', '/admin/cms'], brandNames);
 
 // Mount system routes
 router.use('/', healthRoutes);

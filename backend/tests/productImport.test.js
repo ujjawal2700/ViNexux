@@ -230,7 +230,7 @@ try {
   const currentHeaders = currentSheet.getRow(1).values.slice(1);
   assert.deepEqual(currentHeaders, [
     'Model Number', 'Product Name / Model', 'Brand', 'Header Category (Optional)',
-    'Main Category (Optional)', 'Sub Category (Optional)', 'Standard Price',
+    'Main Category (Optional)', 'Sub Category (Optional)', 'Customer Price',
     'Dealer Price', 'Stock Quantity', 'Product URL (Optional)', 'Warranty (Optional)',
     'Variant (Optional)', 'Specifications (Optional)', 'Image Files (Optional)', 'HSN Code (Optional)', 'Variants JSON (Optional)',
   ]);

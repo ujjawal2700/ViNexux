@@ -7,7 +7,7 @@ import contentService from '../services/contentService';
 import { WebsiteSettingsContext } from './websiteSettingsStore';
 
 const defaultSettings = {
-  websiteName: 'Vinexus',
+  websiteName: 'VI Nexus',
   metaTitle: SITE_TITLE,
   metaDescription: SITE_DESCRIPTION,
   favicon: { url: '/favicon-32x32.png', publicId: '' },
@@ -52,7 +52,7 @@ const applyDocumentMetadata = (settings, pathname = '/') => {
   }
   setMeta('meta[property="og:image:alt"]', 'content', meta.heading);
   setMeta('meta[name="twitter:image:alt"]', 'content', meta.heading);
-  setMeta('meta[name="keywords"]', 'content', 'ViNexus, networking, CCTV, IT hardware');
+  setMeta('meta[name="keywords"]', 'content', 'VI Nexus, networking, CCTV, IT hardware');
   setMeta('meta[property="og:type"]', 'content', meta.type);
   setMeta('meta[property="og:site_name"]', 'content', meta.siteName);
   setMeta('link[rel="canonical"]', 'href', meta.url);
@@ -79,7 +79,8 @@ export const WebsiteSettingsProvider = ({ children }) => {
 
   useEffect(() => {
     // Server HTML already checked maintenance; polling still picks up changes.
-    if (!storefrontStartup) refreshSettings();
+    // Without the top line in the page, waiting for the first poll would delay it by 15 seconds.
+    if (!storefrontStartup?.settings?.topLine) refreshSettings();
     const timer = window.setInterval(refreshSettings, 15000);
     const onMaintenance = event => setSettings(current => ({ ...current, maintenanceEnabled: true, maintenanceMessage: event.detail }));
     window.addEventListener('site-maintenance', onMaintenance);

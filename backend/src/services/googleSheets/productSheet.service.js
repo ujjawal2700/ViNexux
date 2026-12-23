@@ -77,7 +77,7 @@ async function saveBaselines(products, renew) {
 }
 
 const guideRows = [
-  ['ViNexus product sheet'],
+  ['VI Nexus product sheet'],
   ['Edit one product per row, then return to the admin panel and click Sync Products.'],
   ['Keep all headers and existing Product IDs unchanged. Sorting whole rows is supported.'],
   ['Add a row with a unique SKU to create a product. Leave Product ID blank. Blank Status creates a Draft.'],
@@ -86,7 +86,7 @@ const guideRows = [
   ['Brand: managed brand name or ID. Categories: full paths or IDs from the reference tab, one per line.'],
   ['Image URLs: full HTTP/HTTPS links, one per line. Existing image metadata is retained for matching URLs.'],
   ['Specifications JSON / Additional Details JSON: [{"key":"Resolution","value":"3MP"}]. Use [] to clear.'],
-  ['Variants JSON: [{"name":"5m","sku":"CABLE-5M","standardPrice":150,"dealerPrice":120,"stockQuantity":20}]. Keep existing variant _id values unchanged. Parent prices/stock are calculated from variants.'],
+  ['Variants JSON: [{"name":"5m","sku":"CABLE-5M","customerPrice":150,"dealerPrice":120,"stockQuantity":20}]. Keep existing variant _id values unchanged. Parent prices/stock are calculated from variants.'],
   ['Empty editable cells clear text/relationships/lists. Set numeric fields to 0 instead of leaving them blank.'],
   ['Removing a row does not delete a product. Missing catalogue products are added back on the next sync. Use Draft to hide a product.'],
   ['Catalogue and sheet changes to different fields merge. Conflicting edits are skipped and reported by row.'],
@@ -108,7 +108,7 @@ export const productSheetService = {
         const { data } = await googleCall(() => client.spreadsheets.get({ spreadsheetId, fields: 'sheets.properties' }, { timeout: 30000 }));
         const titles = new Set((data.sheets || []).map(sheet => sheet.properties.title));
         const unique = base => { let title = base, n = 2; while (titles.has(title)) title = `${base} ${n++}`; titles.add(title); return title; };
-        const sheetTitle = unique('ViNexus Products'), referenceTitle = unique('ViNexus Product Reference'), guideTitle = unique('ViNexus Product Guide');
+        const sheetTitle = unique('VI Nexus Products'), referenceTitle = unique('VI Nexus Product Reference'), guideTitle = unique('VI Nexus Product Guide');
         const added = await googleCall(() => client.spreadsheets.batchUpdate({ spreadsheetId, requestBody: { requests: [sheetTitle, referenceTitle, guideTitle].map((title, index) => ({ addSheet: { properties: { title, gridProperties: { rowCount: Math.max(1000, products.length + 100, refs.categories.length + refs.brands.length + 10), columnCount: index === 0 ? HEADERS.length : 6, frozenRowCount: 1 } } } })) } }, { timeout: 30000 }));
         state.spreadsheetId = spreadsheetId;
         state.sheetTitle = sheetTitle;
@@ -152,6 +152,12 @@ export const productSheetService = {
       const refs = await references();
       const { data } = await googleCall(() => client.spreadsheets.values.get({ spreadsheetId: state.spreadsheetId, range: quote(state.sheetTitle), valueRenderOption: 'UNFORMATTED_VALUE' }, { timeout: 30000 }));
       const rows = data.values || [];
+      const priceColumn = HEADERS.indexOf('Customer Price');
+      if (rows[0]?.[priceColumn] === 'Standard Price') {
+        // Sheets created before the column was renamed.
+        await writeRanges(client, state.spreadsheetId, [{ range: `${quote(state.sheetTitle)}!${String.fromCharCode(65 + priceColumn)}1`, values: [['Customer Price']] }], renew);
+        rows[0][priceColumn] = 'Customer Price';
+      }
       const legacyHeaders = HEADERS.slice(0, -1);
       if (rows[0]?.length === legacyHeaders.length && legacyHeaders.every((header, index) => rows[0][index] === header)) {
         await googleCall(() => client.spreadsheets.batchUpdate({ spreadsheetId: state.spreadsheetId, requestBody: { requests: [{ appendDimension: { sheetId: state.sheetId, dimension: 'COLUMNS', length: 1 } }] } }, { timeout: 30000 }));

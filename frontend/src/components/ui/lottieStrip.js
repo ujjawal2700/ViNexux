@@ -104,13 +104,22 @@ export function createLottieStrip(canvas, { ids, layout, speed, onReady }) {
   const sizes = new ResizeObserver(resize);
   const visibility = new IntersectionObserver(entries => { visible = entries.at(-1).isIntersecting; schedule(); });
   (async () => {
+    // Fetch the player and the files together, and show each animation as soon
+    // as it is ready so one large file does not hold back the others.
+    for (const id of ids) download(id).catch(() => {});
     const player = (await import('lottie-web/build/player/lottie_light_canvas.min.js')).default;
-    const results = await Promise.allSettled(ids.map(id => open(player, id)));
-    const opened = results.filter(result => result.status === 'fulfilled').map(result => result.value);
-    if (destroyed) { opened.forEach(item => item.animation.destroy()); return; }
-    items = opened; onReady(items.length);
-    if (!items.length) return;
-    sizes.observe(canvas); visibility.observe(canvas); motion.addEventListener('change', resize); resize();
+    if (destroyed) return;
+    const opened = [];
+    await Promise.allSettled(ids.map(async (id, order) => {
+      const item = await open(player, id);
+      if (destroyed) { item.animation.destroy(); return; }
+      opened[order] = item;
+      const first = !items.length;
+      items = opened.filter(Boolean); onReady(items.length);
+      if (first) { sizes.observe(canvas); visibility.observe(canvas); motion.addEventListener('change', resize); }
+      resize();
+    }));
+    if (!destroyed && !items.length) onReady(0);
   })().catch(() => { if (!destroyed) onReady(0); });
   return () => {
     destroyed = true; cancelAnimationFrame(frame); sizes.disconnect(); visibility.disconnect(); motion.removeEventListener('change', resize);

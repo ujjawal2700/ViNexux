@@ -8,7 +8,7 @@ import { auditDateTime, auditSectionLabel, auditStatusLabel } from '../../../sha
 const assets = fileURLToPath(new URL('../assets/pos/', import.meta.url));
 export function auditReportParagraphs(logs, filters, generatedAt = new Date()) {
   const paragraphs = [
-    { style: 'Title', text: 'ViNexus Admin Activity Report' },
+    { style: 'Title', text: 'VI Nexus Admin Activity Report' },
     { text: 'A record of who changed your website and business records, the items affected, and their previous and new values. All dates and times are in Indian Standard Time (IST).' },
     { text: `Generated: ${auditDateTime(generatedAt)}` },
     { text: `Only the last ${AUDIT_RETENTION_DAYS} days of activity are retained.` },
@@ -38,7 +38,7 @@ export function auditReportParagraphs(logs, filters, generatedAt = new Date()) {
 }
 export async function generateAuditPdf(logs, filters, generatedAt) {
   const doc = new PDFDocument({ size: 'A4', margins: { top: 48, right: 48, bottom: 54, left: 48 }, bufferPages: true,
-    info: { Title: 'ViNexus Admin Activity Report', Author: 'ViNexus' } });
+    info: { Title: 'VI Nexus Admin Activity Report', Author: 'VI Nexus' } });
   doc.registerFont('regular', `${assets}LiberationSans-Regular.ttf`); doc.registerFont('bold', `${assets}LiberationSans-Bold.ttf`);
   const chunks = [];
   const completed = new Promise((resolve, reject) => { doc.on('data', data => chunks.push(data)); doc.on('end', () => resolve(Buffer.concat(chunks))); doc.on('error', reject); });
@@ -56,7 +56,7 @@ export async function generateAuditPdf(logs, filters, generatedAt) {
     doc.switchToPage(i);
     const bottom = doc.page.margins.bottom; doc.page.margins.bottom = 0;
     doc.font('regular').fontSize(9).fillColor('#667085');
-    doc.text(`ViNexus | Admin activity | Page ${i + 1} of ${range.count}`, 48, doc.page.height - 36, { width: doc.page.width - 96, lineBreak: false, align: 'right' });
+    doc.text(`VI Nexus | Admin activity | Page ${i + 1} of ${range.count}`, 48, doc.page.height - 36, { width: doc.page.width - 96, lineBreak: false, align: 'right' });
     doc.page.margins.bottom = bottom;
   }
   doc.end(); return completed;
@@ -71,7 +71,7 @@ const numericValue = (text, field) => {
 };
 export async function generateAuditExcel(logs, filters, generatedAt = new Date()) {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'ViNexus'; workbook.created = generatedAt;
+  workbook.creator = 'VI Nexus'; workbook.created = generatedAt;
   workbook.calcProperties.fullCalcOnLoad = true;
   const make = (name, columns, title) => {
     const sheet = workbook.addWorksheet(name, { views: [{ state: 'frozen', ySplit: 11, showGridLines: false }] });
@@ -90,11 +90,11 @@ export async function generateAuditExcel(logs, filters, generatedAt = new Date()
     const header = sheet.getRow(11); header.values = columns.map(([key]) => key); header.height = 30;
     header.eachCell(cell => { cell.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FFFFFFFF' } }; cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF800020' } }; cell.alignment = { vertical: 'middle', wrapText: true }; });
     sheet.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 8, printTitlesRow: '11:11' };
-    sheet.headerFooter.oddFooter = 'ViNexus admin activity report &RPage &P of &N';
+    sheet.headerFooter.oddFooter = 'VI Nexus admin activity report &RPage &P of &N';
     return sheet;
   };
-  const activity = make('Activity', [['Entry', 9], ['When (IST)', 25], ['Administrator', 25], ['Email', 30], ['Role', 22], ['Section', 26], ['What changed', 55], ['Records', 12], ['Result', 15], ['Location', 27]], 'ViNexus Admin Activity Report');
-  const changes = make('Changes', [['Entry', 9], ['When (IST)', 25], ['Administrator', 25], ['Record', 45], ['Action', 14], ['Field', 42], ['Before', 45], ['After', 45]], 'ViNexus Change Details');
+  const activity = make('Activity', [['Entry', 9], ['When (IST)', 25], ['Administrator', 25], ['Email', 30], ['Role', 22], ['Section', 26], ['What changed', 55], ['Records', 12], ['Result', 15], ['Location', 27]], 'VI Nexus Admin Activity Report');
+  const changes = make('Changes', [['Entry', 9], ['When (IST)', 25], ['Administrator', 25], ['Record', 45], ['Action', 14], ['Field', 42], ['Before', 45], ['After', 45]], 'VI Nexus Change Details');
   logs.forEach((log, index) => {
     const view = log.display, entry = index + 1, when = excelDate(log.createdAt);
     const location = log.location?.status === 'available' ? `${log.location.latitude}, ${log.location.longitude}` : 'Unavailable';

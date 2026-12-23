@@ -1,3 +1,4 @@
+import { variantsFromSheet } from '../../../shared/productVariants.js';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import mongoose from 'mongoose';
@@ -16,7 +17,7 @@ import { ERROR_CODES } from '../constants/errorCodes.js';
 
 const HEADERS = [
   'Model Number', 'Product Name / Model', 'Brand', 'Header Category (Optional)',
-  'Main Category (Optional)', 'Sub Category (Optional)', 'Standard Price',
+  'Main Category (Optional)', 'Sub Category (Optional)', 'Customer Price',
   'Dealer Price', 'Stock Quantity', 'Product URL (Optional)', 'Warranty (Optional)',
   'Variant (Optional)', 'Specifications (Optional)', 'Image Files (Optional)', 'HSN Code (Optional)', 'Variants JSON (Optional)',
 ];
@@ -24,13 +25,13 @@ const PRE_VARIANT_HEADERS = HEADERS.filter(header => header !== 'Variants JSON (
 const PRE_HSN_HEADERS = PRE_VARIANT_HEADERS.filter((header) => header !== 'HSN Code (Optional)');
 const PREVIOUS_CURRENT_HEADERS = [
   'Model Number', 'Model Name', 'Product Name', 'Brand', 'Header Category (Optional)',
-  'Main Category (Optional)', 'Sub Category (Optional)', 'Standard Price',
+  'Main Category (Optional)', 'Sub Category (Optional)', 'Customer Price',
   'Dealer Price', 'Stock Quantity', 'Product URL', 'Warranty', 'Variant', 'Specifications',
 ];
 const OLDER_CURRENT_HEADERS = PREVIOUS_CURRENT_HEADERS.map((header) => header === 'Header Category (Optional)' ? 'Header Category' : header);
 const PREVIOUS_HEADERS = [
   'SKU', 'Model Number', 'Model Name', 'Product Name', 'Brand', 'Header Category',
-  'Main Category', 'Sub Category', 'Standard Price', 'Dealer Price',
+  'Main Category', 'Sub Category', 'Customer Price', 'Dealer Price',
   'Stock Quantity', 'Description', 'Information Phone', 'Product URL', 'Warranty',
   'Country of Origin', 'HSN Code', 'Variant', 'Specifications JSON',
   'Featured', 'Publish', 'Image Files',
@@ -119,13 +120,13 @@ export const createProductImportTemplate = async () => {
   examples.views = [{ state: 'frozen', ySplit: 1 }];
   const instructions = workbook.addWorksheet('Instructions');
   [
-    ['Vinexus Bulk Product Import - Kaise Bharein'],
+    ['VI Nexus Bulk Product Import - Kaise Bharein'],
     ['1. Products sheet me har product ke liye ek nayi row bharein. Upar wale column names na badlein. Ek baar me 200 products tak upload kar sakte hain.'],
     ['2. Examples sheet me 3 sample products hain. Unhe dekhkar Products sheet bharein. Examples sheet ki rows upload nahi hongi.'],
     ['3. Model Number, Product Name / Model, Brand, dono Price aur Stock Quantity zaroor bharein. Har Model Number alag hona chahiye.'],
     ['4. Header, Main aur Sub Category khaali chhod sakte hain; baad me product edit karke assign karein. Main bharne par Header aur Sub bharne par Main Category bhi bharein.'],
     ['5. Naya brand ya category likh sakte hain. Upload safal hone par woh apne aap ban jayenge. Naam ki spelling ek jaisi rakhein.'],
-    ['6. Standard Price customer ke liye aur Dealer Price dealer ke liye hai. Dono me sirf number likhein. Stock nahi hai to Stock Quantity me 0 likhein.'],
+    ['6. Customer Price customer ke liye aur Dealer Price dealer ke liye hai. Dono me sirf number likhein. Stock nahi hai to Stock Quantity me 0 likhein.'],
     ['7. Specifications (Optional) me har detail "Name: Value" likhein, jaise RAM: 16GB. Agli line ke liye Alt+Enter dabayein. Semicolon (;) ya do spaces se bhi details alag kar sakte hain.'],
     ['8. Product URL, Warranty, Variant aur Image Files sab optional hain. Product photo aur brand/category logo upload ke baad admin panel se bhi laga sakte hain.'],
     ['9. HSN Code (Optional) me 4 se 8 digits ka code text ke roop me bharein. Yeh POS billing me apne aap aa jayega. Leading zero ko na hatayein.'],
@@ -143,7 +144,8 @@ const parseWorkbook = async (buffer) => {
   try { await workbook.xlsx.load(buffer); } catch { throw invalid('Excel file could not be read. Use the downloaded .xlsx template.'); }
   const sheet = workbook.getWorksheet('Products');
   if (!sheet) throw invalid('The workbook must contain a Products sheet.');
-  const headers = sheet.getRow(1).values.slice(1).map(clean);
+  // Templates downloaded before the column was renamed still work.
+  const headers = sheet.getRow(1).values.slice(1).map(clean).map(header => header === 'Standard Price' ? 'Customer Price' : header);
   const expectedHeaders = [HEADERS, PRE_VARIANT_HEADERS, PRE_HSN_HEADERS, PREVIOUS_CURRENT_HEADERS, OLDER_CURRENT_HEADERS, PREVIOUS_HEADERS, LEGACY_HEADERS]
     .find((candidate) => headers.length === candidate.length && candidate.every((header, index) => headers[index] === header));
   if (!expectedHeaders) throw invalid('The Products sheet headers differ from the downloaded template.');
@@ -314,14 +316,14 @@ export const prepareProductImport = async (workbookBuffer, archiveBuffer) => {
     const stockQuantity = numeric(fields['Stock Quantity'], 'Stock Quantity', errors, true);
     specifications.push({ key: 'Stock', value: String(stockQuantity) });
     let variants = [];
-    try { variants = fields['Variants JSON (Optional)'] ? JSON.parse(fields['Variants JSON (Optional)']) : []; } catch { errors.push('Variants JSON must be a JSON array.'); }
+    try { variants = fields['Variants JSON (Optional)'] ? variantsFromSheet(JSON.parse(fields['Variants JSON (Optional)'])) : []; } catch { errors.push('Variants JSON must be a JSON array.'); }
     const payload = {
       variants,
       sku, modelNumber,
       model: fields['Model Name'] ?? fields.Model ?? fields['Product Name / Model'],
       name: fields['Product Name / Model'] ?? fields['Product Name'],
       categoryId: category ? String(category._id) : undefined, brandId: String(brand?._id || ''),
-      standardPrice: numeric(fields['Standard Price'], 'Standard Price', errors),
+      standardPrice: numeric(fields['Customer Price'], 'Customer Price', errors),
       dealerPrice: numeric(fields['Dealer Price'], 'Dealer Price', errors),
       stockQuantity,
       hsnCode: clean(fields['HSN Code (Optional)'] ?? fields['HSN Code']) ||
@@ -353,7 +355,7 @@ export const previewProductImport = async (workbookBuffer, archiveBuffer) => {
       rowNumber, sku: payload.sku, modelNumber: fields['Model Number'], name: payload.name,
       category: [fields['Header Category (Optional)'] ?? fields['Header Category'], fields['Main Category (Optional)'] ?? fields['Main Category'],
         fields['Sub Category (Optional)'] ?? fields['Sub Category']].filter(Boolean).join(' / ') || 'Unassigned',
-      standardPrice: fields['Standard Price'], dealerPrice: fields['Dealer Price'], imageNames, imagePreview, publish, errors,
+      standardPrice: fields['Customer Price'], dealerPrice: fields['Dealer Price'], imageNames, imagePreview, publish, errors,
     };
   }));
   return {

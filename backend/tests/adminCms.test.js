@@ -210,7 +210,7 @@ const runAdminCmsTests = async () => {
     const createPageRes = await request('/api/admin/cms/pages', { method: 'POST', headers: adminHeaders }, {
       slug: pageSlug,
       title: 'Privacy Policy',
-      content: '<h2>Privacy Policy Overview</h2><p>Vinexus respects customer data privacy.</p>',
+      content: '<h2>Privacy Policy Overview</h2><p>VI Nexus respects customer data privacy.</p>',
       isPublished: true,
     });
     assert(createPageRes.status === 201, 'Admin create CMS page returns 201');
@@ -235,30 +235,30 @@ const runAdminCmsTests = async () => {
 
     // 5. Footer Content Update & Fetch
     const updateFooterRes = await request('/api/admin/cms/footer-content', { method: 'PUT', headers: adminHeaders }, {
-      companyName: 'Vinexus Industrial Solutions',
+      companyName: 'VI Nexus Industrial Solutions',
       email: 'support@vinexus.com',
       phone: '+919999999999',
-      address: '100 Vinexus Tower, Industrial Hub',
+      address: '100 VI Nexus Tower, Industrial Hub',
       quickLinks: [{ label: 'Products', url: '/products', sortOrder: 1 }],
     });
     assert(updateFooterRes.status === 200, 'Admin update footer content returns 200');
-    assert(updateFooterRes.body.data.footer.companyName === 'Vinexus Industrial Solutions', 'Footer companyName updated');
+    assert(updateFooterRes.body.data.footer.companyName === 'VI Nexus Industrial Solutions', 'Footer companyName updated');
 
     const getFooterAdminRes = await request('/api/admin/cms/footer-content', { method: 'GET', headers: adminHeaders });
     assert(getFooterAdminRes.status === 200, 'Admin fetch footer content returns 200');
 
     // 6. Website / SEO Settings Update & Fetch
     const updateWebsiteSettingsRes = await request('/api/admin/cms/website-settings', { method: 'PUT', headers: adminHeaders }, {
-      websiteName: 'Vinexus Test Store',
-      metaTitle: 'Vinexus Test Store | Security Products',
-      metaDescription: 'Browse professional security, networking, and computer products from Vinexus Test Store.',
+      websiteName: 'VI Nexus Test Store',
+      metaTitle: 'VI Nexus Test Store | Security Products',
+      metaDescription: 'Browse professional security, networking, and computer products from VI Nexus Test Store.',
     });
     assert(updateWebsiteSettingsRes.status === 200, 'Admin update website settings returns 200');
-    assert(updateWebsiteSettingsRes.body.data.settings.websiteName === 'Vinexus Test Store', 'Website name updated in database');
+    assert(updateWebsiteSettingsRes.body.data.settings.websiteName === 'VI Nexus Test Store', 'Website name updated in database');
 
     const getWebsiteSettingsAdminRes = await request('/api/admin/cms/website-settings', { method: 'GET', headers: adminHeaders });
     assert(getWebsiteSettingsAdminRes.status === 200, 'Admin fetch website settings returns 200');
-    assert(getWebsiteSettingsAdminRes.body.data.settings.metaTitle.includes('Vinexus Test Store'), 'Saved meta title is returned');
+    assert(getWebsiteSettingsAdminRes.body.data.settings.metaTitle.includes('VI Nexus Test Store'), 'Saved meta title is returned');
 
     // -------------------------------------------------------------
     // SECTION C: VALIDATION CHECKS
@@ -329,11 +329,11 @@ const runAdminCmsTests = async () => {
     // Public GET Footer Content
     const pubFooterRes = await request('/api/content/footer-content', { method: 'GET' });
     assert(pubFooterRes.status === 200, 'Public GET /api/content/footer-content returns 200');
-    assert(pubFooterRes.body.data.footer.companyName === 'Vinexus Industrial Solutions', 'Public footer content matches');
+    assert(pubFooterRes.body.data.footer.companyName === 'VI Nexus Industrial Solutions', 'Public footer content matches');
 
     const pubWebsiteSettingsRes = await request('/api/content/website-settings', { method: 'GET' });
     assert(pubWebsiteSettingsRes.status === 200, 'Public GET /api/content/website-settings returns 200');
-    assert(pubWebsiteSettingsRes.body.data.settings.websiteName === 'Vinexus Test Store', 'Public website settings match admin changes');
+    assert(pubWebsiteSettingsRes.body.data.settings.websiteName === 'VI Nexus Test Store', 'Public website settings match admin changes');
 
     // -------------------------------------------------------------
     // SECTION E: SECURITY & SCRIPT INJECTION PROTECTION

@@ -28,7 +28,7 @@ function MaintenanceGate({ children }) {
   if (!settings.maintenanceEnabled) return children;
   return <main className="min-h-screen flex items-center justify-center bg-background px-6 text-foreground">
     <div className="max-w-lg text-center space-y-5">
-      <p className="text-sm font-bold uppercase tracking-widest text-primary">{settings.websiteName}</p>
+      <p className="text-sm font-bold tracking-wide text-primary">{settings.websiteName}</p>
       <h1 className="text-3xl font-bold">We're under maintenance</h1>
       <p className="whitespace-pre-wrap leading-7 text-muted-foreground">{settings.maintenanceMessage || 'Our website is under maintenance. Please check back soon.'}</p>
     </div>

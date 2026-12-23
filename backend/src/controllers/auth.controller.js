@@ -119,11 +119,21 @@ export const verifySignupOtp = asyncHandler(async (req, res) => {
 
 export const sendOtp = asyncHandler(async (req, res) => {
   const { identifier, purpose, portal, password, email } = req.body;
-  const result = await authService.sendOtp({ identifier, purpose, portal, password, email, location: readAuditLocation(req.headers) });
+  const reqInfo = {
+    location: readAuditLocation(req.headers),
+    deviceInfo: {
+      userAgent: req.headers['user-agent'] || 'Unknown',
+      platform: req.headers['sec-ch-ua-platform'] || 'Unknown Platform',
+      browser: req.headers['sec-ch-ua'] || 'Unknown Browser',
+    },
+    ipAddress: req.ip || req.connection.remoteAddress || '127.0.0.1',
+  };
+
+  const result = await authService.sendOtp({ identifier, purpose, portal, password, email, reqInfo });
 
   return ApiResponse.success(
     res,
-    'OTP sent successfully',
+    result.accessToken ? 'Signed in successfully' : 'OTP sent successfully',
     result,
     HTTP_STATUS.OK
   );

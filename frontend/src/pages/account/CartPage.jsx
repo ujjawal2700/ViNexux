@@ -608,7 +608,7 @@ export const CartPage = () => {
                     <div key={prodId} data-cart-item={prodId} className={`cart-product cart-product-row ${selectedItemIds.has(prodId) ? '' : 'opacity-60'}`}>
                       <input type="checkbox" disabled={isOutOfStock(prod)} aria-label={`Select ${prod.name || 'product'}`} checked={selectedItemIds.has(prodId)} onChange={() => handleToggleSelectItem(prodId)} className="cart-row-select" />
                       <Link to={buildProductPath(prod)} className="cart-row-image">{imgUrl ? <img loading="lazy" decoding="async" src={imgUrl} alt={prod.name || 'Product'} /> : <span>No image</span>}</Link>
-                      <div className="cart-row-name"><Link to={buildProductPath(prod)} title={prod.name}>{prod.name || 'Vinexus Product'}</Link>{isOutOfStock(prod) && <Link to={buildProductPath(prod)} className="cart-row-unavailable">Out of stock · Enquire about availability</Link>}</div>
+                      <div className="cart-row-name"><Link to={buildProductPath(prod)} title={prod.name}>{prod.name || 'VI Nexus Product'}</Link>{isOutOfStock(prod) && <Link to={buildProductPath(prod)} className="cart-row-unavailable">Out of stock · Enquire about availability</Link>}</div>
                       <span className="cart-row-price"><PriceGate>{formatCurrency(unitPrice)}</PriceGate>{pricesVisible && <small>each</small>}</span>
                       <div className="cart-row-quantity"><div className="cart-quantity-control">
                         <button type="button" onClick={() => handleUpdateQuantity(prodId,(item.quantity || 1)-1,prod)} disabled={(item.quantity || 1)<=1 || updatingItemId===prodId} aria-label="Decrease quantity"><Minus size={13}/></button>

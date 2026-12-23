@@ -9,8 +9,8 @@ import { ERROR_CODES } from '../../constants/errorCodes.js';
  */
 export const emailService = {
   async sendDealerApprovedEmail({ email, companyName }) {
-    return this.sendEmail({ to: email, subject: 'Welcome aboard — your Vinexus dealer account is approved',
-      text: `Hello ${companyName || 'Dealer'},\n\nWelcome aboard! Your dealer account and KYC have been approved by the Vinexus team.\n\nSign in to your existing Vinexus account to access dealer pricing and place enquiries. Your existing account details and history are retained.\n\nThank you for partnering with us.\nVinexus Team` });
+    return this.sendEmail({ to: email, subject: 'Welcome aboard — your VI Nexus dealer account is approved',
+      text: `Hello ${companyName || 'Dealer'},\n\nWelcome aboard! Your dealer account and KYC have been approved by the VI Nexus team.\n\nSign in to your existing VI Nexus account to access dealer pricing and place enquiries. Your existing account details and history are retained.\n\nThank you for partnering with us.\nVI Nexus Team` });
   },
   /**
    * Dispatches an email using the active email provider.
@@ -47,19 +47,19 @@ export const emailService = {
    */
   async sendOtpEmail({ email, otp, purpose = 'login' }) {
     const subjectMap = {
-      'email-link': 'Vinexus — Verify Your Email Address',
-      signup: 'Welcome to Vinexus — Verify Your Account OTP',
-      login: 'Vinexus Verification Code',
-      'phone-change': 'Vinexus Account Security Code',
+      'email-link': 'VI Nexus — Verify Your Email Address',
+      signup: 'Welcome to VI Nexus — Verify Your Account OTP',
+      login: 'VI Nexus Verification Code',
+      'phone-change': 'VI Nexus Account Security Code',
     };
 
-    const subject = subjectMap[purpose] || 'Vinexus Verification Code';
+    const subject = subjectMap[purpose] || 'VI Nexus Verification Code';
 
-    const text = `Your Vinexus verification code is: ${otp}. This code is valid for 5 minutes. Do not share this code with anyone.`;
+    const text = `Your VI Nexus verification code is: ${otp}. This code is valid for 5 minutes. Do not share this code with anyone.`;
 
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px;">
-        <h2 style="color: #6b21a8; text-align: center;">Vinexus</h2>
+        <h2 style="color: #6b21a8; text-align: center;">VI Nexus</h2>
         <p>Hello,</p>
         <p>Your verification code for <strong>${purpose === 'email-link' ? 'email verification' : purpose}</strong> is:</p>
         <div style="background-color: #f3e8ff; border-radius: 6px; padding: 15px; text-align: center; margin: 20px 0;">
@@ -67,7 +67,7 @@ export const emailService = {
         </div>
         <p style="font-size: 13px; color: #666;">This code is valid for 5 minutes. Please do not share this code with anyone for security reasons.</p>
         <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
-        <p style="font-size: 11px; color: #999; text-align: center;">&copy; ${new Date().getFullYear()} Vinexus Inc. All rights reserved.</p>
+        <p style="font-size: 11px; color: #999; text-align: center;">&copy; ${new Date().getFullYear()} VI Nexus Inc. All rights reserved.</p>
       </div>
     `;
 
@@ -90,15 +90,15 @@ export const emailService = {
    * @param {string} [params.resubmitUrl] - Frontend URL to resubmit KYC
    */
   async sendDealerKycRejectedEmail({ email, companyName, rejectionReason, resubmitUrl }) {
-    const subject = 'Vinexus Dealer KYC — Action Required';
+    const subject = 'VI Nexus Dealer KYC — Action Required';
     const reason = rejectionReason?.trim() || 'Submitted documentation was incomplete or invalid.';
     const link = resubmitUrl || 'https://vi-nexux.vercel.app/dealer/kyc';
 
-    const text = `Hello ${companyName || 'Dealer'},\n\nYour Vinexus dealer KYC submission was not approved.\n\nReason: ${reason}\n\nPlease resubmit your KYC documents here: ${link}\n\n— Vinexus Team`;
+    const text = `Hello ${companyName || 'Dealer'},\n\nYour VI Nexus dealer KYC submission was not approved.\n\nReason: ${reason}\n\nPlease resubmit your KYC documents here: ${link}\n\n— VI Nexus Team`;
 
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px;">
-        <h2 style="color: #800020; text-align: center;">Vinexus</h2>
+        <h2 style="color: #800020; text-align: center;">VI Nexus</h2>
         <p>Hello${companyName ? ` <strong>${companyName}</strong>` : ''},</p>
         <p>Your dealer KYC submission was <strong style="color: #be123c;">not approved</strong> by our verification team.</p>
         <div style="background-color: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 15px; margin: 20px 0;">
@@ -110,7 +110,7 @@ export const emailService = {
         </p>
         <p style="font-size: 13px; color: #666;">Please correct the issue above and resubmit — your account will be re-reviewed as soon as new documents are uploaded.</p>
         <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
-        <p style="font-size: 11px; color: #999; text-align: center;">&copy; ${new Date().getFullYear()} Vinexus Inc. All rights reserved.</p>
+        <p style="font-size: 11px; color: #999; text-align: center;">&copy; ${new Date().getFullYear()} VI Nexus Inc. All rights reserved.</p>
       </div>
     `;
 

@@ -8,7 +8,6 @@ const otpVerificationSchema = new mongoose.Schema(
       required: [true, 'Identifier (email or phone) is required'],
       trim: true,
     },
-    employeeCredentialId: { type: mongoose.Schema.Types.ObjectId, ref: 'EmployeeWorkCredential' },
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     otpHash: {
       type: String,

@@ -24,7 +24,7 @@ const startServer = async () => {
     // 1. Immediately bind and listen to the port on 0.0.0.0 so platform port-scanners (Render/Docker) succeed instantly
     server = app.listen(PORT, HOST, () => {
       console.log(
-        `[Server] Vinexus API running in [${config.nodeEnv}] mode bound to ${HOST}:${PORT}`
+        `[Server] VI Nexus API running in [${config.nodeEnv}] mode bound to ${HOST}:${PORT}`
       );
       console.log(`[Server] Health Check: http://${HOST}:${PORT}${config.apiBaseUrl}/health`);
       // Tells PM2 (wait_ready) this instance accepts traffic, so zero-downtime

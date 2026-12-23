@@ -11,7 +11,7 @@ function RevokedNotice({ user }) {
     try { lastDismissed = Number(sessionStorage.getItem(storageKey)) || 0; } catch { /* Storage is optional. */ }
     return { lastDismissed, open: Date.now() - lastDismissed >= DEALER_KYC_REMINDER_MS };
   });
-  const reason = user.kycRejectionReason || 'Please contact the Vinexus team for the revocation reason.';
+  const reason = user.kycRejectionReason || 'Please contact the VI Nexus team for the revocation reason.';
   const dismiss = () => {
     const lastDismissed = Date.now(); setReminder({ lastDismissed, open: false });
     try { sessionStorage.setItem(storageKey, String(lastDismissed)); } catch { /* Keep the in-memory reminder. */ }

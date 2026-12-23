@@ -106,7 +106,7 @@ const runCartEnquiryPRDTests = async () => {
 
     const dProfile = await DealerProfile.findOneAndUpdate({ userId: approvedDealerUserId }, {
       userId: approvedDealerUserId,
-      companyName: 'Vinexus Approved Dealer Ltd',
+      companyName: 'VI Nexus Approved Dealer Ltd',
       gstin: `27AAACV${timestamp.toString().slice(-4)}F1Z5`,
       pan: `AAACV${timestamp.toString().slice(-4)}F`,
       status: 'approved',
@@ -131,7 +131,7 @@ const runCartEnquiryPRDTests = async () => {
 
     await DealerProfile.findOneAndUpdate({ userId: pendingDealerUserId }, {
       userId: pendingDealerUserId,
-      companyName: 'Vinexus Pending Dealer Ltd',
+      companyName: 'VI Nexus Pending Dealer Ltd',
       gstin: `27BBBCA${timestamp.toString().slice(-4)}F1Z9`,
       pan: `BBBCA${timestamp.toString().slice(-4)}F`,
       status: 'pending',

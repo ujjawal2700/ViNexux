@@ -131,8 +131,8 @@ export const sendOtpSchema = {
         .default('login'),
       // Optional login surface hint: 'admin' (dedicated /admin/login) or 'customer' (storefront /login)
       portal: z.enum(['admin', 'customer']).optional(),
-      // Required only for the admin portal login surface - admin sign-in is
-      // password + OTP two-factor, not OTP-only like customer/dealer login.
+      // Required only for the admin portal login surface - administrators
+      // use password + OTP, team members use the password alone.
       password: z.string().min(6).max(72).optional(),
     })
     .superRefine((data, ctx) => {

@@ -105,7 +105,7 @@ export default function AdminReportsPage() {
       <section className="min-w-0 space-y-3"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="flex items-center gap-2 font-bold"><BarChart3 size={18} />{definition.label}</h2><Field label="Rows per page"><select className={inputClass} value={filters.limit} onChange={e => update('limit', Number(e.target.value))}>{[25, 50, 100].map(n => <option key={n}>{n}</option>)}</select></Field></div>
         <Table className="max-h-[65vh]" isLoading={loading} columns={definition.columns.map(c => ({ key: c.key, header: c.label, className: 'min-w-36 max-w-sm', render: value => <span className={`block ${c.type === 'money' || c.type === 'date' ? 'whitespace-nowrap' : 'whitespace-pre-wrap break-words'}`}>{formatReportValue(value, c.type)}</span> }))} data={report?.rows || []} emptyMessage={error ? 'The report could not be loaded.' : 'No records match these filters.'} />
         {!loading && report && <Pagination currentPage={filters.page} totalPages={report.pages || 1} totalItems={report.total || 0} pageSize={filters.limit} onPageChange={page => setFilters(previous => ({ ...previous, page }))} />}
-        <p className="text-xs text-muted-foreground">Totals cover all matched records. Product stock value uses current retail prices.</p>
+        <p className="text-xs text-muted-foreground">Totals cover all matched records. Product stock value uses current customer prices.</p>
       </section>
     </>}
   </div>;

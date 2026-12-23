@@ -869,7 +869,7 @@ async function seed() {
           dealerPrice: item.dealer,
           images: [{ url: imageUrl, altText: item.name }],
           specifications,
-          description: `${item.name}. Genuine equipment with manufacturer warranty, available at ViNexus Jaipur.`,
+          description: `${item.name}. Genuine equipment with manufacturer warranty, available at VI Nexus Jaipur.`,
           isActive: true,
           isFeatured: item.price > 40000,
         });

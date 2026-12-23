@@ -42,7 +42,7 @@ export const CmsPage = () => {
     }
   }, [slug, legalDestination]);
 
-  usePageSeo({ title: error ? 'Page not found | ViNexus' : page?.title ? `${page.title} | ViNexus` : 'Page | ViNexus', description: page ? plainText(page.content).slice(0, 170) : undefined, robots: error ? 'noindex, follow' : undefined });
+  usePageSeo({ title: error ? 'Page not found | VI Nexus' : page?.title ? `${page.title} | VI Nexus` : 'Page | VI Nexus', description: page ? plainText(page.content).slice(0, 170) : undefined, robots: error ? 'noindex, follow' : undefined });
 
   if (legalDestination) return <Navigate to={legalDestination} replace />;
 

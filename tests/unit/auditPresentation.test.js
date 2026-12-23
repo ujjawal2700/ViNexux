@@ -7,12 +7,12 @@ const log = changes => ({ entity: 'Product', operation: 'updateOne', status: 'ap
 test('describes the person, product model, price and stock without technical field names', () => {
   const view = presentAuditLog(log([{ field: 'standardPrice', before: 150, after: 175 }, { field: 'stockQuantity', before: 10, after: 25 }]));
   expect(view.actor).toBe('Asha Singh'); expect(view.summary).toBe('Updated Ethernet cable (CAT6)');
-  expect(view.records[0].changes).toEqual([{ field: 'Retail price', before: 'INR 150', after: 'INR 175' }, { field: 'Stock quantity', before: '10', after: '25' }]);
+  expect(view.records[0].changes).toEqual([{ field: 'Customer price', before: 'INR 150', after: 'INR 175' }, { field: 'Stock quantity', before: '10', after: '25' }]);
   expect(view.time).toContain('12:30:00'); expect(view.time).toContain('IST');
 });
 test('expands variant arrays and access permissions into named field changes', () => {
   const view = presentAuditLog(log([{ field: 'variants', before: [{ _id: 'v1', name: '5m', standardPrice: 150, stockQuantity: 5 }], after: [{ _id: 'v1', name: '5m', standardPrice: 175, stockQuantity: 7 }] }, { field: 'permissions.products.write', before: false, after: true }]));
-  expect(view.records[0].changes).toContainEqual({ field: 'Variants / 5m / Retail price', before: 'INR 150', after: 'INR 175' });
+  expect(view.records[0].changes).toContainEqual({ field: 'Variants / 5m / Customer price', before: 'INR 150', after: 'INR 175' });
   expect(view.records[0].changes).toContainEqual({ field: 'Permissions / Products & inventory / Manage access', before: 'No', after: 'Yes' });
   expect(JSON.stringify(view)).not.toContain('"_id"');
 });

@@ -6,7 +6,7 @@ export default function EnquiryConversation({ enquiry, onSend, admin = false }) 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const guard = useRef(false);
-  const messages = [...(enquiry.customerReplies || []).map(reply => ({ ...reply, sender: 'ViNexus Support' })), ...(enquiry.customerMessages || []).map(reply => ({ ...reply, sender: admin ? 'Customer' : 'You' }))]
+  const messages = [...(enquiry.customerReplies || []).map(reply => ({ ...reply, sender: 'VI Nexus Support' })), ...(enquiry.customerMessages || []).map(reply => ({ ...reply, sender: admin ? 'Customer' : 'You' }))]
     .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
   const send = async event => {
     event.preventDefault(); if (guard.current || !message.trim()) return;

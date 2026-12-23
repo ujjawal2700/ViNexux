@@ -23,7 +23,7 @@ test('logbook explains who changed each product and exports the same date and da
   await expect(page.getByText('Asha Singh', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Inspect changes', exact: true }).click();
   const modal = page.getByRole('dialog');
-  await expect(modal.getByRole('heading', { name: 'Retail price', exact: true })).toBeVisible();
+  await expect(modal.getByRole('heading', { name: 'Customer price', exact: true })).toBeVisible();
   await expect(modal).toContainText('INR 150'); await expect(modal).toContainText('INR 175');
   await expect(modal).toContainText('Variants / 5m / Stock quantity');
   await expect(modal.locator('pre')).toHaveCount(0);

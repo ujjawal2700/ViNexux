@@ -96,6 +96,7 @@ const AdminCmsPagesPage = lazyWithRetry(() => import('../pages/admin/AdminCmsPag
 
 const AdminCmsFooterPage = lazyWithRetry(() => import('../pages/admin/AdminCmsFooterPage'));
 const AdminTopLinePage = lazyWithRetry(() => import('../pages/admin/AdminTopLinePage'));
+const AdminWebsiteLogoPage = lazyWithRetry(() => import('../pages/admin/AdminWebsiteLogoPage'));
 const AdminWebsiteSettingsPage = lazyWithRetry(() => import('../pages/admin/AdminWebsiteSettingsPage'));
 const AdminSeasonalThemesPage = lazyWithRetry(() => import('../pages/admin/AdminSeasonalThemesPage'));
 const AdminSuperAdminsPage = lazyWithRetry(() => import('../pages/admin/AdminSuperAdminsPage'));
@@ -287,6 +288,7 @@ const AppRoutes = () => {
 
             <Route path="/admin/cms/footer-content" element={<AdminCmsFooterPage />} />
             <Route path="/admin/cms/top-line" element={<AdminTopLinePage />} />
+            <Route path="/admin/cms/website-logo" element={<AdminWebsiteLogoPage />} />
             <Route path="/admin/cms/website-settings" element={<AdminWebsiteSettingsPage />} />
             <Route path="/admin/cms/themes" element={<AdminSeasonalThemesPage />} />
             <Route path="/admin/cms/themes/new" element={<AdminSeasonalThemesPage />} />

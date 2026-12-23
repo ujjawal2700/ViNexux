@@ -402,7 +402,7 @@ const AdminDealersPage = ({ mode = 'verification' }) => {
       >
         <div className="space-y-4">
           <p className="text-sm text-slate-600">
-            Revoking this dealer will reset their account status to rejected and revert them back to standard retail pricing.
+            Revoking this dealer will reset their account status to rejected and revert them back to customer pricing.
           </p>
 
           <FormField label="Revocation Reason (Optional)">

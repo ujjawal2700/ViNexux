@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "ViNexus",
-  "short_name": "ViNexus",
-  "description": "ViNexus networking, CCTV and IT hardware storefront.",
+  "name": "VI Nexus",
+  "short_name": "VI Nexus",
+  "description": "VI Nexus networking, CCTV and IT hardware storefront.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

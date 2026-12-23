@@ -84,7 +84,7 @@ const HeroBannerSlider = ({ slides = [], autoPlayInterval = 5000 }) => {
               <div className="block w-full h-full relative overflow-hidden select-none">
                 <img
                   src={slide.image}
-                  alt={slide.title || "Vinexus Banner"}
+                  alt={slide.title || "VI Nexus Banner"}
                   className="w-full h-full object-cover object-top"
                   loading={idx === 0 ? "eager" : "lazy"}
                   draggable={false}

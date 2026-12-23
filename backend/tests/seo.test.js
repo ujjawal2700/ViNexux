@@ -35,7 +35,7 @@ try {
   const product = await Product.create({ name: '8 MP Searchable Camera', sku: 'SEO-CAM', modelNumber: 'SEO-8MP', categoryId: child._id, brandId: brand._id, description: 'Detailed surveillance camera for businesses.', standardPrice: 4999, stockQuantity: 5, isActive: true, images: [{ url: 'https://cdn.example/camera.jpg?width=400&format=webp' }], specifications: [{ key: 'Resolution', value: '8 MP' }] });
   const draft = await Product.create({ name: 'Draft Camera', sku: 'SEO-DRAFT', modelNumber: 'SEO-DRAFT', categoryId: child._id, isActive: false });
   const hidden = await Product.create({ name: 'Hidden Camera', sku: 'SEO-HIDDEN', modelNumber: 'SEO-HIDDEN', categoryId: hiddenChild._id, isActive: true });
-  await CmsPage.create({ slug: 'about-us', title: 'About ViNexus', content: '<p>Networking and CCTV distribution in Kota.</p>', isPublished: true });
+  await CmsPage.create({ slug: 'about-us', title: 'About VI Nexus', content: '<p>Networking and CCTV distribution in Kota.</p>', isPublished: true });
   await CmsPage.create({ slug: 'unpublished', title: 'Unpublished', content: 'Private draft', isPublished: false });
   const index = await request.get('/api/seo/sitemap.xml');
   assert.equal(index.status, 200); assert.match(index.headers['content-type'], /xml/);

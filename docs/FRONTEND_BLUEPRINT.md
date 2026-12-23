@@ -19,7 +19,7 @@ Vinexus is an online **Lead Generation & Product Catalog Platform** for a leadin
   1. **Option A — Chat on WhatsApp**: Opens a direct `wa.me` deep-link with a pre-filled text message listing cart items, quantities, and prices shown.
   2. **Option B — Send Enquiry**: Submits a formal enquiry form which saves the lead (`VNX-XXXXXX`) to the database, sends an admin email alert, and appends a row to a connected Google Sheet via Google Sheets API.
 - **Dual-Pricing Model**:
-  - **Standard Price**: Visible to Guests, Retail Customers, and Pending Dealers.
+  - **Customer Price**: Visible to Guests, Retail Customers, and Pending Dealers.
   - **Discounted (Wholesale) Price**: Unlocked exclusively for Admin-Approved / Verified Dealers across the catalog.
 - **Single Active Session**: Enforces single-device login per account with a conflict popup and force-login option.
 
@@ -29,9 +29,9 @@ Vinexus is an online **Lead Generation & Product Catalog Platform** for a leadin
 
 | Role | Catalog Browsing | Price Level Seen | Cart & Enquiry | Submit KYC | Approve KYC | Admin CMS & Leads |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Guest (Visitor)** | ✅ | Standard Price | ✅ (Login required to submit) | ❌ | ❌ | ❌ |
-| **Customer** | ✅ | Standard Price | ✅ | ❌ | ❌ | ❌ |
-| **Dealer (Pending Review)** | ✅ | Standard Price (Fallback) | ✅ | ✅ (GST, Aadhar, PAN) | ❌ | ❌ |
+| **Guest (Visitor)** | ✅ | Customer Price | ✅ (Login required to submit) | ❌ | ❌ | ❌ |
+| **Customer** | ✅ | Customer Price | ✅ | ❌ | ❌ | ❌ |
+| **Dealer (Pending Review)** | ✅ | Customer Price (Fallback) | ✅ | ✅ (GST, Aadhar, PAN) | ❌ | ❌ |
 | **Dealer (Approved)** | ✅ | Discounted Wholesale Price | ✅ | ✅ (View/Re-upload) | ❌ | ❌ |
 | **Admin** | ✅ | Both Prices | ❌ (View Only) | ❌ | ✅ | ✅ |
 
@@ -158,7 +158,7 @@ The application requires three distinct frontend panel structures built over a s
 - **API**: `GET /api/products`, `GET /api/categories`
 - **Filters**: Category/Subcategory sidebar, Brand filter (e.g. TrueView, Hikvision, CP Plus), Availability (In Stock / Out of Stock / On Request), Price Range.
 - **Sort Options**: Price (Low to High / High to Low), Newest, Popularity.
-- **Price Display Logic**: Displays **Standard Price** to Guests/Customers/Pending Dealers; displays **Discounted Wholesale Price** to Approved Dealers.
+- **Price Display Logic**: Displays **Customer Price** to Guests/Customers/Pending Dealers; displays **Discounted Wholesale Price** to Approved Dealers.
 
 #### Screen 3: Product Detail Page (`/products/:id`)
 - **API**: `GET /api/products/:id`
@@ -201,7 +201,7 @@ The application requires three distinct frontend panel structures built over a s
 
 #### Screen 9: Dealer Wholesale Catalog (`/dealer/pricing`)
 - **API**: `GET /api/products`
-- **Elements**: Shows Wholesale Discounted Price alongside Standard Price (or wholesale savings tag) for Approved Dealers.
+- **Elements**: Shows Wholesale Discounted Price alongside Customer Price (or wholesale savings tag) for Approved Dealers.
 
 ---
 

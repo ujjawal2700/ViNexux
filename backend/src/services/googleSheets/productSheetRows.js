@@ -1,12 +1,12 @@
 import mongoose from 'mongoose';
-import { variantDefinitionSnapshot } from '../../../../shared/productVariants.js';
+import { variantDefinitionSnapshot, variantsFromSheet, variantsToSheet } from '../../../../shared/productVariants.js';
 import { editableProductIdentifier } from '../../../../shared/productDrafts.js';
 import { createProductSchema, updateProductSchema } from '../../validators/product.validator.js';
 
 export const COLUMNS = [
   ['Product ID', 'id'], ['SKU', 'sku'], ['Product Name', 'name'], ['Model Number', 'modelNumber'],
   ['Model Name', 'model'], ['Brand', 'brandId'], ['Primary Category', 'categoryId'], ['Categories', 'categoryIds'],
-  ['Description', 'description'], ['Standard Price', 'standardPrice'], ['Dealer Price', 'dealerPrice'],
+  ['Description', 'description'], ['Customer Price', 'standardPrice'], ['Dealer Price', 'dealerPrice'],
   ['Stock Quantity', 'stockQuantity'], ['Status', 'isActive'], ['Trending', 'isTrending'],
   ['New Arrival', 'isNewArrival'], ['Low Stock', 'isLowStock'], ['Variant', 'variant'], ['HSN Code', 'hsnCode'],
   ['Warranty Type', 'warrantyType'], ['Warranty', 'warranty'], ['Product URL', 'productUrl'],
@@ -71,7 +71,8 @@ export function exportProductRow(product, refs, result = '') {
     if (key === 'categoryId') return refs.categoryName(values[key]);
     if (key === 'categoryIds') return values[key].map(refs.categoryName).join('\n');
     if (key === 'images') return values[key].join('\n');
-    if (key === 'specifications' || key === 'additionalDetails' || key === 'variants') return JSON.stringify(values[key]);
+    if (key === 'variants') return JSON.stringify(variantsToSheet(values[key]));
+    if (key === 'specifications' || key === 'additionalDetails') return JSON.stringify(values[key]);
     if (key === 'isActive') return values[key] ? 'Published' : 'Draft';
     if (typeof values[key] === 'boolean') return values[key] ? 'Yes' : 'No';
     return values[key] ?? '';
@@ -111,6 +112,7 @@ export function parseProductRow(row, refs) {
     } else if (['specifications', 'additionalDetails', 'variants'].includes(key)) {
       try { payload[key] = value ? JSON.parse(value) : []; } catch { throw new Error(`${key} must be a JSON array of {"key":"...","value":"..."} entries.`); }
       if (!Array.isArray(payload[key])) throw new Error(`${key} must be a JSON array.`);
+      if (key === 'variants') payload[key] = variantsFromSheet(payload[key]);
     } else payload[key] = value;
   }
   payload.sku = payload.sku.toUpperCase();

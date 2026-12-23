@@ -431,7 +431,7 @@ export const rejectDealerKyc = async (dealerId, rejectionReason, adminId = null)
   if (dealerUser?._id) {
     try {
       await pushService.sendToUser(dealerUser._id, {
-        title: 'Vinexus KYC Rejected',
+        title: 'VI Nexus KYC Rejected',
         body: updatedProfile.rejectionReason
           ? `Your dealer KYC was rejected: ${updatedProfile.rejectionReason}`
           : 'Your dealer KYC was rejected. Tap to resubmit your documents.',

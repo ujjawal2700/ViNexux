@@ -7,7 +7,7 @@ test('footer follows the requested order and copies every bank account', async (
   await seedBrowserSession(page, 'public');
   const bank = { accountName: 'VI NEXUS', accountNumber: '50200121980367', ifscCode: 'HDFC0000167', bankName: 'HDFC', branch: 'KOTA-RAJASTHAN', accountType: 'Current Account', upiId: '8003923316@hdfc' };
   await page.route('**/api/content/footer-content', route => route.fulfill({ json: { success: true, data: { footer: {
-    isActive: true, companyName: 'ViNexus', contactHeading: 'Contact Us', address: 'Kota',
+    isActive: true, companyName: 'VI Nexus', contactHeading: 'Contact Us', address: 'Kota',
     bankAccounts: [bank, { accountName: 'Second account', upiId: 'second@hdfc' }],
     whatsappNumber: '8003923316',
   } } } }));
@@ -33,7 +33,7 @@ test('footer contact and support icons stay readable in light and dark appearanc
   const theme = presetConfig();
   await page.route('**/api/content/theme', route => route.fulfill({ json: { success: true, data: { theme: { id: null, config: theme } } } }));
   await page.route('**/api/content/footer-content', route => route.fulfill({ json: { success: true, data: { footer: {
-    isActive: true, companyName: 'ViNexus', address: 'Kota', phoneNumbers: [{ number: '9876543210' }], emails: [{ email: 'help@example.test' }],
+    isActive: true, companyName: 'VI Nexus', address: 'Kota', phoneNumbers: [{ number: '9876543210' }], emails: [{ email: 'help@example.test' }],
     whatsappNumbers: [{ number: '9876543210', label: 'Support', type: 'whatsapp' }], whatsappNumber: '9876543210',
   } } } }));
   for (const [colorScheme, background, expected] of [['light', 'rgb(25, 30, 41)', 'rgb(241, 243, 248)'], ['dark', 'rgb(14, 19, 29)', 'rgb(223, 229, 240)']]) {

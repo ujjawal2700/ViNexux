@@ -70,7 +70,7 @@ app.use(config.apiBaseUrl, apiRouter);
 app.get('/', (req, res) => {
   res.status(200).json({
     success: true,
-    message: 'Vinexus API is running.',
+    message: 'VI Nexus API is running.',
     healthCheck: `${config.apiBaseUrl}/health`,
   });
 });

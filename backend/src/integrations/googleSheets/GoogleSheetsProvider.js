@@ -1,5 +1,5 @@
 /**
- * Abstract Google Sheets Provider interface contract for Vinexus backend.
+ * Abstract Google Sheets Provider interface contract for VI Nexus backend.
  * Concrete implementations (DevGoogleSheetsProvider, GoogleSheetsApiProvider, etc.)
  * must implement the `appendRow` method.
  */

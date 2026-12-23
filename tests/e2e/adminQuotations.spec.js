@@ -224,6 +224,7 @@ for (const width of [1440, 390]) test(`unified quotation directory and unassigne
   await dialog.getByLabel('Item name', { exact: true }).fill('Installation package');
   await dialog.getByLabel('Unit price (₹)', { exact: true }).fill('1500');
   await dialog.getByRole('button', { name: 'Create quotation', exact: true }).click();
+  await expect.poll(() => state.creates.length).toBe(1);
   expect(state.creates[0].userId).toBeNull();
   expect(state.creates[0].address).toBeUndefined(); expect(state.creates[0].state).toBeUndefined();
   await expect(page.getByRole('button', { name: 'Send to account', exact: true })).toBeDisabled();

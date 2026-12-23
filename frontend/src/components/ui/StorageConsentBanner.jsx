@@ -50,7 +50,7 @@ const StorageConsentBanner = () => {
 
             {/* Desktop & Tablet full description */}
             <p className="hidden sm:block text-xs sm:text-sm text-gray-600 leading-relaxed">
-              Vinexus uses essential browser storage to power shopping cart persistence, authentication, and secure checkout. With your consent, we also save your wishlist and recently viewed products on this device and use Google Analytics and Microsoft Clarity session replays and heatmaps to understand website usage. We do not sell your personal data or use third-party advertising cookies. Read our{' '}
+              VI Nexus uses essential browser storage to power shopping cart persistence, authentication, and secure checkout. With your consent, we also save your wishlist and recently viewed products on this device and use Google Analytics and Microsoft Clarity session replays and heatmaps to understand website usage. We do not sell your personal data or use third-party advertising cookies. Read our{' '}
               <Link
                 to="/privacy"
                 className="font-semibold text-[var(--store-primary,#800020)] underline hover:text-[var(--store-primary-hover,#660019)]"

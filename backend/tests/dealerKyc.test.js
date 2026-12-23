@@ -143,7 +143,7 @@ const runDealerKycTests = async () => {
     const d1Pan = `AAACV${timestamp.toString().slice(-4)}F`;
     console.log('1. Testing: Dealer 1 profile creation (POST /api/dealers/profile)...');
     const createRes = await request('/api/dealers/profile', { method: 'POST', headers: dealer1Headers }, {
-      companyName: 'Vinexus Pipe Traders Ltd',
+      companyName: 'VI Nexus Pipe Traders Ltd',
       gstin: d1Gstin,
       pan: d1Pan,
       address: 'Plot 45, MIDC Industrial Zone',
@@ -205,7 +205,7 @@ const runDealerKycTests = async () => {
     console.log('4. Testing: Dealer 1 fetching own profile (GET /api/dealers/profile)...');
     const getProfileRes = await request('/api/dealers/profile', { method: 'GET', headers: dealer1Headers });
     console.log(`   Response Status: ${getProfileRes.status}`);
-    if (getProfileRes.status !== 200 || getProfileRes.body.data?.profile?.companyName !== 'Vinexus Pipe Traders Ltd') {
+    if (getProfileRes.status !== 200 || getProfileRes.body.data?.profile?.companyName !== 'VI Nexus Pipe Traders Ltd') {
       throw new Error(`Get profile failed: ${JSON.stringify(getProfileRes.body)}`);
     }
     console.log('   ✅ Dealer fetch profile PASSED\n');
@@ -324,7 +324,7 @@ const runDealerKycTests = async () => {
     // -------------------------------------------------------------
     console.log('14. Testing: Approved dealer updates non-KYC field (companyName)...');
     const nonKycUpdateRes = await request('/api/dealers/profile', { method: 'PUT', headers: dealer1Headers }, {
-      companyName: 'Vinexus Pipe Traders Pvt Ltd',
+      companyName: 'VI Nexus Pipe Traders Pvt Ltd',
       city: 'Mumbai',
     });
     console.log(`   Response Status: ${nonKycUpdateRes.status}`);

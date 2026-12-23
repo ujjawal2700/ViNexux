@@ -610,7 +610,7 @@ const AdminCmsFooterPage = () => {
                   type="text"
                   value={formData.companyName}
                   onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
-                  placeholder="e.g. Vinexus Premium Wines & Spirits"
+                  placeholder="e.g. VI Nexus Premium Wines & Spirits"
                 />
               </FormField>
 
@@ -930,7 +930,7 @@ const AdminCmsFooterPage = () => {
                       <div>
                         <label className="block text-xs font-medium text-gray-700 mb-1">Beneficiary / Account Holder Name</label>
                         <Input
-                          placeholder="e.g. Vinexus Technologies Pvt Ltd"
+                          placeholder="e.g. VI Nexus Technologies Pvt Ltd"
                           value={account.accountName}
                           onChange={(e) => handleBankAccountChange(idx, 'accountName', e.target.value)}
                         />
@@ -1095,7 +1095,7 @@ const AdminCmsFooterPage = () => {
                     <span className="text-xs font-bold text-gray-400 w-6">#{idx + 1}</span>
                     <Input
                       type="text"
-                      placeholder="Label (e.g. About Vinexus)"
+                      placeholder="Label (e.g. About VI Nexus)"
                       value={link.label}
                       onChange={(e) => handleQuickLinkChange(idx, 'label', e.target.value)}
                       className="flex-1"

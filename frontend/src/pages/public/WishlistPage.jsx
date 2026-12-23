@@ -214,7 +214,7 @@ export const WishlistPage = () => {
                           className="text-xs font-semibold text-[var(--store-text)] hover:text-[#420b45] line-clamp-2 leading-tight block transition-colors"
                           title={product.name}
                         >
-                          {product.name || 'ViNexus Product'}
+                          {product.name || 'VI Nexus Product'}
                         </Link>
 
                         {/* Price & CD Discount */}

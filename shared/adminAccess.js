@@ -25,7 +25,7 @@ export const sectionForAdminPath = path => {
   if (clean === '/admin/access/self/sidebar') return 'access-self';
   if (clean === '/admin/bill-setup') return 'pos';
   const parts = clean.split('/');
-  if (parts[2] === 'cms') return ({ 'banner-grid': 'banners', banners: 'banners' })[parts[3]] || parts[3];
+  if (parts[2] === 'cms') return ({ 'banner-grid': 'banners', banners: 'banners', 'website-logo': 'website-settings' })[parts[3]] || parts[3];
   if (parts[2] === 'enquiries' && ['customers', 'dealers'].includes(parts[3])) return `enquiries-${parts[3]}`;
   if (parts[2] === 'upload') return 'uploads';
   return parts[2];

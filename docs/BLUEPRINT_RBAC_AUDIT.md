@@ -8,7 +8,7 @@ This document provides a line-by-line verification comparing the **Official Grow
 
 | Feature / Action | PRD Requirement | Actual Backend Authorization | Blueprint Permission | Audit Result |
 | :--- | :--- | :--- | :--- | :---: |
-| **Browse Product Catalog** | Guests & Customers see Standard Price; Approved Dealers see Discounted Price. | Public route (`GET /api/products`). Backend dynamically resolves user token if attached to render role-based price. | Guests, Customers, Dealers, Admin can view. | `PASS` |
+| **Browse Product Catalog** | Guests & Customers see Customer Price; Approved Dealers see Discounted Price. | Public route (`GET /api/products`). Backend dynamically resolves user token if attached to render role-based price. | Guests, Customers, Dealers, Admin can view. | `PASS` |
 | **Add Items to Cart** | Authenticated Customer or Dealer. | `authenticate, authorize('customer', 'dealer')` on `POST /api/cart/items`. | Customer & Dealer only. Admin/Guest restricted. | `PASS` |
 | **Submit Enquiry** | Authenticated Customer or Dealer. | `authenticate, authorize('customer', 'dealer')` on `POST /api/enquiries`. | Customer & Dealer only. Admin/Guest restricted. | `PASS` |
 | **View Personal Enquiry History** | Authenticated Customer or Dealer. | `authenticate, authorize('customer', 'dealer')` on `GET /api/enquiries`. Returns user-filtered list. | Customer & Dealer view own enquiries. | `PASS` |

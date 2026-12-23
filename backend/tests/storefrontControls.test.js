@@ -74,7 +74,7 @@ test('manual low stock, initial sharing HTML and requesting-browser session prio
     await call(`/admin/products/${product._id}`, 'PUT', { isLowStock: false });
     assert.equal((await call('/products?lowStock=true')).body.data.products.length, 0);
 
-    await WebsiteSettings.create({ singletonKey: 'primary', websiteName: 'Vinexus', ogImage: { url: 'https://cdn.example.test/generic.png' } });
+    await WebsiteSettings.create({ singletonKey: 'primary', websiteName: 'VI Nexus', ogImage: { url: 'https://cdn.example.test/generic.png' } });
     for (const pathname of [`/products/${product._id}`, `/share-adapters/${product._id}`, `/brands/acme/${product._id}`]) {
       const response = await fetch(`${base}/share-page?path=${encodeURIComponent(pathname)}`, { headers: { 'User-Agent': 'facebookexternalhit/1.1' } });
       assert.equal(response.status, 200);

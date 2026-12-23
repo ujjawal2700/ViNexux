@@ -1,5 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import { COLUMNS, HEADERS, createReferences, exportProductRow, parseProductRow, productValues, mergeSheetChanges, validateSheetPayload } from '../../backend/src/services/googleSheets/productSheetRows.js';
+import { variantsFromSheet, variantsToSheet } from '../../shared/productVariants.js';
 import { spreadsheetIdFrom } from '../../backend/src/services/googleSheets/productSheet.service.js';
 const id = '507f1f77bcf86cd799439011';
 const child = '507f1f77bcf86cd799439012';
@@ -30,7 +31,7 @@ describe('product Google Sheet row format', () => {
     const incoming = { ...baseline, standardPrice: 1800 };
     const current = { ...baseline, description: 'Edited in catalogue' };
     expect(mergeSheetChanges(current, baseline, incoming)).toEqual({ standardPrice: 1800 });
-    expect(() => mergeSheetChanges({ ...current, standardPrice: 1600 }, baseline, incoming)).toThrow('Standard Price');
+    expect(() => mergeSheetChanges({ ...current, standardPrice: 1600 }, baseline, incoming)).toThrow('Customer Price');
     expect(mergeSheetChanges(incoming, baseline, incoming)).toEqual({});
   });
   test('blank new rows default to draft but require a stable SKU for safe retries', () => {
@@ -55,4 +56,13 @@ describe('product Google Sheet row format', () => {
     expect(() => spreadsheetIdFrom(`https://evil.example/spreadsheets/d/${sheet}/edit`)).toThrow();
     expect(() => spreadsheetIdFrom('http://127.0.0.1')).toThrow();
   });
+});
+
+describe('variant prices in sheets', () => {
+  const rows = [{ _id: '1', name: '5m', standardPrice: 150, dealerPrice: 120 }];
+  test('are written as customerPrice and read back unchanged, key order included', () => {
+    expect(variantsToSheet(rows)[0]).toEqual({ _id: '1', name: '5m', customerPrice: 150, dealerPrice: 120 });
+    expect(JSON.stringify(variantsFromSheet(variantsToSheet(rows)))).toBe(JSON.stringify(rows));
+  });
+  test('older sheets with standardPrice still work', () => expect(variantsFromSheet(rows)).toEqual(rows));
 });

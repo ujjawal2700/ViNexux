@@ -9,7 +9,7 @@ async function setup(page, initial = disconnected, failSync = false) {
     const req = route.request();
     if (req.method() === 'POST') {
       calls.push({ path: new URL(req.url()).pathname, body: req.postDataJSON() });
-      if (req.url().endsWith('/initialize')) state = { ...state, connected: true, spreadsheetUrl: url, sheetTitle: 'ViNexus Products', lastResult: { exported: 23 } };
+      if (req.url().endsWith('/initialize')) state = { ...state, connected: true, spreadsheetUrl: url, sheetTitle: 'VI Nexus Products', lastResult: { exported: 23 } };
       else {
         if (failSync) return route.fulfill({ status: 502, json: { success: false, message: 'Google Sheets could not be reached. Retry Sync Products.' } });
         state = { ...state, lastSyncedAt: '2026-11-02T11:00:00Z', lastResult: { created: 1, updated: 2, unchanged: 20, appended: 0, failed: 1, errors: [{ row: 4, sku: 'CAM-2', message: 'Stock Quantity must be a non-negative whole number.' }] } };
@@ -50,7 +50,7 @@ test('missing credentials explain setup and prevent a fake successful sheet crea
 });
 
 test('failed sync preserves the connection and enables retry', async ({ page }) => {
-  await setup(page, { ...disconnected, connected: true, spreadsheetUrl: url, sheetTitle: 'ViNexus Products' }, true);
+  await setup(page, { ...disconnected, connected: true, spreadsheetUrl: url, sheetTitle: 'VI Nexus Products' }, true);
   await page.goto('/admin/products/google-sheet');
   await page.getByRole('button', { name: 'Sync Products', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Google Sheets could not be reached');

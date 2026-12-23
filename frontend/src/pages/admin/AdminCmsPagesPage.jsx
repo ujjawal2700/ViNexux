@@ -29,7 +29,7 @@ const legalPathForSlug = (slug) => {
 };
 
 const PRIVACY_DEFAULT_HTML = `<h2>Who we are and what this covers</h2>
-<p>Vinexus - Lead Generation &amp; Product Catalog Platform operates this online product catalogue, customer accounts, dealer registration and product enquiry service. This notice explains how we handle personal information you give us or that is generated while using the website. For privacy questions or requests, contact us through our official email and phone numbers.</p>
+<p>VI Nexus - Lead Generation &amp; Product Catalog Platform operates this online product catalogue, customer accounts, dealer registration and product enquiry service. This notice explains how we handle personal information you give us or that is generated while using the website. For privacy questions or requests, contact us through our official email and phone numbers.</p>
 
 <h2>Information we collect and why</h2>
 <ul>
@@ -45,8 +45,8 @@ const PRIVACY_DEFAULT_HTML = `<h2>Who we are and what this covers</h2>
 <h2>Your choices and data protection</h2>
 <p>You can update your account information in your profile, change cookie preferences, or contact our support team to request correction or removal of your personal information.</p>`;
 
-const TERMS_DEFAULT_HTML = `<h2>Using Vinexus</h2>
-<p>These terms apply to your use of the Vinexus website, product catalogue, user accounts, dealer registration, shopping carts, and enquiry submissions. By using our website, you agree to these terms.</p>
+const TERMS_DEFAULT_HTML = `<h2>Using VI Nexus</h2>
+<p>These terms apply to your use of the VI Nexus website, product catalogue, user accounts, dealer registration, shopping carts, and enquiry submissions. By using our website, you agree to these terms.</p>
 
 <h2>Accounts and dealer applications</h2>
 <p>Please keep your account access credentials confidential. Dealer verification and trade pricing require valid business documentation (GSTIN, PAN, trade license). We reserve the right to review and reject unverified dealer applications.</p>

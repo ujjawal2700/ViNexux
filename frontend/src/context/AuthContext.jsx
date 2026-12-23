@@ -91,7 +91,7 @@ export const AuthProvider = ({ children }) => {
           setStoredCustomerSessionExpiry(null);
         }
 
-        // Merge the standard-price guest cart into the authenticated cart.
+        // Merge the customer-price guest cart into the authenticated cart.
         // The backend recalculates every item using the account's current
         // dealer approval status, so client-stored prices are never trusted.
         const guestItems = guestCartService.getItems();
@@ -301,7 +301,10 @@ export const AuthProvider = ({ children }) => {
 
   // Send OTP
   const sendOtp = async (identifier, portal, purpose, password, email) => {
-    return await authService.sendOtp(identifier, portal, purpose, password, email);
+    const response = await authService.sendOtp(identifier, portal, purpose, password, email);
+    // Team members are signed in by their password alone; no code follows.
+    if (portal === 'admin' && response.success && response.data?.accessToken) await handleAuthSuccess(response.data, 'admin');
+    return response;
   };
 
   const verifySignupOtp = async (identifier, otpCode) => {

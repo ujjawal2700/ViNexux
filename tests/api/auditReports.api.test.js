@@ -30,7 +30,7 @@ test('list and details give human-readable product and field names without expos
     expect(res.status).toBe(200); const log = path === '/logs' ? res.body.data.logs[0] : res.body.data.log;
     expect(log.display.summary).toBe('Updated Ethernet Cable (CAT6)');
     if (path === '/logs') expect(log.display.records[0].changes).toEqual([]);
-    else expect(log.display.records[0].changes[0]).toEqual({ field: 'Retail price', before: 'INR 150', after: 'INR 175' });
+    else expect(log.display.records[0].changes[0]).toEqual({ field: 'Customer price', before: 'INR 150', after: 'INR 175' });
     expect(log.documents).toBeUndefined(); expect(JSON.stringify(res.body)).not.toMatch(/private-one|private-two|do-not-return/);
   }
 });
@@ -50,7 +50,7 @@ test('list and both exports use identical section, search, date and IST daily-ti
       const activity = workbook.getWorksheet('Activity'), changes = workbook.getWorksheet('Changes');
       expect(activity.getCell('C12').value).toBe('Asha Singh'); expect(activity.getCell('G12').value).toContain('Ethernet Cable');
       expect(activity.getCell('A6').value).toContain('12:00 to 18:00');
-      expect(changes.getCell('F12').value).toBe('Retail price'); expect(changes.getCell('G12').value).toBe(150); expect(changes.getCell('H12').value).toBe(175);
+      expect(changes.getCell('F12').value).toBe('Customer price'); expect(changes.getCell('G12').value).toBe(150); expect(changes.getCell('H12').value).toBe(175);
       expect(changes.getCell('G12').numFmt).toContain('INR'); expect(changes.getCell('B12').value).toBeInstanceOf(Date);
       expect(activity.views[0].ySplit).toBe(11); expect(activity.autoFilter).toBeTruthy();
       expect(JSON.stringify(workbook.model)).not.toContain('private-one');

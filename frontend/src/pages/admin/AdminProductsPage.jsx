@@ -423,7 +423,7 @@ const AdminProductsPage = () => {
                 <Table.Head>Image</Table.Head>
                 <Table.Head>SKU / Model Number / Name</Table.Head>
                 <Table.Head>Header Category</Table.Head>
-                <Table.Head>Standard Price</Table.Head>
+                <Table.Head>Customer Price</Table.Head>
                 <Table.Head>Dealer Price</Table.Head><Table.Head>Installer Price</Table.Head>
                 <Table.Head>Trending</Table.Head>
                 <Table.Head>New Arrival</Table.Head>
@@ -475,7 +475,7 @@ const AdminProductsPage = () => {
                     <Table.Cell className="text-xs font-semibold text-foreground" onClick={(event) => event.stopPropagation()}>
                       <div className="flex items-center gap-1.5 whitespace-nowrap">
                         <span>₹{Number(prod.standardPrice || 0).toLocaleString('en-IN')}</span>
-                        <button type="button" title="Update Standard Price" aria-label={`Update standard price for ${prod.name}`}
+                        <button type="button" title="Update Customer Price" aria-label={`Update customer price for ${prod.name}`}
                           onClick={() => setPriceTarget({ product: prod, field: 'standardPrice' })}
                           className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-border hover:border-primary hover:text-primary"><Edit2 className="h-3 w-3" /></button>
                       </div>

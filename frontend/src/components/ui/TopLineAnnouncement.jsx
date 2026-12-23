@@ -39,7 +39,7 @@ export default function TopLineAnnouncement({ config }) {
   }, [text, graphic, theme, animation, textSpeed, ledColor, textIntensity, fontSize, fontWeight, fontStyle, fontFamily, underline, motionPreset]);
 
   const description = [graphic && (settings.graphicLabel || 'Pixel artwork'), text].filter(Boolean).join(' · ');
-  return <div role="region" aria-label="Top line announcement" className={`top-line-announcement dot-billboard${graphic ? ' dot-billboard--artwork' : ''}${hasContent ? '' : ' dot-billboard--idle'}`} style={{ '--billboard-led-color': ledColor }} tabIndex={hasContent ? 0 : undefined} title={description || undefined}>
+  return <div role="region" data-clarity-mask={settings.personal ? 'true' : undefined} aria-label="Top line announcement" className={`top-line-announcement dot-billboard${graphic ? ' dot-billboard--artwork' : ''}${hasContent ? '' : ' dot-billboard--idle'}`} style={{ '--billboard-led-color': ledColor }} tabIndex={hasContent ? 0 : undefined} title={description || undefined}>
     <canvas ref={canvasRef} aria-hidden="true" />
     <span className="dot-billboard-message">{description}</span>
   </div>;

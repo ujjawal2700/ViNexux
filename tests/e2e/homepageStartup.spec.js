@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { mockApi } from './mockApi.js';
 import { presetConfig } from '../../shared/seasonalThemes.js';
-const startup = { version: 1, settings: { websiteName: 'Startup fixture', maintenanceEnabled: false, promoPopupEnabled: false }, theme: { name: 'Diwali', config: presetConfig('diwali') }, grid: { configured: true, sections: [{ images: [{ url: '/startup-banner.svg', title: 'Instant banner' }] }, { images: [] }] } };
+import { DEFAULT_TOP_LINE } from '../../shared/topLine.js';
+const startup = { version: 1, settings: { websiteName: 'Startup fixture', maintenanceEnabled: false, promoPopupEnabled: false, topLine: DEFAULT_TOP_LINE }, theme: { name: 'Diwali', config: presetConfig('diwali') }, grid: { configured: true, sections: [{ images: [{ url: '/startup-banner.svg', title: 'Instant banner' }] }, { images: [] }] } };
 const insert = (page, data) => page.route('**/', async route => {
   if (route.request().resourceType() !== 'document') return route.fallback();
   const response = await route.fetch();

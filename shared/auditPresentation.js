@@ -7,7 +7,7 @@ export const auditDateTime = value => {
 const hidden = /password|token|secret|credential|otp|privatekey|authorization|cookie/i;
 const internal = new Set(['_id', '__v', 'updatedAt', 'currentSessionId']);
 const names = {
-  fullName: 'Full name', standardPrice: 'Retail price', dealerPrice: 'Dealer price', stockQuantity: 'Stock quantity',
+  fullName: 'Full name', standardPrice: 'Customer price', dealerPrice: 'Dealer price', stockQuantity: 'Stock quantity',
   applicablePrice: 'Selling price', sku: 'SKU', modelNumber: 'Model number', isActive: 'Available', accountStatus: 'Account status',
   gstin: 'GSTIN', pan: 'PAN', moq: 'Minimum order quantity', kycVerifiedBy: 'Verified by', kycVerifiedAt: 'Verified at',
   kycReviewedBy: 'Reviewed by', kycReviewedAt: 'Reviewed at', kycReviewAction: 'Verification decision',

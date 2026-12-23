@@ -42,15 +42,15 @@ Google API references: [read/write values](https://developers.google.com/workspa
 
 ## Product variants
 
-Use **Products → edit product → Pricing & Media → Add variant** to create options such as 5m, 10m, 15m, and 20m. Each option has its own name, optional SKU, retail price, dealer price, stock quantity, and availability flag. Product prices are calculated as starting prices; public availability uses active-option stock. The admin stock total includes archived physical stock as well. Use **Update Stock → Variant** to adjust an individual option.
+Use **Products → edit product → Pricing & Media → Add variant** to create options such as 5m, 10m, 15m, and 20m. Each option has its own name, optional SKU, customer price, dealer price, stock quantity, and availability flag. Product prices are calculated as starting prices; public availability uses active-option stock. The admin stock total includes archived physical stock as well. Use **Update Stock → Variant** to adjust an individual option.
 
 The managed sheet adds **Variants JSON** in column AB automatically on the next sync for older connected workbooks. Existing columns and row values retain their positions. One product remains one sheet row. For example:
 
 ```json
-[{"name":"5m","sku":"CAT6-5M","standardPrice":150,"dealerPrice":120,"stockQuantity":20,"isActive":true},{"name":"10m","sku":"CAT6-10M","standardPrice":250,"dealerPrice":210,"stockQuantity":10,"isActive":true}]
+[{"name":"5m","sku":"CAT6-5M","customerPrice":150,"dealerPrice":120,"stockQuantity":20,"isActive":true},{"name":"10m","sku":"CAT6-10M","customerPrice":250,"dealerPrice":210,"stockQuantity":10,"isActive":true}]
 ```
 
-After syncing, retain the exported `_id` on each option when editing or renaming it. Without an ID, an existing matching option name is reused to make retries safe. Option names, non-empty SKUs, and IDs must be unique within the product. Use non-negative prices and whole-number stock. The normal price/stock columns become calculated summaries for products with variants: edit the corresponding values in Variants JSON instead. A dealer price of zero falls back to that option's retail price.
+After syncing, retain the exported `_id` on each option when editing or renaming it. Without an ID, an existing matching option name is reused to make retries safe. Option names, non-empty SKUs, and IDs must be unique within the product. Use non-negative prices and whole-number stock. The normal price/stock columns become calculated summaries for products with variants: edit the corresponding values in Variants JSON instead. A dealer price of zero falls back to that option's customer price.
 
 Archiving an option hides it from new storefront and POS selections while keeping it addressable for historical sales returns. Removing an existing option from an update archives it rather than deleting its history. Returned archived stock does not make the product publicly available again. Old invoices without a variant cannot return pooled stock after conversion to a variant product; reconcile the correct option through the stock editor instead.
 
@@ -64,6 +64,6 @@ Verification for this change: 583 unit tests and 287 API tests passed. Twenty pr
 
 Product pages show a **Choose Configuration** group of selectable option cards with each variant's applicable price and stock state. Selecting a card updates the selected product name, SKU, price, availability and the variant ID submitted to the cart. Out-of-stock options remain viewable; price visibility still follows the existing sign-in policy. Different variants remain independent cart lines, including when multiple products are added together.
 
-The cart now uses responsive item cards at every screen size, keeping product names, model numbers, prices and quantity controls visible without a horizontally scrolling table. The former `CD DISCOUNT` label represented savings against the retail price. The discount breakdown is hidden from the cart; subtotal and payable total both use each selected line's actual applicable price.
+The cart now uses responsive item cards at every screen size, keeping product names, model numbers, prices and quantity controls visible without a horizontally scrolling table. The former `CD DISCOUNT` label represented savings against the customer price. The discount breakdown is hidden from the cart; subtotal and payable total both use each selected line's actual applicable price.
 
 Variant numeric editors and the remaining native admin numeric fields use the shared `NumberInput` editing behavior. Zero can be cleared while editing, prices retain decimal drafts, and existing validation still applies when saving.

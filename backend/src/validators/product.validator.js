@@ -102,8 +102,8 @@ export const createProductSchema = {
     specifications: z.array(productSpecificationSchema).optional().default([]),
     additionalDetails: z.array(productSpecificationSchema).max(30).optional().default([]),
     standardPrice: z
-      .number({ invalid_type_error: 'Standard price must be a number' })
-      .min(0, { message: 'Standard price cannot be negative' })
+      .number({ invalid_type_error: 'Customer price must be a number' })
+      .min(0, { message: 'Customer price cannot be negative' })
       .default(0)
       .optional(),
     installerPrice: z.number().finite().min(0).max(100000000).optional(),
@@ -169,8 +169,8 @@ export const updateProductSchema = {
     specifications: z.array(productSpecificationSchema).optional(),
     additionalDetails: z.array(productSpecificationSchema).max(30).optional(),
     standardPrice: z
-      .number({ invalid_type_error: 'Standard price must be a number' })
-      .min(0, { message: 'Standard price cannot be negative' })
+      .number({ invalid_type_error: 'Customer price must be a number' })
+      .min(0, { message: 'Customer price cannot be negative' })
       .optional(),
     installerPrice: z.number().finite().min(0).max(100000000).optional(),
     dealerPrice: z

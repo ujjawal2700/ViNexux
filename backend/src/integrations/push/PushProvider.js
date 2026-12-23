@@ -1,5 +1,5 @@
 /**
- * Abstract Push Notification Provider interface contract for Vinexus backend.
+ * Abstract Push Notification Provider interface contract for VI Nexus backend.
  * Concrete implementations (DevPushProvider, FirebasePushProvider, etc.)
  * must implement the `sendToTokens` method.
  */

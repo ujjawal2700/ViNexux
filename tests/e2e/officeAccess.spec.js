@@ -58,7 +58,7 @@ test('super admin manages weekday hours per role and privately reveals the emplo
     const request = route.request(), path = new URL(request.url()).pathname;
     let data;
     if (path.endsWith('/self')) data = { access: { role: 'admin', isEmployee: false } };
-    else if (path.endsWith('/daily-password')) data = { managed: true, available: true, password: 'AshaUniqueDaily-123456', window: employeeWorkWindow(role.workSchedule, new Date('2026-11-30T10:00:00+05:30')) };
+    else if (path.endsWith('/daily-password')) data = { managed: true, available: true, password: '482913', window: employeeWorkWindow(role.workSchedule, new Date('2026-11-30T10:00:00+05:30')) };
     else if (path.endsWith(`/roles/${roleId}`)) { saved = request.postDataJSON(); Object.assign(role, saved); data = { role }; }
     else if (path.endsWith('/roles')) data = { roles: [role] };
     else data = { employees: [{ ...employee, accessRoleId: role }], total: 1, page: 1, pages: 1 };
@@ -77,11 +77,11 @@ test('super admin manages weekday hours per role and privately reveals the emplo
   await page.getByRole('tab', { name: 'Employees', exact: true }).click();
   await page.getByRole('button', { name: 'Reveal today’s password', exact: true }).click();
   const passwordDialog = page.getByRole('dialog');
-  await expect(passwordDialog.getByLabel('Employee daily password')).toHaveText('AshaUniqueDaily-123456');
+  await expect(passwordDialog.getByLabel('Employee daily password')).toHaveText('482913');
   await expect(passwordDialog).toContainText('Only super admins');
-  expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain('AshaUniqueDaily-123456');
+  expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain('482913');
   await passwordDialog.getByRole('button', { name: 'Close modal', exact: true }).click();
-  await expect(page.getByText('AshaUniqueDaily-123456', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('482913', { exact: true })).toHaveCount(0);
 });
 
 test('admin restore and idle navigation work without requesting location', async ({ page }) => {

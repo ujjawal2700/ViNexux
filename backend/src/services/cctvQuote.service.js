@@ -54,7 +54,7 @@ export async function findCctvQuote(id, user, admin = false) {
 export async function emailCctvQuote(quote) {
   try {
     const pdf = await generateCctvQuotePdf(quote);
-    const result = await emailService.sendEmail({ to: quote.customer.email, subject: `ViNexus CCTV quotation ${quote.quoteNumber}`, text: `Hello ${quote.customer.name},\n\nYour CCTV quotation ${quote.quoteNumber} is attached. ${quote.pricing.priced ? 'Prices and availability are subject to confirmation.' : 'Our team will confirm pricing and availability.'}\n\nViNexus`, attachments: [{ filename: `${quote.quoteNumber}.pdf`, content: pdf, contentType: 'application/pdf' }] });
+    const result = await emailService.sendEmail({ to: quote.customer.email, subject: `VI Nexus CCTV quotation ${quote.quoteNumber}`, text: `Hello ${quote.customer.name},\n\nYour CCTV quotation ${quote.quoteNumber} is attached. ${quote.pricing.priced ? 'Prices and availability are subject to confirmation.' : 'Our team will confirm pricing and availability.'}\n\nVI Nexus`, attachments: [{ filename: `${quote.quoteNumber}.pdf`, content: pdf, contentType: 'application/pdf' }] });
     quote.emailStatus = result.success ? ['development', 'dev', 'simulated'].includes(result.provider) ? 'simulated' : 'sent' : 'failed';
   } catch { quote.emailStatus = 'failed'; }
   await CctvQuote.updateOne({ _id: quote._id }, { $set: { emailStatus: quote.emailStatus } });

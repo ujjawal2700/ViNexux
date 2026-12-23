@@ -26,7 +26,7 @@ test('drafts and Google product sheets round-trip through real HTTP/database wri
   const original = { email: config.googleServiceAccountEmail, key: config.googleServiceAccountPrivateKey, client: productSheetService.getClient };
   const tabs = new Map([['User Notes', { sheetId: 1, rows: [['Existing content']], rowCount: 1000 }]]);
   let nextTabId = 2, failWrite = false;
-  const productTab = () => tabs.get('ViNexus Products');
+  const productTab = () => tabs.get('VI Nexus Products');
   const setCell = (row, field, value) => { row[COLUMNS.findIndex(([, key]) => key === field)] = value; };
   productSheetService.getClient = async () => ({ spreadsheets: {
     get: async () => ({ data: { sheets: [...tabs].map(([title, tab]) => ({ properties: { title, sheetId: tab.sheetId, gridProperties: { rowCount: tab.rowCount } } })) } }),
@@ -84,9 +84,11 @@ test('drafts and Google product sheets round-trip through real HTTP/database wri
     assert.deepEqual(tabs.get('User Notes').rows, [['Existing content']]);
     const row = productTab().rows.find(row => row[0] === id);
     setCell(row, 'standardPrice', 150); setCell(row, 'isNewArrival', 'Yes');
+    setCell(productTab().rows[0], 'standardPrice', 'Standard Price'); // A sheet created before the column was renamed.
     let synced = await call('/admin/products/google-sheet/sync', 'POST', {});
     assert.equal(synced.status, 200, JSON.stringify(synced.body));
     assert.equal(synced.body.data.result.failed, 0, JSON.stringify(synced.body.data.result));
+    assert.ok(productTab().rows[0].includes('Customer Price') && !productTab().rows[0].includes('Standard Price'));
     let saved = await Product.findById(id).select('+priceHistory').lean();
     assert.equal(saved.standardPrice, 150); assert.equal(saved.isNewArrival, true);
     assert.equal(saved.priceHistory.length, 1); assert.equal(String(saved.priceHistory[0].changedBy), String(admin._id));

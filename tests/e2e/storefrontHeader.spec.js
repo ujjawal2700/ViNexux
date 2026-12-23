@@ -23,7 +23,7 @@ for (const width of [320, 390, 768, 1024, 1440, 1920]) test(`storefront header k
     await expect(header.locator('.storefront-shopping').getByRole('switch',{name:'Dark mode'})).toBeVisible();
   }
 
-  await expect(header.getByRole('link',{name:'Vinexus home'}).filter({visible:true})).toBeVisible();
+  await expect(header.getByRole('link',{name:'VI Nexus home'}).filter({visible:true})).toBeVisible();
   await expect.poll(()=>header.evaluate(el=>el.scrollWidth<=window.innerWidth+1)).toBe(true);
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
   if(width>=1024){

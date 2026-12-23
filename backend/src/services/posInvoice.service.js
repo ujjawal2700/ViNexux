@@ -1,3 +1,4 @@
+import { websiteLogo } from './websiteLogo.service.js';
 import { posDocumentLabel } from '../../../shared/posDocumentLabels.js';
 import { posDocumentDate } from '../../../shared/posDates.js';
 import PDFDocument from 'pdfkit';
@@ -11,6 +12,7 @@ const date = value => new Date(value).toLocaleDateString('en-GB', { day: '2-digi
 // Recreates the supplied boxed A4 invoice. Overflow uses continuation pages
 // with repeated item headers; the totals / declarations remain on the last page.
 export async function generatePosInvoice(sale) {
+  const logo = await websiteLogo();
   const deliveryNote = sale.documentType === 'delivery-note';
   const documentTitle = `${posDocumentLabel(sale)}${sale.preview ? ' - PREVIEW (not issued)' : ''}`;
   const doc = new PDFDocument({ size: 'A4', margin: 0, bufferPages: true, info: { Title: `${documentTitle} ${sale.invoiceNumber}`, Author: sale.seller.name } });
@@ -73,7 +75,7 @@ export async function generatePosInvoice(sale) {
   text(sale.status === 'voided' ? `${documentTitle} - VOID` : documentTitle, left, 30, width, 10, true, 'center');
   const top = 43, split = 349;
   box(left, top, width, topHeight); line(split, top, split, top + topHeight);
-  doc.image(`${assets}invoice-logo.jpg`, left + 2, top + 7, { fit: [56, 49] });
+  doc.image(logo, left + 2, top + 7, { fit: [56, 49] });
   let sy = top + 3;
   sellerLines.forEach((value, i) => { text(value, left + 67, sy, 247, 8.4, i === 0); sy += height(value, 247, 8.4, i === 0); });
   line(left, top + sellerHeight, split, top + sellerHeight);

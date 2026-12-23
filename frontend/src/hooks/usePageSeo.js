@@ -57,7 +57,7 @@ export const usePageSeo = ({
     }
 
     // Update keywords
-    setMeta('meta[name="keywords"]', 'content', keywords || 'ViNexus, networking, CCTV, IT hardware');
+    setMeta('meta[name="keywords"]', 'content', keywords || 'VI Nexus, networking, CCTV, IT hardware');
 
     // Update canonical link
     const pageUrl = canonical || new URL(window.location.pathname, SITE_ORIGIN).href;

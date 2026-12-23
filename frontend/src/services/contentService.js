@@ -15,7 +15,7 @@ export const contentService = {
   },
 
   /**
-   * Fetch active trust badges / "Why Vinexus" blocks.
+   * Fetch active trust badges / "Why VI Nexus" blocks.
    */
   async getTrustBadges() {
     const response = await apiClient.get('/content/trust-badges');

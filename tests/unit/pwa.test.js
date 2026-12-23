@@ -6,7 +6,7 @@ const shell = readFileSync(new URL('../../frontend/index.html', import.meta.url)
 test('admin installation metadata is available in the initial server HTML without JavaScript', () => {
   const html = renderPwaHtml(shell, '/admin/login');
   expect(html).toContain('<link rel="manifest" href="/admin/manifest.webmanifest"');
-  expect(html).toContain('name="application-name" content="ViNexus Admin"');
+  expect(html).toContain('name="application-name" content="VI Nexus Admin"');
   expect((html.match(/<link rel="manifest"/g) || []).length).toBe(1);
   expect(pwaConfig('/administrator').manifest).toBe('/manifest.webmanifest');
   expect(pwaConfig('/admin/profile').manifest).toBe('/admin/manifest.webmanifest');

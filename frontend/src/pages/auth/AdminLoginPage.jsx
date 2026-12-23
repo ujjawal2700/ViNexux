@@ -52,7 +52,8 @@ const AdminLoginPage = () => {
 
     try {
       const response = await sendOtp(normalizedIdentifier, 'admin', undefined, password);
-      if (response.success) {
+      if (response.success && response.data?.accessToken) navigate('/admin/dashboard', { replace: true });
+      else if (response.success) {
         navigate('/admin/verify-otp', {
           state: {
             identifier: normalizedIdentifier,
@@ -64,7 +65,7 @@ const AdminLoginPage = () => {
           },
         });
       } else {
-        setError(response.message || 'Failed to send OTP code');
+        setError(response.message || 'Unable to sign in');
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to connect to authentication server');
@@ -74,7 +75,7 @@ const AdminLoginPage = () => {
   };
 
   return (
-    <AuthShell admin title="Administrator sign in." description="Enter your credentials. An SMS code will confirm your access." eyebrow="VI NEXUS ADMINISTRATION" steps={['Credentials', 'Verify access']} currentStep={1}>
+    <AuthShell admin title="Administrator sign in." description="Team members sign in with their password. Administrators also confirm an SMS code." eyebrow="VI Nexus administration" steps={['Credentials', 'Verify access']} currentStep={1}>
         {error && (
           <div role="alert" className="auth-alert flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 shrink-0" />
@@ -145,7 +146,7 @@ const AdminLoginPage = () => {
             size="lg"
             rightIcon={<ArrowRight className="w-4 h-4" />}
           >
-            Request Admin OTP
+            Continue
           </Button>
         </form>
 

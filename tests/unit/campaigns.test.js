@@ -61,8 +61,8 @@ test('Firebase campaigns use data-only messages with a TTL and no duplicate auto
 test('SMTP campaign customization carries reply-to and one-click unsubscribe headers', async () => {
   let message;
   const smtp = new SmtpEmailProvider({ sendMail: async input => { message = input; return { messageId: 'test', accepted: ['reader@example.test'] }; } });
-  await smtp.sendEmail({ to: 'reader@example.test', subject: 'Launch', html: '<p>Launch</p>', from: { name: 'ViNexus Offers', address: 'sender@example.test' }, replyTo: 'help@example.test', unsubscribeUrl: 'https://example.test/preferences', oneClickUrl: 'https://api.example.test/unsubscribe/signed-token' });
-  expect(message.replyTo).toBe('help@example.test'); expect(message.from.name).toBe('ViNexus Offers');
+  await smtp.sendEmail({ to: 'reader@example.test', subject: 'Launch', html: '<p>Launch</p>', from: { name: 'VI Nexus Offers', address: 'sender@example.test' }, replyTo: 'help@example.test', unsubscribeUrl: 'https://example.test/preferences', oneClickUrl: 'https://api.example.test/unsubscribe/signed-token' });
+  expect(message.replyTo).toBe('help@example.test'); expect(message.from.name).toBe('VI Nexus Offers');
   expect(message.headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
   expect(message.headers['List-Unsubscribe']).toContain('https://api.example.test/unsubscribe/signed-token');
   const rejected = new SmtpEmailProvider({ sendMail: async () => ({ accepted: [], rejected: ['reader@example.test'] }) });

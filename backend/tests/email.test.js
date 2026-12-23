@@ -179,14 +179,14 @@ describe('Phase 8.2 — Email / SMTP Integration Test Suite', () => {
 
       await emailService.sendEmail({
         to: 'recipient@example.com',
-        subject: 'Welcome to Vinexus',
+        subject: 'Welcome to VI Nexus',
         html: '<b>Hello</b>',
         text: 'Hello',
       });
 
       assert.ok(capturedPayload);
       assert.strictEqual(capturedPayload.to, 'recipient@example.com');
-      assert.strictEqual(capturedPayload.subject, 'Welcome to Vinexus');
+      assert.strictEqual(capturedPayload.subject, 'Welcome to VI Nexus');
       assert.strictEqual(capturedPayload.html, '<b>Hello</b>');
       assert.strictEqual(capturedPayload.text, 'Hello');
 
@@ -262,7 +262,7 @@ describe('Phase 8.2 — Email / SMTP Integration Test Suite', () => {
 
       assert.ok(captured);
       assert.strictEqual(captured.to, testEmail);
-      assert.match(captured.subject, /Vinexus/i);
+      assert.match(captured.subject, /VI Nexus/);
       assert.match(captured.html, /Verification Code/i);
       assert.ok(res.expiresAt);
 

@@ -79,7 +79,7 @@ export default function InvoicesPage({ embedded = false }) {
 
   return <section className={embedded ? 'account-area space-y-6' : 'account-area mx-auto max-w-5xl space-y-6 px-4 py-10 sm:py-14'}>
     <header className="flex flex-wrap items-start justify-between gap-4">
-      <div><p className="mb-2 text-xs font-bold uppercase tracking-widest text-primary">VI NEXUS · Customer records</p>
+      <div><p className="mb-2 text-xs font-bold tracking-wide text-primary">VI Nexus · Customer records</p>
         <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">{isAuthenticated ? 'My invoices' : 'Find your invoices'}</h1>
         <p className="mt-2 text-sm text-gray-500">{isAuthenticated ? `Purchase history for ${user?.name || 'your account'}. View invoices, returned products and refund history.` : 'Enter the mobile number used at the store. Verify the SMS code to access your invoices.'}</p></div>
       {isAuthenticated && !embedded && <div className="flex flex-wrap gap-2"><Link className={button} to="/account/profile">My account <ArrowRight size={16} /></Link>

@@ -27,11 +27,11 @@ for (const portal of ['admin', 'customer']) {
     await expect.poll(() => page.evaluate(() => typeof window.receiveFirebaseTest)).toBe('function');
     await page.evaluate(() => window.receiveFirebaseTest({ title: 'Expired test', body: 'Do not show', data: { expiresAt: String(Date.now() - 1000) } }));
     await expect(page.getByRole('status', { name: 'Push notification' })).toHaveCount(0);
-    await page.evaluate(() => window.receiveFirebaseTest({ title: 'ViNexus test notification', body: 'Received while this page is open', data: {
+    await page.evaluate(() => window.receiveFirebaseTest({ title: 'VI Nexus test notification', body: 'Received while this page is open', data: {
       expiresAt: String(Date.now() + 60000), link: 'https://example.test/products', actions: JSON.stringify([{ label: 'Unsafe action', url: 'javascript:alert(1)' }, { label: 'Browse offers', url: 'https://example.test/offers' }]),
     } }));
     const notification = page.getByRole('status', { name: 'Push notification' });
-    await expect(notification).toContainText('ViNexus test notification');
+    await expect(notification).toContainText('VI Nexus test notification');
     await expect(notification.locator('img')).toHaveCount(0);
     await expect(notification.getByRole('link', { name: 'View details' })).toHaveAttribute('href', 'https://example.test/products');
     await expect(notification.getByRole('link', { name: 'Browse offers' })).toHaveAttribute('href', 'https://example.test/offers');

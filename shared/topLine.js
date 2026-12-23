@@ -37,3 +37,18 @@ export const TOP_LINE_MOTION_PRESETS = Object.freeze([
   { value: 'assemble', label: 'Gather & form' }, { value: 'ripple', label: 'Ripple reveal' },
   { value: 'shimmer', label: 'Soft shimmer' },
 ]);
+
+/** Shown to signed-in shoppers while the admin has no custom message. */
+export function topLineGreeting(user) {
+  if (!['customer', 'installer', 'dealer'].includes(user?.role)) return '';
+  const name = String(user.fullName || user.name || '').trim();
+  const firm = user.role === 'dealer' ? String(user.companyName || '').trim() : '';
+  const who = [firm, name].filter((part, index, parts) => part && parts.indexOf(part) === index).join(' - ');
+  return who ? `Welcome ${who}` : '';
+}
+export function topLineFor(topLine, user) {
+  const settings = { ...DEFAULT_TOP_LINE, ...topLine };
+  if (settings.enabled && String(settings.text || '').trim()) return settings;
+  const greeting = topLineGreeting(user);
+  return greeting ? { ...settings, enabled: true, text: greeting, graphic: settings.enabled ? settings.graphic : null, personal: true } : settings;
+}

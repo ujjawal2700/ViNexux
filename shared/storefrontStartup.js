@@ -1,3 +1,4 @@
+import { brandNameReplacer } from './brandName.js';
 import { bannerImage } from './responsiveImage.js';
 import { themeAssetUrl } from './seasonalThemes.js';
 import { visibleBannerSections } from './bannerGrid.js';
@@ -8,7 +9,7 @@ const safeImage = value => typeof value === 'string' && /^(https?:\/\/|\/(?!\/))
 // Public presentation only: never serialize accounts, cart contents or prices.
 export function publicStartup({ settings, theme, grid }, now = Date.now()) {
   return { version: 1, createdAt: now,
-    settings: pick(settings, ['websiteName', 'metaTitle', 'metaDescription', 'favicon', 'logo', 'ogImage', 'promoPopupEnabled', 'promoPopupIntervalMinutes', 'maintenanceEnabled', 'maintenanceMessage']),
+    settings: pick(settings, ['websiteName', 'metaTitle', 'metaDescription', 'favicon', 'logo', 'ogImage', 'promoPopupEnabled', 'promoPopupIntervalMinutes', 'maintenanceEnabled', 'maintenanceMessage', 'topLine']),
     theme: theme ? pick(theme, ['id', 'name', 'config', 'nextChangeAt']) : null,
     grid: grid?.configured ? { configured: true, sections: visibleBannerSections(grid.sections).map(section => ({ transition: section.transition, images: (section.images || []).map(image => pick(image, ['_id', 'url', 'posterUrl', 'mediaType', 'title', 'link', 'fit', 'positionX', 'positionY', 'zoom'])) })) } : null,
   };
@@ -24,7 +25,7 @@ export function renderStorefrontStartup(html, page) {
   });
   const background = themeAssetUrl(startup.theme?.config?.assets?.background?.url);
   if (safeImage(background)) hints.push(`<link rel="preload" as="image" href="${attr(background)}">`);
-  const json = JSON.stringify(startup).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+  const json = JSON.stringify(startup, brandNameReplacer).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   // Preloads go ahead of Vite's scripts/styles so the HTML scanner discovers
   // critical images before JavaScript executes or any browser API calls finish.
   const output = html.replace('</head>', `<script id="storefront-startup" type="application/json">${json}</script>\n</head>`);

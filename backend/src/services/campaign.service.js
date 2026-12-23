@@ -1,3 +1,4 @@
+import { brandName } from '../../../shared/brandName.js';
 import { campaignValidationError } from '../utils/campaignValidationError.js';
 import { createHash } from 'node:crypto';
 import mongoose from 'mongoose';
@@ -99,7 +100,7 @@ export async function deliverCampaignMessage(campaign, user) {
   if (campaign.channel === 'email') {
     const rendered = renderCampaignEmail(campaign, user);
     const result = await getEmailProvider().sendEmail({ to: user.email, ...rendered,
-      from: { name: campaign.email.senderName, address: config.emailFrom }, replyTo: campaign.email.replyTo || undefined });
+      from: { name: brandName(campaign.email.senderName), address: config.emailFrom }, replyTo: campaign.email.replyTo || undefined });
     if (!result.success) fail('Email provider rejected this message.', 502);
     return { status: result.provider === 'development' ? 'simulated' : 'accepted', provider: result.provider, messageId: result.messageId };
   }

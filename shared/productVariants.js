@@ -45,3 +45,10 @@ export const selectedVariantProduct = (product, variantId, { includeInactive = f
     stockStatus: option.isActive !== false && option.stockQuantity > 0 ? (product.isLowStock ? 'low-stock' : 'in-stock') : 'out-of-stock',
   };
 };
+
+// Spreadsheets say customerPrice; older sheets that say standardPrice still work.
+// Key order is kept because sheet baselines are compared as JSON.
+const renameKey = (row, from, to) => Object.fromEntries(Object.entries(row).filter(([key]) => key !== to).map(([key, value]) => [key === from ? to : key, value]));
+export const variantsToSheet = rows => rows.map(row => renameKey(row, 'standardPrice', 'customerPrice'));
+export const variantsFromSheet = rows => !Array.isArray(rows) ? rows
+  : rows.map(row => row && typeof row === 'object' && 'customerPrice' in row ? renameKey(row, 'customerPrice', 'standardPrice') : row);

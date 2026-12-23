@@ -4,7 +4,7 @@ import ExcelJS from 'exceljs';
 
 export async function generatePosExport(sales) {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'VI NEXUS'; workbook.created = new Date();
+  workbook.creator = 'VI Nexus'; workbook.created = new Date();
   const make = (name, columns) => {
     const sheet = workbook.addWorksheet(name, { views: [{ state: 'frozen', ySplit: 1 }] });
     sheet.columns = columns.map(([header, key, width = 20, format]) => ({ header, key, width, ...(format ? { style: { numFmt: format } } : {}) }));

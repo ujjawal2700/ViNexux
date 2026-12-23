@@ -67,7 +67,7 @@ export const HomePage = () => {
   return (
     <div className="theme-home min-h-screen w-full max-w-full bg-[var(--store-background)] pb-16 space-y-6 sm:space-y-8 overflow-x-hidden">
       
-      <h1 className="sr-only">ViNexus — Networking, CCTV &amp; IT Hardware</h1>
+      <h1 className="sr-only">VI Nexus — Networking, CCTV &amp; IT Hardware</h1>
       {/* Two independently rotating banner areas. */}
       <HeroBentoGrid grid={bannerGrid} loading={!bannerReady} />
 

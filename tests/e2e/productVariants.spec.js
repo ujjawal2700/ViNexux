@@ -48,12 +48,12 @@ test('admin adds multiple options, saves their prices and stocks, and sends a st
   await page.getByRole('button', { name: /^Pricing & Media/ }).click();
   await page.getByRole('button', { name: 'Add variant', exact: true }).click();
   await page.getByLabel('Option name 1', { exact: true }).fill('5m');
-  await page.getByLabel('Retail price (₹) 1', { exact: true }).fill('150');
+  await page.getByLabel('Customer price (₹) 1', { exact: true }).fill('150');
   await page.getByLabel('Dealer price (₹) 1', { exact: true }).fill('120');
   await page.getByLabel('Stock quantity 1', { exact: true }).fill('4');
   await page.getByRole('button', { name: 'Add variant', exact: true }).click();
   await page.getByLabel('Option name 2', { exact: true }).fill('10m');
-  await page.getByLabel('Retail price (₹) 2', { exact: true }).fill('250');
+  await page.getByLabel('Customer price (₹) 2', { exact: true }).fill('250');
   await page.getByLabel('Dealer price (₹) 2', { exact: true }).fill('210');
   await page.getByLabel('Stock quantity 2', { exact: true }).fill('7');
   await page.getByRole('button', { name: 'Save & Publish', exact: true }).click();
@@ -123,9 +123,9 @@ test('catalogue stock and price shortcuts update only the chosen option', async 
   await expect.poll(() => stockEdits.length).toBe(1);
   expect(stockEdits[0]).toMatchObject({ quantity: 3, operation: 'add', variantId: second });
   expect(current.variants[0].stockQuantity).toBe(4); expect(current.variants[1].stockQuantity).toBe(10);
-  await page.getByRole('button', { name: 'Update standard price for Ethernet cable', exact: true }).click();
+  await page.getByRole('button', { name: 'Update customer price for Ethernet cable', exact: true }).click();
   await page.getByLabel('Price variant', { exact: true }).selectOption(second);
-  await page.getByLabel('New standard price (₹)', { exact: true }).fill('275');
+  await page.getByLabel('New customer price (₹)', { exact: true }).fill('275');
   await page.getByRole('button', { name: 'Save Price', exact: true }).click();
   await expect.poll(() => priceEdits.length).toBe(1);
   expect(priceEdits[0].variants[0].standardPrice).toBe(150);

@@ -92,7 +92,7 @@ test('variant prices and stock can be cleared, typed from zero and saved with de
   await page.getByRole('button', { name: /^Pricing & Media/ }).click();
   await page.getByRole('button', { name: 'Add variant', exact: true }).click();
   await page.getByLabel('Option name 1', { exact: true }).fill('5m');
-  for (const [label, value] of [['Retail price (₹) 1', '125.50'], ['Dealer price (₹) 1', '100.25'], ['Stock quantity 1', '12']]) {
+  for (const [label, value] of [['Customer price (₹) 1', '125.50'], ['Dealer price (₹) 1', '100.25'], ['Stock quantity 1', '12']]) {
     const input = page.getByLabel(label, { exact: true });
     await expect(input).toHaveValue('0');
     await input.click(); await expect(input).toHaveValue('');

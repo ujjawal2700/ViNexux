@@ -267,10 +267,10 @@ export const ProductDetailPage = () => {
   // Dynamic SEO metadata & Google Product Structured Data (JSON-LD)
   usePageSeo({
     robots: error || (!isLoading && !product) ? 'noindex, follow' : undefined,
-    title: error || (!isLoading && !product) ? 'Page not found | ViNexus' : product?.name ? `${product.name} | ViNexus` : 'Product Details | Vinexus',
+    title: error || (!isLoading && !product) ? 'Page not found | VI Nexus' : product?.name ? `${product.name} | VI Nexus` : 'Product Details | VI Nexus',
     description: product ? productShareDescription(product) : undefined,
     keywords: product?.name
-      ? `${product.name}, ${brandName || ''}, networking products, CCTV camera, enterprise switches, IT hardware India, Vinexus Kota`
+      ? `${product.name}, ${brandName || ''}, networking products, CCTV camera, enterprise switches, IT hardware India, VI Nexus Kota`
       : undefined,
     image: product?.images?.[0]?.url || product?.imageUrl,
     imageAlt: product?.name,
@@ -823,7 +823,7 @@ export const ProductDetailPage = () => {
             {/* Trust Footer */}
             <div className="text-[10px] text-[var(--store-muted)] text-center pt-2 flex items-center justify-center gap-1">
               <ShieldCheck className="w-3.5 h-3.5 text-[var(--store-muted)] shrink-0" />
-              <span>Secured by ViNexus Genuine Warranty</span>
+              <span>Secured by VI Nexus Genuine Warranty</span>
             </div>
           </div>
         </div>

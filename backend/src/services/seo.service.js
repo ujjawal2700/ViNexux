@@ -13,7 +13,7 @@ export const seoPage = async pathname => {
   const data = { pathname: path, settings, status: 200, links: [], jsonLd: [] };
   if (REDIRECTS[path]) return { ...data, redirect: REDIRECTS[path], status: 301 };
   if (settings.maintenanceEnabled && !privatePath(path)) {
-    return { ...data, status: 503, metadata: { ...routeMetadata({ pathname: path, settings }), heading: 'Website under maintenance', title: 'Under maintenance | ViNexus', description: settings.maintenanceMessage || 'Please check back soon.' } };
+    return { ...data, status: 503, metadata: { ...routeMetadata({ pathname: path, settings }), heading: 'Website under maintenance', title: 'Under maintenance | VI Nexus', description: settings.maintenanceMessage || 'Please check back soon.' } };
   }
   if (privatePath(path)) return { ...data, metadata: routeMetadata({ pathname: path, settings }) };
   const startup = path === '/' ? Promise.all([getActiveTheme(), BannerGrid.findOne({ singletonKey: 'primary' }).lean()]).then(([theme, grid]) => ({ settings, theme, grid })).catch(() => null) : null;

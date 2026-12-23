@@ -101,7 +101,7 @@ const CategoryFilterBuilder = ({ value = [], onChange }) => {
         <div className="py-5 px-4 text-center border border-dashed border-gray-300 rounded-xl bg-white text-xs text-gray-500 space-y-1">
           <p className="font-semibold text-gray-800">No custom filters configured</p>
           <p className="text-[11px] text-gray-400">
-            Products will use standard price and brand filters. Click <strong>+ Add New Filter</strong> if you want custom spec filters (e.g. Storage, RAM).
+            Products will use customer price and brand filters. Click <strong>+ Add New Filter</strong> if you want custom spec filters (e.g. Storage, RAM).
           </p>
         </div>
       ) : (

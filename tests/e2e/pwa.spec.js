@@ -5,7 +5,7 @@ test.use({ ...devices['Pixel 7'] });
 test('Android admin page has a separate valid install manifest, icons and active scoped worker', async ({ page }) => {
   await mockApi(page); await page.goto('/admin/login');
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/admin/manifest.webmanifest');
-  await expect(page.locator('meta[name="application-name"]')).toHaveAttribute('content', 'ViNexus Admin');
+  await expect(page.locator('meta[name="application-name"]')).toHaveAttribute('content', 'VI Nexus Admin');
   const manifestResponse = await page.request.get('/admin/manifest.webmanifest');
   expect(manifestResponse.status()).toBe(200); expect(manifestResponse.headers()['content-type']).toContain('application/manifest+json');
   const manifest = await manifestResponse.json();
