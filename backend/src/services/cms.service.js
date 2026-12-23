@@ -6,6 +6,7 @@ import { PromotionalBanner } from '../models/PromotionalBanner.js';
 import { CmsPage } from '../models/CmsPage.js';
 import { TrustBadge } from '../models/TrustBadge.js';
 import { FooterContent } from '../models/FooterContent.js';
+import { assertTopLineAnimations } from './topLineAnimation.service.js';
 import { DEFAULT_TOP_LINE } from '../../../shared/topLine.js';
 import { WebsiteSettings } from '../models/WebsiteSettings.js';
 import { storageService } from './storage/storage.service.js';
@@ -456,6 +457,7 @@ export const getTopLine = async () => {
 };
 
 export const updateTopLine = async (topLine, adminUserId) => {
+  await assertTopLineAnimations(topLine.lottie?.animations);
   const settings = await WebsiteSettings.findOneAndUpdate(
     { singletonKey: 'primary' }, { $set: { topLine, updatedBy: adminUserId } },
     { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DEFAULT_LOTTIE, LOTTIE_HEIGHTS, LOTTIE_LAYOUTS, LOTTIE_MAX_ANIMATIONS } from '../../../shared/topLineAnimation.js';
 import { TOP_LINE_MOTION_PRESETS, DEFAULT_TOP_LINE, TOP_LINE_MAX_LENGTH, TOP_LINE_EFFECTS, TOP_LINE_SPEEDS, TOP_LINE_DENSITIES, TOP_LINE_FONT_WEIGHTS, TOP_LINE_FONT_STYLES, TOP_LINE_FONT_FAMILIES } from '../../../shared/topLine.js';
 import mongoose from 'mongoose';
 
@@ -276,11 +277,20 @@ const billboardGraphicSchema = z.object({
   value.pixels.match(/../g).every(pixel => parseInt(pixel, 16) === 255 || parseInt(pixel, 16) < value.palette.length),
   { message: 'Invalid billboard pixel dimensions or palette indices.' });
 
+const topLineLottieSchema = z.object({
+  enabled: z.boolean().default(false),
+  animations: z.array(z.object({ id: z.string().regex(/^[a-f0-9]{64}$/), name: z.string().trim().max(120).default('') }).strict()).max(LOTTIE_MAX_ANIMATIONS).default([]),
+  height: z.number().refine(value => LOTTIE_HEIGHTS.includes(value), 'Choose an available line height.').default(DEFAULT_LOTTIE.height),
+  layout: z.enum(LOTTIE_LAYOUTS.map(layout => layout.value)).default(DEFAULT_LOTTIE.layout),
+  speed: z.enum(TOP_LINE_SPEEDS).default(DEFAULT_LOTTIE.speed),
+}).strict().refine(value => !value.enabled || value.animations.length > 0, { path: ['animations'], message: 'Upload an animation before showing the animation line.' });
+
 export const topLineSchema = {
   body: z.object({
     motionPreset: z.enum(TOP_LINE_MOTION_PRESETS.map(preset => preset.value)).default('none'),
     graphic: billboardGraphicSchema.nullable().default(null),
     graphicLabel: z.string().trim().max(120).default(''),
+    lottie: topLineLottieSchema.default({ ...DEFAULT_LOTTIE, animations: [] }),
     enabled: z.boolean(), text: z.string().trim().max(TOP_LINE_MAX_LENGTH),
     animation: z.enum(['static', 'scroll']),
     textColor: z.string().regex(/^$|^#[0-9a-fA-F]{6}$/, 'Choose a valid text color.').default(''),

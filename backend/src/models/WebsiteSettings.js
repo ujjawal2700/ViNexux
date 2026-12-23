@@ -1,4 +1,5 @@
 import '../audit/audit.js';
+import { DEFAULT_LOTTIE, LOTTIE_HEIGHTS, LOTTIE_LAYOUTS } from '../../../shared/topLineAnimation.js';
 import { TOP_LINE_MOTION_PRESETS, DEFAULT_TOP_LINE, TOP_LINE_MAX_LENGTH, TOP_LINE_EFFECTS, TOP_LINE_SPEEDS, TOP_LINE_DENSITIES, TOP_LINE_FONT_WEIGHTS, TOP_LINE_FONT_STYLES, TOP_LINE_FONT_FAMILIES } from '../../../shared/topLine.js';
 import mongoose from 'mongoose';
 import { DEFAULT_QUICK_SPEC_KEYS } from '../../../shared/productSpecifications.js';
@@ -18,6 +19,13 @@ const websiteSettingsSchema = new mongoose.Schema(
     topLine: { type: new mongoose.Schema({
       enabled: { type: Boolean, default: false },
       motionPreset: { type: String, enum: TOP_LINE_MOTION_PRESETS.map(preset => preset.value), default: 'none' },
+      lottie: { type: new mongoose.Schema({
+        enabled: { type: Boolean, default: false },
+        animations: { type: [new mongoose.Schema({ id: { type: String, match: /^[a-f0-9]{64}$/, required: true }, name: { type: String, trim: true, maxlength: 120, default: '' } }, { _id: false, id: false })], default: () => [] },
+        height: { type: Number, enum: LOTTIE_HEIGHTS, default: DEFAULT_LOTTIE.height },
+        layout: { type: String, enum: LOTTIE_LAYOUTS.map(layout => layout.value), default: DEFAULT_LOTTIE.layout },
+        speed: { type: String, enum: TOP_LINE_SPEEDS, default: DEFAULT_LOTTIE.speed },
+      }, { _id: false }), default: () => ({ ...DEFAULT_LOTTIE, animations: [] }) },
       graphicLabel: { type: String, trim: true, maxlength: 120, default: '' },
       graphic: { type: new mongoose.Schema({
         width: { type: Number, min: 1, max: 96, required: true },

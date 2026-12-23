@@ -35,6 +35,10 @@ export const contentService = {
     return publicRequest('getWebsiteSettings', () => apiClient.get('/content/website-settings', options).then(response => response.data), 500);
   },
 
+  async getTopLineAnimation(id) {
+    return (await apiClient.get(`/content/top-line-animations/${id}`, { skipGlobalLoader: true })).data;
+  },
+
   /**
    * Fetch published static CMS page by slug.
    */

@@ -17,7 +17,7 @@ export default function DealerInvoiceNumberDialog({ customerName, onClose, onCre
       <p className="text-sm text-slate-600">{preview ? 'Enter the dealer’s custom invoice number to preview the Tax Invoice. It is created only after you review and confirm the preview.' : 'Payment details are ready. Enter the dealer’s custom invoice number to create the Tax Invoice and add it to the sales register.'}</p>
       <label className="block space-y-2 text-sm font-semibold">Invoice number *<input autoFocus required maxLength={64} value={number} onChange={event => { setNumber(event.target.value); onNumberChange?.(event.target.value); }} disabled={busy} className="block w-full rounded-lg border border-slate-300 p-3 font-normal" /></label>
       {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
-      <div className="flex justify-end gap-3"><button type="button" disabled={busy} onClick={onClose} className="rounded-lg border px-4 py-2 text-sm font-semibold">Back</button><button disabled={busy || !number.trim()} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white">{busy ? 'Preparing…' : preview ? 'Preview tax invoice' : 'Create Tax Invoice'}</button></div>
+      <div className="flex justify-end gap-3"><button type="button" disabled={busy} onClick={onClose} className="rounded-lg border px-4 py-2 text-sm font-semibold">Back</button><button disabled={busy || !number.trim()} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">{busy ? 'Preparing…' : preview ? 'Preview tax invoice' : 'Create Tax Invoice'}</button></div>
     </form>
   </Modal>;
 }

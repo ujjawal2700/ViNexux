@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Field, FileDrop, PanelHeader, Segmented } from './EditorControls';
 import BrandLogoCropDialog from './BrandLogoCropDialog';
 import { encodeBillboardPixels } from '../../../../shared/billboardPixels.js';
 
@@ -27,13 +28,11 @@ export default function BillboardImageEditor({ graphic, onChange }) {
     } catch (err) { setError(err.message || 'Could not convert this image. Please try another file.'); }
     finally { bitmap?.close(); setBusy(false); }
   };
-  return <div className="space-y-3 rounded-xl border border-border p-4">
-    <h2 className="text-lg font-bold">Pixel artwork</h2>
-    <p className="text-base text-muted-foreground">Crop a logo, illustration or photo into circular dots. Conversion happens on this device. The original image is never uploaded to Cloudinary.</p>
-    <label className="block text-base font-semibold">Artwork detail for the next crop<select aria-label="Artwork detail" value={detail} onChange={event => setDetail(Number(event.target.value))} className="ml-3 rounded-lg border bg-background p-2"><option value="16">Bold · 16 rows</option><option value="24">Balanced · 24 rows</option><option value="32">Detailed · 32 rows</option></select></label>
-    <label className="block text-base font-semibold">Upload billboard image<input aria-label="Upload billboard image" type="file" accept="image/png,image/jpeg,image/webp" onChange={select} disabled={busy} className="mt-2 block max-w-full text-base" /></label>
-    {graphic && <div className="flex flex-wrap items-center gap-4 text-base"><span>{graphic.width} × {graphic.height} dots · {graphic.palette.length} colors</span><button type="button" className="font-semibold text-primary underline" onClick={() => onChange(null)}>Remove pixel artwork</button></div>}
-    {busy && <p role="status">Converting into dots…</p>}{error && <p role="alert" className="text-base text-rose-600">{error}</p>}
+  return <div className="space-y-6">
+    <PanelHeader title="Artwork" description="Turn a logo or picture into colored dots shown before your message. Simple shapes read best." action={graphic && <button type="button" aria-label="Remove pixel artwork" className="min-h-11 cursor-pointer rounded-lg border border-border px-4 text-sm font-semibold text-foreground transition-colors hover:border-rose-600 hover:text-rose-700" onClick={() => onChange(null)}>Remove artwork</button>} />
+    <Field label="Detail" hint="Applies to the next picture you crop."><Segmented label="Artwork detail" name="artwork-detail" value={detail} onChange={setDetail} options={[{ value: 16, label: 'Bold' }, { value: 24, label: 'Balanced' }, { value: 32, label: 'Detailed' }]} /></Field>
+    <FileDrop label="Upload billboard image" title={graphic ? 'Choose or drop a replacement' : 'Choose or drop a picture'} busy={busy && 'Converting into dots…'} hint="PNG, JPEG or WebP, up to 8 MB" accept="image/png,image/jpeg,image/webp" onChange={select} disabled={busy} />
+    {error && <p role="alert" className="text-sm font-medium text-rose-600">{error}</p>}
     {source && <BrandLogoCropDialog source={source} onClose={() => setSource('')} onApply={apply} title="Crop billboard artwork" description="Move or resize the selection, then apply it to convert the crop into a compact dot-matrix image. Only the converted dots are saved." previewLabel="Artwork crop preview · 5:2 frame" sourceLabel="Original billboard image" sizeLabel="Artwork size" outputLabel="Cropped billboard artwork" />}
   </div>;
 }

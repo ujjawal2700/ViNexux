@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { getTopLineAnimation } from '../services/topLineAnimation.service.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
 import { publicTheme } from './theme.routes.js';
 import { publicBannerGrid } from './bannerGrid.routes.js';
 import { THEME_ASSET_DIRECTORY } from '../services/themeAssets.service.js';
@@ -26,6 +28,14 @@ router.get('/theme-assets/:filename', (req, res, next) => {
   res.set('Cross-Origin-Resource-Policy', 'cross-origin');
   res.sendFile(req.params.filename, { root: THEME_ASSET_DIRECTORY, dotfiles: 'deny' }, err => { if (err) next(err); });
 });
+
+// Named by content hash, so browsers may keep each animation forever.
+router.get('/top-line-animations/:id', asyncHandler(async (req, res) => {
+  const data = await getTopLineAnimation(req.params.id);
+  if (!data) { res.set('Cache-Control', 'no-store'); return res.status(404).json({ success: false, message: 'Animation not found.' }); }
+  res.set('Cache-Control', 'public, max-age=31536000, immutable');
+  return res.type('application/json').send(data);
+}));
 
 router.get('/banners', (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); }, fetchPublicBanners);
 router.get('/promotional-banners', fetchPublicPromoBanners);

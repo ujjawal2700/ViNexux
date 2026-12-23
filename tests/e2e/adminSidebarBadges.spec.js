@@ -65,3 +65,15 @@ test('employee badges use only permitted queues without requiring dashboard acce
   await expect(nav.locator('a[href="/admin/dealers"]')).toHaveCount(0);
   expect(requests.some(params => params.status === 'new' && params.limit === '1')).toBe(true);
 });
+
+test('sidebar sections are separate titled cards that collapse and keep links readable',async({page},testInfo)=>{
+  await page.setViewportSize({width:1280,height:1500});await mockApi(page);await seedBrowserSession(page,'admin');await page.goto('/admin/products');
+  const nav=page.getByRole('navigation',{name:'Admin sections'}),cards=nav.locator('.admin-sidebar-section');await expect(cards.nth(5)).toBeVisible();
+  const colors=await cards.evaluateAll(items=>items.map(item=>getComputedStyle(item.querySelector('.admin-sidebar-group-icon')).backgroundColor));expect(new Set(colors).size).toBe(colors.length);
+  const boxes=await cards.evaluateAll(items=>items.map(item=>{const box=item.getBoundingClientRect();return[box.top,box.bottom];}));for(let i=1;i<boxes.length;i++)expect(boxes[i][0]-boxes[i-1][1]).toBeGreaterThanOrEqual(8);
+  expect(await nav.locator('.admin-sidebar-label').evaluateAll(items=>items.filter(item=>item.scrollWidth>item.clientWidth+1).map(item=>item.textContent))).toEqual([]);
+  await page.locator('.admin-sidebar').screenshot({path:testInfo.outputPath('sidebar-light.png')});
+  for(const name of ['Overview','Catalog & Inventory','Sales & Enquiries','People & Access']){const heading=nav.getByRole('button',{name,exact:true});await heading.click();await expect(heading).toHaveAttribute('aria-expanded','false');}
+  await expect(nav.getByRole('link',{name:'Orders',exact:true})).toHaveCount(0);await page.locator('.admin-sidebar').screenshot({path:testInfo.outputPath('sidebar-closed.png')});
+  await page.locator('header').getByRole('switch').first().click();await page.waitForTimeout(500);await page.locator('.admin-sidebar').screenshot({path:testInfo.outputPath('sidebar-dark.png')});
+});

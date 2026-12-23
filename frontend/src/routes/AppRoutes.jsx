@@ -33,6 +33,7 @@ import {
 
 const AdminLayout = lazyWithRetry(() => import('../layouts/AdminLayout'));
 const OrdersPage = lazyWithRetry(() => import('../pages/account/OrdersPage'));
+const ShippingPage = lazyWithRetry(() => import('../pages/admin/ShippingPage'));
 const AdminBillSetupPage = lazyWithRetry(() => import('../pages/admin/AdminBillSetupPage'));
 const InvoicesPage = lazyWithRetry(() => import('../pages/account/InvoicesPage'));
 
@@ -254,6 +255,7 @@ const AppRoutes = () => {
             <Route path="/admin/products" element={<AdminProductsPage />} />
             {/* Temporarily commented out by business request. Keep the original page for restoration. */}
             <Route path="/admin/pos" element={POS_ENABLED ? <AdminPosPage /> : <Navigate to="/admin/orders" replace />} />
+            <Route path="/admin/shipping" element={<ShippingPage />} />
             <Route path="/admin/bill-setup" element={<AdminBillSetupPage />} />
             <Route path="/admin/brands" element={<AdminBrandsPage />} />
             <Route path="/admin/products/new" element={<AdminProductDetailPage />} />

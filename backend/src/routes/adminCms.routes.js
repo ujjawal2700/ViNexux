@@ -1,4 +1,6 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
+import { LOTTIE_CONTENT_TYPE, LOTTIE_MAX_BYTES } from '../../../shared/topLineAnimation.js';
+import { storeTopLineAnimation } from '../services/topLineAnimation.service.js';
 import { getTopLine, updateTopLine } from '../services/cms.service.js';
 import { uploadImage, deleteImage } from '../controllers/upload.controller.js';
 import { PromotionalBanner } from '../models/PromotionalBanner.js';
@@ -127,6 +129,12 @@ router.get('/top-line', asyncHandler(async (_req, res) => {
 }));
 router.put('/top-line', validate(topLineSchema), asyncHandler(async (req, res) => {
   ApiResponse.success(res, 'Top line saved.', { topLine: await updateTopLine(req.body, req.user._id) });
+}));
+
+const readAnimation = express.text({ type: LOTTIE_CONTENT_TYPE, limit: LOTTIE_MAX_BYTES });
+router.post('/top-line/animations', (req, res, next) => readAnimation(req, res, error => next(error?.type === 'entity.too.large'
+  ? new AppError('Choose an animation under 2 MB.', 400, 'VALIDATION_ERROR') : error)), asyncHandler(async (req, res) => {
+  ApiResponse.success(res, 'Animation uploaded.', { animation: await storeTopLineAnimation(req.body) }, 201);
 }));
 
 // --- Website / SEO Settings ---

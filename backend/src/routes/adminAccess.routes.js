@@ -43,6 +43,17 @@ router.get('/self', asyncHandler(async (req, res) => {
   if (req.user.role !== 'admin') fail('Admin access required.', 403);
   reply(res, { access: { role: 'admin', ...req.adminAccess }, sections: ADMIN_SECTIONS });
 }));
+// Own presentation preference only; never modifies role permissions.
+router.get('/self/sidebar', asyncHandler(async(req,res)=>{
+ if(req.user.role!=='admin')fail('Admin access required.',403);
+ reply(res,{order:req.user.sidebarOrder||[]});
+}));
+router.put('/self/sidebar', asyncHandler(async(req,res)=>{
+ if(req.user.role!=='admin')fail('Admin access required.',403);
+ const {order}=parse(z.object({order:z.array(z.object({label:z.string().max(100),paths:z.array(z.string().max(200)).max(100)}).strict()).max(30)}).strict(),req.body);
+ await User.updateOne({_id:req.user._id},{$set:{sidebarOrder:order}});
+ reply(res,{order});
+}));
 router.use((req, res, next) => { if (!isSuperAdmin(req.user)) return next(new AppError('Only a super admin can manage access or view the logbook.', 403, 'FORBIDDEN')); next(); });
 router.get('/roles', asyncHandler(async (req, res) => {
   reply(res, { roles: await AccessRole.find().sort({ name: 1 }).lean(), sections: ADMIN_SECTIONS });

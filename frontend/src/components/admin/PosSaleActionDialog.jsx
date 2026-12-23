@@ -5,7 +5,7 @@ import { productLineKey } from '../../../../shared/productVariants.js';
 const money = amount => Number(amount || 0).toLocaleString('en-IN', { style: 'currency', currency: 'INR' });
 const inputClass = 'mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900';
 const button = 'rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold disabled:opacity-50';
-const primary = `${button} !border-primary !bg-primary !text-white`;
+const primary = `${button} !border-primary !bg-primary !text-primary-foreground`;
 
 export default function PosSaleActionDialog({ action, sale, onChange, onClose, onSubmit, busy, notice }) {
   const deliveryNote = sale?.documentType === 'delivery-note';

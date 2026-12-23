@@ -1,3 +1,4 @@
+import shippingRoutes from './shipping.routes.js';
 import { POS_ENABLED, LEDGER_ENABLED } from '../../../shared/operationsAvailability.js';
 import { adminQuotationRoutes, receivedQuotationRoutes } from './adminQuotation.routes.js';
 import adminInstallerRoutes from './adminInstaller.routes.js';
@@ -61,6 +62,7 @@ router.use('/products', productRoutes);
 router.use('/content', publicCmsRoutes);
 
 // Mount admin core & catalog/dealer management modules
+router.use('/admin/shipping', shippingRoutes);
 router.use('/admin/offers', adminOfferRoutes);
 router.use('/offers', publicOfferRoutes);
 router.use('/admin/campaigns', campaignRoutes);

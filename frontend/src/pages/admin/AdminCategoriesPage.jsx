@@ -148,7 +148,7 @@ const AdminCategoriesPage = () => {
   }, [currentSubCategories, subSearch]);
 
   return (
-    <div className="space-y-6">
+    <div className="admin-category-hierarchy space-y-6">
       {/* Hierarchy header */}
       <AdminPageHeader
         title="Category Hierarchy Viewer"
@@ -172,7 +172,7 @@ const AdminCategoriesPage = () => {
               <span className="font-bold text-gray-400 uppercase tracking-wider text-[10px]">Hierarchy Flow:</span>
 
               {/* 1. Header Category Indicator */}
-              <div className="flex items-center gap-1.5 bg-rose-50 text-[#800020] border border-rose-200 px-2.5 py-1 rounded-md font-bold">
+              <div className="flex items-center gap-1.5 bg-rose-50 text-primary border border-rose-200 px-2.5 py-1 rounded-md font-bold">
                 <Layers className="w-3.5 h-3.5 text-primary" />
                 <span>{activeHeader?.name || 'Select Header'}</span>
               </div>
@@ -219,7 +219,7 @@ const AdminCategoriesPage = () => {
             {/* ──────────────────────────────────────────────────────── */}
             <div className="bg-white rounded-2xl border-2 border-gray-200 shadow-sm flex flex-col overflow-hidden h-[620px]">
               {/* Card Header */}
-              <div className="p-4 bg-gradient-to-r from-rose-50 to-white border-b border-gray-200 flex items-center justify-between">
+              <div className="p-4 bg-muted border-b border-gray-200 flex items-center justify-between">
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="w-5 h-5 rounded-full bg-[#800020] text-white text-[11px] font-black flex items-center justify-center">
@@ -229,14 +229,14 @@ const AdminCategoriesPage = () => {
                   </div>
                   <p className="text-[11px] text-gray-500 mt-0.5">Top-level root parent categories</p>
                 </div>
-                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-100 text-[#800020]">
+                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-100 text-primary">
                   {headerCategories.length} Cats
                 </span>
               </div>
 
               {canWrite && <div className="px-3 pt-3"><Button size="sm" variant="outline" onClick={() => openCreate('header', null)}><Plus className="mr-1.5 h-4 w-4" />Add Header Category</Button></div>}
               {/* Column Search */}
-              <div className="p-3 border-b border-gray-100 bg-gray-50/50">
+              <div className="p-3 border-b border-gray-100 bg-muted">
                 <div className="relative">
                   <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                   <input
@@ -272,7 +272,7 @@ const AdminCategoriesPage = () => {
                         }}
                         className={`group relative flex items-center justify-between p-2.5 rounded-xl border transition-all cursor-pointer select-none ${
                           isSelected
-                            ? 'bg-rose-50/90 border-[#800020] shadow-sm text-gray-900 font-bold'
+                            ? 'bg-muted border-primary shadow-sm text-gray-900 font-bold'
                             : 'bg-white hover:bg-gray-50 border-gray-200 text-gray-700'
                         }`}
                       >
@@ -290,14 +290,14 @@ const AdminCategoriesPage = () => {
                             <div className="text-[10px] text-gray-500 font-mono flex items-center gap-1.5 mt-0.5">
                               <span>#{cat.sortOrder || 0}</span>
                               <span>•</span>
-                              <span className="text-[#800020] font-semibold">{childCount} Main Cats</span>
+                              <span className="text-primary font-semibold">{childCount} Main Cats</span>
                             </div>
                           </div>
                         </div>
 
                         <ChevronRight
                           className={`w-4 h-4 transition-transform ${
-                            isSelected ? 'text-[#800020] translate-x-0.5' : 'text-gray-300'
+                            isSelected ? 'text-primary translate-x-0.5' : 'text-gray-300'
                           }`}
                         />
                       </div>
@@ -312,7 +312,7 @@ const AdminCategoriesPage = () => {
             {/* ──────────────────────────────────────────────────────── */}
             <div className="bg-white rounded-2xl border-2 border-gray-200 shadow-sm flex flex-col overflow-hidden h-[620px]">
               {/* Card Header */}
-              <div className="p-4 bg-gradient-to-r from-blue-50 to-white border-b border-gray-200 flex items-center justify-between">
+              <div className="p-4 bg-muted border-b border-gray-200 flex items-center justify-between">
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="w-5 h-5 rounded-full bg-blue-600 text-white text-[11px] font-black flex items-center justify-center">
@@ -331,7 +331,7 @@ const AdminCategoriesPage = () => {
 
               {canWrite && activeHeader && <div className="px-3 pt-3"><Button size="sm" variant="outline" onClick={() => openCreate('main', activeHeader)}><Plus className="mr-1.5 h-4 w-4" />Add Main Category</Button></div>}
               {/* Column Search */}
-              <div className="p-3 border-b border-gray-100 bg-gray-50/50">
+              <div className="p-3 border-b border-gray-100 bg-muted">
                 <div className="relative">
                   <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                   <input
@@ -374,7 +374,7 @@ const AdminCategoriesPage = () => {
                         }}
                         className={`group relative flex items-center justify-between p-2.5 rounded-xl border transition-all cursor-pointer select-none ${
                           isSelected
-                            ? 'bg-blue-50/90 border-blue-500 shadow-sm text-gray-900 font-bold'
+                            ? 'bg-muted border-blue-500 shadow-sm text-gray-900 font-bold'
                             : 'bg-white hover:bg-gray-50 border-gray-200 text-gray-700'
                         }`}
                       >
@@ -416,7 +416,7 @@ const AdminCategoriesPage = () => {
             {/* ──────────────────────────────────────────────────────── */}
             <div className="bg-white rounded-2xl border-2 border-gray-200 shadow-sm flex flex-col overflow-hidden h-[620px]">
               {/* Card Header */}
-              <div className="p-4 bg-gradient-to-r from-emerald-50 to-white border-b border-gray-200 flex items-center justify-between">
+              <div className="p-4 bg-muted border-b border-gray-200 flex items-center justify-between">
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="w-5 h-5 rounded-full bg-emerald-600 text-white text-[11px] font-black flex items-center justify-center">
@@ -435,7 +435,7 @@ const AdminCategoriesPage = () => {
 
               {canWrite && activeHeader && <div className="px-3 pt-3"><Button size="sm" variant="outline" onClick={() => openCreate('sub', activeMain || activeHeader)}><Plus className="mr-1.5 h-4 w-4" />Add Sub-Category</Button></div>}
               {/* Column Search */}
-              <div className="p-3 border-b border-gray-100 bg-gray-50/50">
+              <div className="p-3 border-b border-gray-100 bg-muted">
                 <div className="relative">
                   <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                   <input
@@ -476,7 +476,7 @@ const AdminCategoriesPage = () => {
                         onClick={() => setSelectedSubId(cat._id)}
                         className={`group relative flex items-center justify-between p-2.5 rounded-xl border transition-all cursor-pointer select-none ${
                           isSelected
-                            ? 'bg-emerald-50/90 border-emerald-500 shadow-sm text-gray-900 font-bold'
+                            ? 'bg-muted border-emerald-500 shadow-sm text-gray-900 font-bold'
                             : 'bg-white hover:bg-gray-50 border-gray-200 text-gray-700'
                         }`}
                       >

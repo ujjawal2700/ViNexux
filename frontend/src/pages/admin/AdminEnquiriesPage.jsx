@@ -135,7 +135,7 @@ const AdminEnquiriesPage = ({ forcedUserType, source = 'storefront', recordKind 
           source === 'whatsapp' ? 'Order on WhatsApp' : recordKind === 'order' ? 'Orders' : 'Enquiry'
         }
         subtitle={source === 'whatsapp' ? 'Saved before WhatsApp opens. Follow up with customers and manage their orders here. Sending a WhatsApp message is not confirmed by this lead.' : recordKind === 'order' ? 'Checkout orders from customers, dealers and installers.' : 'Out-of-stock and on-demand product availability requests.'}
-        badge={`${pagination.total} Leads`}
+        badge={`${pagination.total} ${source === 'whatsapp' ? 'Leads' : recordKind === 'order' ? 'Orders' : 'Enquiries'}`}
       />
 
       {/* Filter Bar */}

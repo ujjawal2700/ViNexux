@@ -1,0 +1,15 @@
+/* Admin-only light surfaces: preserve storefront and dark-mode palettes. */
+html:not(.dark) .admin-panel{--background:#f1f3f6}
+html:not(.dark) .admin-panel main .bg-card.border{box-shadow:0 2px 4px rgb(24 34 50 / .025),0 6px 20px rgb(24 34 50 / .045)}
+html:not(.dark) .admin-panel>aside{box-shadow:3px 0 18px rgb(24 34 50 / .035)}
+html:not(.dark) .admin-panel header{box-shadow:0 1px 5px rgb(24 34 50 / .04)}
+
+/* Hierarchy accents must not retain pale light-theme fills in dark mode. */
+.dark .admin-category-hierarchy :is(.bg-rose-100,.bg-blue-100,.bg-emerald-100){background:var(--muted)}
+.dark .admin-category-hierarchy :is(.text-blue-800,.text-blue-700,.text-blue-600){color:#93c5fd}
+.dark .admin-category-hierarchy :is(.text-emerald-800,.text-emerald-700,.text-emerald-600){color:#6ee7b7}
+
+/* Dark primary is a light rose: text on it must use the dark foreground token. */
+.dark .admin-panel :is(.bg-primary.text-white),.dark :is([role=dialog],[role=alertdialog]) .bg-primary.text-white{color:var(--primary-foreground);}
+/* White on emerald-600 badges falls below 4.5:1; deepen the fill slightly. */
+.dark .admin-panel .bg-emerald-600.text-white{background-color:#047857;}

@@ -27,6 +27,8 @@ const pagination = { page: 1, limit: 20, total: 0, pages: 0, totalPages: 0 };
 
 const responseFor = (url, method, postData) => {
   const pathname = new URL(url).pathname;
+  if (pathname.endsWith('/access/self/sidebar')) return {success:true,data:{order:[]}};
+  if (pathname.endsWith('/couriers') || pathname.endsWith('/admin/shipping')) return {success:true,data:{partners:[]}};
   if (/\/admin\/super-admins\/[a-f0-9]{24}$/.test(pathname)) return { success: true, data: { user: { ...admin, createdAt: new Date().toISOString() } } };
   if (/\/admin\/access\/employees\/[a-f0-9]{24}$/.test(pathname)) return { success: true, data: { user: { ...admin, isEmployee: true, createdAt: new Date().toISOString() } } };
   if (pathname === '/api/auth/admin-privacy/status') return { success: true, data: { configured: false, locked: false } };

@@ -1,35 +1,32 @@
-/* One continuous matrix surface, including the space behind support controls. */
-.dot-billboard, .storefront-billboard-row .storefront-utility {
-  --matrix-surface: #f6f8fb;
-  --matrix-dot: #edf0f5;
-  background-color: var(--matrix-surface);
-  background-image: radial-gradient(circle, var(--matrix-dot) 1px, transparent 1.15px);
-  background-size: 5px 5px;
-}
-.dark .dot-billboard, .dark .storefront-billboard-row .storefront-utility {
-  --matrix-surface: #090e13;
-  --matrix-dot: #111922;
-}
+/* One continuous surface. The canvas draws every dot, including the resting ones. */
+.dot-billboard, .storefront-billboard-row .storefront-utility { background: #f6f8fb; }
+.dark .dot-billboard, .dark .storefront-billboard-row .storefront-utility { background: #090e13; }
 .top-line-announcement.dot-billboard {
   position: relative; display: block; min-width: 0;
-  height: 64px; min-height: 64px; overflow: hidden;
+  height: 40px; min-height: 40px; overflow: hidden;
   border: 0; border-radius: 0; box-shadow: none;
 }
 .dot-billboard canvas { display: block; width: 100%; height: 100%; }
 .dot-billboard:focus-visible { outline: 2px solid var(--billboard-led-color); outline-offset: -2px; }
 .dot-billboard-message { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.storefront-billboard-row .storefront-utility-inner { padding-block: 0; min-height: 64px; }
-.storefront-billboard-row .top-line-announcement.dot-billboard { flex: 1; height: 64px; min-height: 64px; margin: 0; border: 0; background: transparent; }
+.storefront-billboard-row .storefront-utility-inner { padding-block: 0; min-height: 40px; }
+.storefront-billboard-row .top-line-announcement.dot-billboard { flex: 1; height: 40px; min-height: 40px; margin: 0; border: 0; background: transparent; }
 @media (max-width: 1023px) {
-  .storefront-billboard-row .storefront-utility-inner { min-height: 56px; }
-  .storefront-billboard-row .top-line-announcement.dot-billboard { height: 56px; min-height: 56px; }
+  .storefront-billboard-row .storefront-utility-inner { min-height: 36px; }
+  .storefront-billboard-row .top-line-announcement.dot-billboard { height: 36px; min-height: 36px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .top-line-announcement.dot-billboard, .storefront-billboard-row .top-line-announcement.dot-billboard { height: auto; }
   .dot-billboard canvas { position: absolute; inset: 0; display: none; }
-  .dot-billboard-message { position: relative; display: block; width: auto; height: auto; clip-path: none; white-space: normal; overflow-wrap: anywhere; padding: 12px 8px; color: var(--billboard-led-color); font: 700 22px/1.45 monospace; text-align: center; }
+  .dot-billboard-message { position: relative; display: block; width: auto; height: auto; clip-path: none; white-space: normal; overflow-wrap: anywhere; padding: 7px 8px; color: var(--billboard-led-color); font-size: 16px; font-weight: 700; line-height: 1.6; text-align: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dot-billboard--artwork canvas { position: relative; display: block; height: 64px; }
+  .dot-billboard--artwork canvas, .dot-billboard--idle canvas { position: relative; display: block; height: 40px; }
+  .dot-billboard--idle .dot-billboard-message { display: none; }
 }
+
+/* A slim festive line for uploaded Lottie animations; it never catches taps. */
+.top-line-animation { width: 100%; overflow: hidden; background: #f6f8fb; border-bottom: 1px solid var(--store-border, transparent); pointer-events: none; }
+.dark .top-line-animation { background: #090e13; }
+.top-line-animation canvas { display: block; width: 100%; height: 100%; }

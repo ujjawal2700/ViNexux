@@ -14,6 +14,13 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss()],
+    // The local app and Playwright run separate Vite servers. Sharing an
+    // optimizer cache can mix React runtimes when lazy admin routes load.
+    cacheDir: `node_modules/.vite-${mode}-${process.argv.find((arg) => /^\d{4,5}$/.test(arg)) || '3000'}`,
+    resolve: { dedupe: ['react', 'react-dom'] },
+    optimizeDeps: {
+      include: ['react', 'react-dom', 'react/jsx-runtime', '@radix-ui/react-dropdown-menu', '@radix-ui/react-dialog', '@radix-ui/react-select', '@radix-ui/react-checkbox', '@radix-ui/react-tabs'],
+    },
     server: { port: 3000, host: '0.0.0.0', open: false },
   };
 });

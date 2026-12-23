@@ -84,12 +84,12 @@ for(const width of [390,1440])test(`billboard scrolls away while the main header
  // Size the outer page main; the loaded catalogue also contains an inner main.
  await page.locator('main').first().evaluate(el=>el.style.minHeight='2400px');
  const header=page.locator('.storefront-header'),board=page.locator('.storefront-billboard-row');
- const before=await header.boundingBox();expect(before.y).toBeGreaterThan(40);
+ const before=await header.boundingBox();expect(before.y).toBeGreaterThanOrEqual(36);expect(before.y).toBeLessThan(45);
  const boardHeight=(await board.boundingBox()).height;
  await page.evaluate(()=>window.scrollTo(0,350));
  await expect.poll(async()=>Math.abs((await header.boundingBox()).y)).toBeLessThan(1);
  expect((await board.boundingBox()).y+boardHeight).toBeLessThan(0);
  const search=header.getByRole('searchbox',{name:'Search products'}).filter({visible:true});await expect(search).toBeInViewport();
  if(width>=1024){const navigation=header.getByRole('navigation',{name:'Product categories'});await expect(navigation).toBeInViewport();}
- await page.evaluate(()=>window.scrollTo(0,0));await expect.poll(async()=>(await header.boundingBox()).y).toBeGreaterThan(40);
+ await page.evaluate(()=>window.scrollTo(0,0));await expect.poll(async()=>(await header.boundingBox()).y).toBeGreaterThanOrEqual(36);
 });

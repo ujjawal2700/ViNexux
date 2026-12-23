@@ -163,7 +163,12 @@ const enquirySchema = new mongoose.Schema(
     },
     // Manual order paperwork; retained separately from all historical POS records.
     orderDocuments: [{kind:{type:String,enum:['invoice','builty'],required:true},url:String,publicId:String,resourceType:String,format:String,bytes:Number,name:String,mimetype:String,productIds:[mongoose.Schema.Types.ObjectId],uploadedBy:{type:mongoose.Schema.Types.ObjectId,ref:'User'},uploadedAt:{type:Date,default:Date.now}}],
-    dispatch: { invoiceNumber:{type:String,trim:true,maxlength:100}, courier:{type:String,trim:true,maxlength:150}, docketNumber:{type:String,trim:true,maxlength:100}, boxes:{type:Number,min:0} },
+    dispatch: {
+      courierPartnerId: {type:mongoose.Schema.Types.ObjectId,ref:'CourierPartner',default:null},
+      trackingUrl: {type:String,default:''},
+      trackingTemplate: {type:String,default:''},
+      basePrice: {type:Number,min:0,default:null},
+      rateState: {type:String,default:''}, invoiceNumber:{type:String,trim:true,maxlength:100}, courier:{type:String,trim:true,maxlength:150}, docketNumber:{type:String,trim:true,maxlength:100}, boxes:{type:Number,min:0} },
     deliveryNoteIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'PosSale' }],
     posSaleId: { type: mongoose.Schema.Types.ObjectId, ref: 'PosSale' },
     stockDeductedAt: { type: Date, default: null },

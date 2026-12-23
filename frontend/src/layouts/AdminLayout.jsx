@@ -1,3 +1,6 @@
+import SidebarArrangement from '../components/admin/SidebarArrangement';
+import '../styles/admin-surfaces.css';
+import '../styles/admin-dark.css';
 import {isPausedOperationsPath} from '../../../shared/operationsAvailability.js';
 import ThemeToggle from '../components/ui/ThemeToggle';
 import AdminPrivacyGuard, { useAdminPrivacy } from '../components/admin/AdminPrivacyGuard';
@@ -186,6 +189,7 @@ const AdminLayoutContent = () => {
           </div>
           <div className="flex items-center gap-3 text-xs text-muted-foreground">
             {privacy && <button type="button" onClick={privacy.lock} title="Lock admin panel (F1)" aria-label="Lock admin panel (F1)" className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 font-semibold text-foreground"><LockKeyhole size={15} /><span className="hidden sm:inline">Lock panel</span><kbd className="rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] leading-none">F1</kbd></button>}
+            <SidebarArrangement access={access} />
             <ThemeToggle />
             <AdminArrivalAlerts account={access} />
             <button
@@ -223,7 +227,7 @@ const AdminLayoutContent = () => {
       </div>
     </div>
       <Modal isOpen={writeDenied} onClose={() => setWriteDenied(false)} title="Write access required" description="You don't have write access to this section." size="sm"
-        footer={<button type="button" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white" onClick={() => setWriteDenied(false)}>Got it</button>}>
+        footer={<button type="button" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground" onClick={() => setWriteDenied(false)}>Got it</button>}>
         <p className="text-sm text-muted-foreground">You can view the sections included in your role. Ask your super admin to grant write access before making changes here.</p>
       </Modal>
     </AdminNumberInputContext.Provider>

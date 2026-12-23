@@ -44,7 +44,7 @@ test('brand search, category browser and trending preview remain solid in dark m
  await expect(page.locator('#catalog-brands')).toHaveCSS('background-color','rgb(28, 34, 48)');await expect(page.locator('#catalog-brands')).toHaveCSS('opacity','1');
  await page.screenshot({path:'/tmp/vinexus-catalog-brand-browser-dark.png'});
  await nav.getByRole('link',{name:'4G/Wifi/Solar Camera',exact:true}).hover();await expect(page.locator('#catalog-category')).toBeVisible();
- await expect(nav.getByRole('button',{name:'IP cameras',exact:true})).toHaveAttribute('aria-pressed','true');await expect(nav.getByRole('link',{name:'Outdoor cameras',exact:true})).toBeVisible();
+ await expect(nav.getByRole('link',{name:'IP cameras',exact:true})).toBeVisible();await expect(nav.getByRole('link',{name:'Outdoor cameras',exact:true})).toBeVisible();
  await page.screenshot({path:'/tmp/vinexus-catalog-category-browser-dark.png'});
  await nav.getByRole('link',{name:'Trending',exact:true}).hover();await expect(page.locator('#catalog-trending')).toBeVisible();await expect(page.locator('#catalog-trending').getByRole('link',{name:/E2E Product/})).toBeVisible();
  await page.screenshot({path:'/tmp/vinexus-catalog-trending-browser-dark.png'});
@@ -67,4 +67,29 @@ test('brand click focuses search even after hover opens it, while hover alone ke
  await expect(nav.locator('.catalog-brand-row')).toHaveCount(1);
  await page.keyboard.press('Escape');await expect(brand).toBeFocused();await brand.press('Enter');await expect(search).toBeFocused();
  await page.keyboard.type('sandisk');await expect(search).toHaveValue('sandisk');await expect(nav.locator('.catalog-brand-row')).toHaveCount(1);
+});
+
+const catalogue=['All Products','4G/Wifi/Solar Camera','NVR/DVR','IP/HD Camera','Networking','Storage','Power Supply/UPS','Cables','Router','Accessories','Display'].flatMap((name,i)=>{
+ const parent={_id:`parent-${i}`,name,slug:`collection-${i}`,parentId:null};if(!i)return [parent];
+ const names=name==='Cables'?['Cat-6 Copper','Cat-6 CCA','3+1 Copper','Power Cable','HDMI','BNC & DC']:['Indoor range','Outdoor range','Professional'];
+ return [parent,...names.map((child,n)=>({_id:`main-${i}-${n}`,name:child,slug:`main-${i}-${n}`,parentId:parent._id})),...(name==='Cables'?[]:Array.from({length:8},(_,n)=>({_id:`sub-${i}-${n}`,name:`${name.split('/')[0]} type ${n+1}`,slug:`sub-${i}-${n}`,parentId:`main-${i}-0`})).concat(['2MP','5MP'].map((child,n)=>({_id:`hd-${i}-${n}`,name:child,slug:`hd-${i}-${n}`,parentId:`main-${i}-1`}))))];
+});
+for(const width of [1024,1280,1440,1920])test(`each category panel opens beneath its own label at ${width}px`,async({page},testInfo)=>{
+ await page.setViewportSize({width,height:900});await mockApi(page);await page.route('**/api/categories**',route=>route.fulfill({json:{success:true,data:{categories:catalogue,categoryTree:catalogue}}}));await page.goto('/products');
+ const nav=page.getByRole('navigation',{name:'Product categories'}),popup=page.locator('#catalog-category');
+ if(width>=1440)expect(await nav.locator('.catalog-rail').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+ for(const name of ['4G/Wifi/Solar Camera','Networking','Cables','Display']){
+  const link=nav.getByRole('link',{name,exact:true});await link.hover();await expect(link).toHaveAttribute('aria-expanded','true');await expect(popup.getByRole('heading',{level:2})).toHaveText(name);
+  const anchor=await link.boundingBox(),box=await popup.boundingBox(),centre=anchor.x+anchor.width/2;
+  expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(width);expect(centre).toBeGreaterThan(box.x);expect(centre).toBeLessThan(box.x+box.width);
+  const pointer=await popup.evaluate(el=>parseFloat(getComputedStyle(el).getPropertyValue('--pointer')));expect(Math.abs(box.x+pointer-centre)).toBeLessThan(20);
+  if(name!=='Cables'){for(let n=1;n<=8;n++)await expect(popup.getByRole('link',{name:`${name.split('/')[0]} type ${n}`,exact:true})).toBeAttached();await expect(popup.getByText(/more in .* range/)).toHaveCount(0);const main=popup.getByRole('link',{name:'Indoor range',exact:true});await main.hover();for(const side of ['top','right','bottom','left'])for(const item of [link,main])await expect(item).toHaveCSS(`border-${side}-color`,'rgb(128, 0, 32)');}
+  await page.waitForTimeout(250);await page.screenshot({path:testInfo.outputPath(`menu-${name.replace(/\W/g,'')}.png`),clip:{x:0,y:0,width,height:760}});
+ }
+ const cables=nav.getByRole('link',{name:'Cables',exact:true});await cables.hover();const tile=popup.getByRole('link',{name:'HDMI',exact:true});await expect(tile).toBeVisible();
+ // The pointer can cross the gap and reach the panel without closing it.
+ const from=await cables.boundingBox(),to=await tile.boundingBox();await page.mouse.move(from.x+from.width/2,from.y+from.height/2);await page.mouse.move(to.x+20,to.y+20,{steps:25});await page.waitForTimeout(300);
+ await expect(tile).toBeVisible();const rest=await popup.getByRole('link',{name:'BNC & DC',exact:true}).evaluate(el=>getComputedStyle(el).backgroundColor);await expect.poll(()=>tile.evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe(rest);
+ await expect(nav.getByRole('link',{name:'Router',exact:true})).toHaveCSS('color',await nav.getByRole('link',{name:'Trending',exact:true}).evaluate(el=>getComputedStyle(el).color));
+ await tile.click();await expect(page).toHaveURL('/collection-7/main-7-4');
 });

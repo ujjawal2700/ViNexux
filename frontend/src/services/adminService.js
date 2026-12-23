@@ -1,3 +1,4 @@
+import { LOTTIE_CONTENT_TYPE } from '../../../shared/topLineAnimation.js';
 import apiClient from '../api/axios';
 
 export const adminService = {
@@ -504,6 +505,8 @@ export const adminService = {
   },
 
   async getTopLineAdmin() { return (await apiClient.get('/admin/cms/top-line')).data; },
+
+  async uploadTopLineAnimation(animation) { return (await apiClient.post('/admin/cms/top-line/animations', JSON.stringify(animation), { headers: { 'Content-Type': LOTTIE_CONTENT_TYPE } })).data; },
 
   async updateTopLineAdmin(topLine) { return (await apiClient.put('/admin/cms/top-line', topLine)).data; },
 

@@ -1,5 +1,6 @@
 import { isPausedOperationsPath } from './operationsAvailability.js';
 export const ADMIN_SECTIONS = [
+  ['shipping', 'Shipping & couriers', 'Operations'],
   ['offers', 'Scheme & Offers', 'Marketing'],
   ['campaigns', 'Email & push campaigns', 'Marketing'],
   ['dashboard', 'Overview dashboard', 'Operations'], ['categories', 'Categories', 'Catalog'],
@@ -21,6 +22,7 @@ export const sectionForAdminPath = path => {
   if (/^\/products(?:\/|$)/.test(clean)) return 'products';
   if (/^\/categories(?:\/|$)/.test(clean)) return 'categories';
   if (!clean.startsWith('/admin/')) return null;
+  if (clean === '/admin/access/self/sidebar') return 'access-self';
   if (clean === '/admin/bill-setup') return 'pos';
   const parts = clean.split('/');
   if (parts[2] === 'cms') return ({ 'banner-grid': 'banners', banners: 'banners' })[parts[3]] || parts[3];

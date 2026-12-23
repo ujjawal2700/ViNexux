@@ -1,3 +1,5 @@
+import {CourierPartner} from '../models/CourierPartner.js';
+import {saveOrderDispatch} from '../services/orderDispatch.service.js';
 import { z } from 'zod';
 import { uploadSingle } from '../middlewares/upload.middleware.js';
 import { uploadOrderDocument, downloadOrderDocument, removeOrderDocument } from '../services/orderDocuments.service.js';
@@ -57,6 +59,7 @@ router.use(authenticate, asyncHandler(async (req, res, next) => {
 }), authorize('admin'));
 
 router.get('/', validate(getEnquiriesQuerySchema), fetchAllEnquiries);
+router.get('/:id/couriers', asyncHandler(async(req,res)=>ApiResponse.success(res,'Courier choices',{partners:await CourierPartner.find().sort({name:1}).lean()})));
 router.get('/:id/pos-draft', validate(getEnquiryByIdSchema), asyncHandler(async (req, res) => {
   if (!POS_ENABLED) throw new AppError('POS is temporarily paused. Use order documents.',503,'OPERATIONS_PAUSED');
   const access = req.user.isEmployee ? { role: 'admin', ...req.adminAccess } : req.user;
@@ -78,8 +81,8 @@ router.get('/:id/documents/:documentId', asyncHandler(async(req,res)=>{
 router.delete('/:id/documents/:documentId', asyncHandler(async(req,res)=>{
   await removeOrderDocument(req.params.id,req.params.documentId);return ApiResponse.success(res,'Document removed.');
 }));
-router.put('/:id/dispatch', validate({...getEnquiryByIdSchema,body:z.object({invoiceNumber:z.string().trim().max(100).default(''),courier:z.string().trim().max(150).default(''),docketNumber:z.string().trim().max(100).default(''),boxes:z.number().int().min(0).max(10000).default(0)}).strict()}),asyncHandler(async(req,res)=>{
-  const enquiry=await Enquiry.findOneAndUpdate({_id:req.params.id,enquiryType:{$nin:['out-of-stock','on-demand']}},{$set:{dispatch:req.body}},{new:true,runValidators:true});
+router.put('/:id/dispatch', validate({...getEnquiryByIdSchema,body:z.object({courierPartnerId:z.string().regex(/^[a-f0-9]{24}$/i).nullable().default(null),invoiceNumber:z.string().trim().max(100).default(''),courier:z.string().trim().max(150).default(''),docketNumber:z.string().trim().max(100).default(''),boxes:z.number().int().min(0).max(10000).default(0)}).strict()}),asyncHandler(async(req,res)=>{
+  const enquiry=await saveOrderDispatch(req.params.id,req.body);
   if(!enquiry)throw new AppError('Order not found.',404,'NOT_FOUND');
   return ApiResponse.success(res,'Dispatch details saved.',{enquiry});
 }));

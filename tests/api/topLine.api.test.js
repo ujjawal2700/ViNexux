@@ -1,10 +1,13 @@
-import { beforeEach, afterEach, expect, jest, test } from '@jest/globals';
+import { beforeEach, afterEach, describe, expect, jest, test } from '@jest/globals';
 import express from '../../backend/node_modules/express/index.js';
 import supertest from 'supertest';
 import { authorize } from '../../backend/src/middlewares/auth.middleware.js';
 import { errorHandler } from '../../backend/src/middlewares/errorHandler.js';
 import { WebsiteSettings } from '../../backend/src/models/WebsiteSettings.js';
 import { DEFAULT_TOP_LINE } from '../../shared/topLine.js';
+import { christmasLottie } from '../fixtures/lottie.js';
+import { TopLineAnimation } from '../../backend/src/models/TopLineAnimation.js';
+import { LOTTIE_CONTENT_TYPE } from '../../shared/topLineAnimation.js';
 const actor = '507f1f77bcf86cd799439011';
 jest.unstable_mockModule('../../backend/src/middlewares/auth.middleware.js', () => ({ authorize, authenticate: (req, res, next) => {
   const role = req.headers['x-role']; if (!role) return res.sendStatus(401);
@@ -69,4 +72,43 @@ test('invalid pixel palette references and image URLs cannot be saved', async ()
  const result=await request.put(path).set('x-role','admin').send({...message,graphic:value});expect(result.status).toBe(400);
  }
  expect(WebsiteSettings.findOneAndUpdate).not.toHaveBeenCalled();
+});
+
+describe('Lottie animation line', () => {
+  let files;
+  beforeEach(() => {
+    files = new Map();
+    jest.spyOn(TopLineAnimation, 'updateOne').mockImplementation(async (filter, update) => { files.set(filter._id, update.$set.data); });
+    jest.spyOn(TopLineAnimation, 'deleteMany').mockResolvedValue({});
+    jest.spyOn(TopLineAnimation, 'countDocuments').mockImplementation(async filter => filter._id.$in.filter(id => files.has(id)).length);
+    jest.spyOn(TopLineAnimation, 'findById').mockImplementation(id => ({ select() { return this; }, lean: async () => files.has(id) ? { data: files.get(id) } : null }));
+  });
+  const upload = (body, role = 'admin') => request.post(`${path}/animations`).set('x-role', role).set('Content-Type', LOTTIE_CONTENT_TYPE).send(typeof body === 'string' ? body : JSON.stringify(body));
+  test('an upload is cleaned, saved with the top line and served publicly', async () => {
+    const source = christmasLottie(); source.layers[0].ks.o.x = 'fetch("https://evil.test")'; source.fonts = { list: [{ fName: 'A', fFamily: 'A', fPath: 'https://evil.test/font.js', fOrigin: 't' }] };
+    const response = await upload(source); expect(response.status).toBe(201);
+    const { id } = response.body.data.animation; expect(id).toMatch(/^[a-f0-9]{64}$/);
+    const saved = await request.put(path).set('x-role', 'admin').send({ ...message, lottie: { enabled: true, animations: [{ id, name: 'Tree' }], height: 32, layout: 'travel-right', speed: 'slow' } });
+    expect(saved.status).toBe(200); expect(saved.body.data.topLine.lottie).toEqual({ enabled: true, animations: [{ id, name: 'Tree' }], height: 32, layout: 'travel-right', speed: 'slow' });
+    const file = await request.get(`/api/content/top-line-animations/${id}`);
+    expect(file.status).toBe(200); expect(file.headers['cache-control']).toContain('immutable'); expect(file.body.layers).toHaveLength(1);
+    expect(JSON.stringify(file.body)).not.toContain('evil.test');
+    expect(TopLineAnimation.deleteMany.mock.calls[0][0]._id.$nin).toContain(id);
+  });
+  test('invalid, oversized, remote-image and unauthorized uploads are rejected', async () => {
+    const remote = christmasLottie(); remote.assets = [{ id: 'image', w: 10, h: 10, u: 'https://evil.test/', p: 'x.png' }];
+    for (const body of ['not json', '{}', { ...christmasLottie(), w: 0 }, { ...christmasLottie(), layers: [] }, remote, `"${'x'.repeat(2.1 * 1024 * 1024)}"`]) {
+      const response = await upload(body); expect(response.status).toBe(400); expect(response.body.message).toMatch(/Lottie|2 MB|images/);
+    }
+    expect((await upload(christmasLottie(), 'employee-read')).status).toBe(403); expect((await upload(christmasLottie(), 'customer')).status).toBe(403);
+    expect(files.size).toBe(0);
+  });
+  test('unknown animations and invalid line settings cannot be saved', async () => {
+    const id = 'a'.repeat(64);
+    for (const lottie of [{ enabled: true, animations: [] }, { enabled: true, animations: [{ id, name: '' }] }, { animations: [{ id: '../secret', name: '' }] }, { height: 400 }, { layout: 'spin' }, { url: 'https://evil.test' }]) {
+      expect((await request.put(path).set('x-role', 'admin').send({ ...message, lottie })).status).toBe(400);
+    }
+    expect(WebsiteSettings.findOneAndUpdate).not.toHaveBeenCalled();
+    for (const missing of [id, 'bad']) expect((await request.get(`/api/content/top-line-animations/${missing}`)).status).toBe(404);
+  });
 });

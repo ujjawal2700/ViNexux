@@ -48,7 +48,11 @@ test('admin CRUD matrix uses only disposable data and exercises real HTTP/databa
         contactName: 'CRUD Contact', contactEmail: 'crud-contact@example.test', contactPhone: '9876543210', whatsappNumber: '9876543210',
         items: [{ productId: new mongoose.Types.ObjectId(), productName: 'CRUD Fixture', quantity: 1, priceShown: 100 }],
       });
-      const mutations = discoverApiRoutes().filter(route => route.path.startsWith('/api/admin/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(route.method));
+      // Every employee may arrange their own sidebar; the next test covers that one exception.
+      const ownSidebar = route => route.method === 'PUT' && route.path === '/api/admin/access/self/sidebar';
+      const adminMutations = discoverApiRoutes().filter(route => route.path.startsWith('/api/admin/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(route.method));
+      assert.equal(adminMutations.filter(ownSidebar).length, 1);
+      const mutations = adminMutations.filter(route => !ownSidebar(route));
       assert.ok(mutations.some(route => route.source === 'theme.routes.js'));
       assert.ok(mutations.some(route => route.source === 'bannerGrid.routes.js'));
       for (const route of mutations) {
@@ -59,6 +63,20 @@ test('admin CRUD matrix uses only disposable data and exercises real HTTP/databa
         }
       }
       console.log(`CRUD permission coverage: ${mutations.length} admin mutation endpoints rejected read-only access`);
+    });
+
+    await t.test('a read-only employee can arrange only their own sidebar', async () => {
+      const find = email => User.findOne({ email }).lean();
+      const [readerBefore, ownerBefore] = [await find('crud-reader@example.test'), await find('crud-owner@example.test')];
+      const order = [{ label: 'Operations', paths: ['/admin/dashboard'] }];
+      ok(await request('put', '/admin/access/self/sidebar', reader).send({ order }));
+      assert.equal((await request('put', '/admin/access/self/sidebar', reader).send({ order: [], accessRoleId: null })).status, 400);
+      const { sidebarOrder, updatedAt, ...readerAfter } = await find('crud-reader@example.test');
+      const { sidebarOrder: previousOrder, updatedAt: previousUpdate, ...readerUnchanged } = readerBefore;
+      assert.deepEqual(sidebarOrder, order);
+      assert.deepEqual(readerAfter, readerUnchanged);
+      assert.deepEqual(await find('crud-owner@example.test'), ownerBefore);
+      assert.deepEqual((await AccessRole.findById(role._id).lean()).permissions, role.toObject().permissions);
     });
 
     await t.test('header/main/subcategory create, image upload, read, update and delete with category-only access', async () => {

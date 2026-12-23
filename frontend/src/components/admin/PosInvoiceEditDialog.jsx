@@ -49,7 +49,7 @@ export default function PosInvoiceEditDialog({ invoice, onClose, onSaved }) {
     finally { setBusy(false); }
   };
   return <Modal isOpen onClose={busy ? undefined : onClose} title={`Edit ${posDocumentLabel({ ...invoice, billType })}`} description={invoice.invoiceNumber} size="xl" closeOnOutsideClick={!busy}
-    footer={<><button type="button" className="rounded-lg border px-4 py-2 text-xs font-semibold" disabled={busy} onClick={onClose}>Cancel</button><button type="submit" form="pos-invoice-edit" className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white disabled:opacity-50" disabled={busy}>{busy ? 'Saving…' : invoice.documentType === 'delivery-note' ? 'Save delivery note details' : 'Save invoice details'}</button></>}>
+    footer={<><button type="button" className="rounded-lg border px-4 py-2 text-xs font-semibold" disabled={busy} onClick={onClose}>Cancel</button><button type="submit" form="pos-invoice-edit" className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50" disabled={busy}>{busy ? 'Saving…' : invoice.documentType === 'delivery-note' ? 'Save delivery note details' : 'Save invoice details'}</button></>}>
     <form id="pos-invoice-edit" onSubmit={save} className="space-y-5">
       <p className="rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-500">Edit products, quantities, prices, tax and delivery details. The invoice number and owner phone stay fixed. Stock and totals are recalculated when you save.</p>
       {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}

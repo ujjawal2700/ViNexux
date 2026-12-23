@@ -5,6 +5,7 @@ import '../styles/storefront-header.css';
 import '../components/checkout/checkout.css';
 import DealerKycNotice from '../components/account/DealerKycNotice';
 import TopLineAnnouncement from '../components/ui/TopLineAnnouncement';
+import TopLineAnimation from '../components/ui/TopLineAnimation';
 import QuickQuoteTab from '../components/quotations/QuickQuoteTab';
 import { responsiveImage } from '../utils/responsiveImage';
 import { productLineKey } from '../../../shared/productVariants.js';
@@ -809,6 +810,7 @@ const PublicLayout = () => {
         <div className="storefront-utility"><div className="storefront-utility-inner storefront-container">
           <TopLineAnnouncement config={websiteSettings.topLine} />
         </div></div>
+        <TopLineAnimation config={websiteSettings.topLine?.lottie} />
 
       </div>
       <header className="storefront-header sticky top-0 z-50 w-full max-w-full bg-[var(--store-surface)]">

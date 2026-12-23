@@ -79,7 +79,7 @@ export default function DealerEnrollmentAction({ customer, onSaved }) {
           <section aria-label="Dealer document uploads" className="space-y-3">
             <h3 className="font-semibold">Verification documents</h3>
             <p className="text-xs text-gray-500">Upload clear PDF, JPG, PNG, WebP or SVG documents, up to 5 MB each.</p>
-            {documents.map(([type, label, required]) => <label key={type} className="block rounded-lg border p-3 text-sm font-medium">{label} ({required ? 'required' : 'optional'})<input type="file" required={required} accept="application/pdf,image/jpeg,image/png,image/webp,image/svg+xml" className="mt-2 block w-full min-w-0 text-xs file:mr-3 file:rounded file:border-0 file:bg-primary file:px-3 file:py-2 file:text-white" onChange={e => chooseFile(type, e)} /></label>)}
+            {documents.map(([type, label, required]) => <label key={type} className="block rounded-lg border p-3 text-sm font-medium">{label} ({required ? 'required' : 'optional'})<input type="file" required={required} accept="application/pdf,image/jpeg,image/png,image/webp,image/svg+xml" className="mt-2 block w-full min-w-0 text-xs file:mr-3 file:rounded file:border-0 file:bg-primary file:px-3 file:py-2 file:text-primary-foreground" onChange={e => chooseFile(type, e)} /></label>)}
           </section>
         </fieldset>
         {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}

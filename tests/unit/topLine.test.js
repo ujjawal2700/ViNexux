@@ -5,7 +5,7 @@ import { canAdmin, sectionForAdminPath } from '../../shared/adminAccess.js';
 import { visibleAdminNavigation } from '../../shared/adminNavigation.js';
 
 test('existing top-line settings stay compatible with the billboard and require enabling a message', () => {
-  expect(DEFAULT_TOP_LINE).toEqual({ enabled: false, text: '', animation: 'static', textSpeed: 'normal', textColor: '', textIntensity: 100, fontSize: 12, fontWeight: 'regular', fontStyle: 'normal', fontFamily: 'theme', underline: false, effect: 'floating-dots', effectSpeed: 'normal', effectDensity: 'medium', motionPreset: 'none', graphic: null, graphicLabel: '' });
+  expect(DEFAULT_TOP_LINE).toEqual({ enabled: false, text: '', animation: 'static', textSpeed: 'normal', textColor: '', textIntensity: 100, fontSize: 12, fontWeight: 'regular', fontStyle: 'normal', fontFamily: 'theme', underline: false, effect: 'floating-dots', effectSpeed: 'normal', effectDensity: 'medium', motionPreset: 'none', graphic: null, graphicLabel: '', lottie: { enabled: false, animations: [], height: 24, layout: 'repeat', speed: 'normal' } });
   expect(topLineSchema.body.parse({ ...DEFAULT_TOP_LINE, enabled: true, text: '  Welcome to ViNexus ₹  ' }).text).toBe('Welcome to ViNexus ₹');
 });
 test('enabled text is required and movement and length are validated', () => {

@@ -1,0 +1,18 @@
+import {Router} from 'express';
+import {z} from 'zod';
+import {CourierPartner} from '../models/CourierPartner.js';
+import {authenticate,authorize} from '../middlewares/auth.middleware.js';
+import {validate} from '../middlewares/validate.js';
+import {asyncHandler} from '../utils/asyncHandler.js';
+import {ApiResponse} from '../utils/ApiResponse.js';
+import {AppError} from '../utils/AppError.js';
+import {trackingUrl} from '../../../shared/shipping.js';
+const router=Router();
+export const courierInput=z.object({name:z.string().trim().min(1).max(150),trackingTemplate:z.string().trim().max(1500).refine(value=>{try{trackingUrl(value,'TEST123');return value.includes('{trackingId}')&&!/[{}]/.test(new URL(value).host);}catch{return false;}},'Enter a valid tracking URL containing {trackingId} in its path or query.'),isActive:z.boolean().default(true),statePrices:z.array(z.object({state:z.string().trim().min(1).max(100),price:z.number().finite().min(0).max(1000000)}).strict()).max(100).refine(rows=>new Set(rows.map(row=>row.state.toLowerCase())).size===rows.length,'Each state may appear only once.').default([])}).strict();
+const params=z.object({id:z.string().regex(/^[a-f0-9]{24}$/i)});
+router.use(authenticate,authorize('admin'));
+router.get('/',asyncHandler(async(req,res)=>ApiResponse.success(res,'Courier partners',{partners:await CourierPartner.find().sort({name:1}).lean()})));
+router.post('/',validate({body:courierInput}),asyncHandler(async(req,res)=>ApiResponse.success(res,'Courier created',{partner:await CourierPartner.create(req.body)})));
+router.put('/:id',validate({params,body:courierInput}),asyncHandler(async(req,res)=>{const partner=await CourierPartner.findByIdAndUpdate(req.params.id,{$set:req.body},{new:true,runValidators:true});if(!partner)throw new AppError('Courier not found.',404,'NOT_FOUND');return ApiResponse.success(res,'Courier saved',{partner});}));
+router.delete('/:id',validate({params}),asyncHandler(async(req,res)=>{if(!await CourierPartner.findByIdAndDelete(req.params.id))throw new AppError('Courier not found.',404,'NOT_FOUND');return ApiResponse.success(res,'Courier deleted');}));
+export default router;
