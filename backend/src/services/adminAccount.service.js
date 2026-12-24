@@ -116,6 +116,7 @@ export async function saveAccount({ id, role, data, actorId, converting = false,
         user.dealerProfileId = profile._id;
         await user.save({ session });
       }
+      if (converting) await Session.updateMany({ userId: user._id }, { $set: { userType: 'dealer' } }, { session });
       if (converting || changedEmail || changedPhone || data.accountStatus !== 'active') {
         await Session.updateMany({ userId: user._id, isActive: true }, { $set: { isActive: false, revokedAt: new Date() } }, { session });
         await PushDevice.deleteMany({ userId: user._id }, { session });
@@ -285,6 +286,8 @@ export async function convertAccountRole(id, sourceRole, targetRole, actorId) {
       user.currentSessionId = undefined;
       user.fcmTokens = [];
       await user.save({ session, validateBeforeSave: false });
+      // Past sessions follow the account's current role so the sessions filter finds them.
+      await Session.updateMany({ userId: user._id }, { $set: { userType: targetRole } }, { session });
       await Session.updateMany({ userId: user._id, isActive: true }, { $set: { isActive: false, revokedAt: new Date() } }, { session });
       await PushDevice.deleteMany({ userId: user._id }, { session });
       await OtpVerification.deleteMany({ identifier: { $in: [user.email, user.phone].filter(Boolean) } }, { session });

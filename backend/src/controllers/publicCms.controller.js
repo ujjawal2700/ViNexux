@@ -1,3 +1,4 @@
+import { maskFooterImages } from '../services/footerImage.service.js';
 import {
   getPublicActiveBanners,
   getPublicActivePromoBanners,
@@ -31,7 +32,7 @@ export const fetchPublicTrustBadges = asyncHandler(async (req, res) => {
 });
 
 export const fetchPublicFooterContent = asyncHandler(async (req, res) => {
-  const footer = await getPublicFooterContent();
+  const footer = maskFooterImages(await getPublicFooterContent());
   return ApiResponse.success(res, 'Active footer content retrieved successfully', { footer }, HTTP_STATUS.OK);
 });
 

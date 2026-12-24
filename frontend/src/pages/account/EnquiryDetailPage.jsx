@@ -131,7 +131,7 @@ export const EnquiryDetailPage = () => {
     <div className="account-area max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-8 bg-background text-slate-900 min-h-screen">
       
       {/* Header */}
-      <div className="border-b border-slate-300 pb-6 space-y-3">
+      <div className="border-b border-[var(--store-border)] pb-6 space-y-3">
         <Link to={enquiry && !isRequestEnquiry(enquiry) ? '/account/orders' : '/account/enquiries'} className="text-sm text-slate-700 hover:text-primary inline-flex items-center gap-1 font-medium">
           <ArrowLeft className="w-3.5 h-3.5" /> Back to My {enquiry && !isRequestEnquiry(enquiry) ? 'Orders' : 'Enquiries'}
         </Link>
@@ -162,8 +162,8 @@ export const EnquiryDetailPage = () => {
         <div className="lg:col-span-8 space-y-6">
           
           {/* ITEMS SNAPSHOT TABLE */}
-          <Card className="bg-white p-6 rounded-2xl !border-slate-300 space-y-4 shadow-sm">
-            <CardHeader className="p-0 pb-3 !border-slate-300">
+          <Card className="bg-white p-6 rounded-2xl !border-[var(--store-border)] space-y-4 shadow-sm">
+            <CardHeader className="p-0 pb-3 !border-[var(--store-border)]">
               <CardTitle className="text-sm font-bold flex items-center gap-2 text-foreground">
                 <FileText className="w-4 h-4 text-primary" />
                 <span>{isRequestEnquiry(enquiry) ? 'Enquired equipment' : 'Ordered products'}</span>
@@ -177,9 +177,9 @@ export const EnquiryDetailPage = () => {
                 const lineTotal = item.lineTotal;
 
                 return (
-                  <div key={idx} className="flex flex-col sm:flex-row sm:items-center justify-between text-sm py-3 border-b border-slate-300 gap-4">
+                  <div key={idx} className="flex flex-col sm:flex-row sm:items-center justify-between text-sm py-3 border-b border-[var(--store-border)] gap-4">
                     <div className="flex items-center gap-3 min-w-0">
-                      <Image src={item.imageUrl} alt={item.productName} aspectRatio="aspect-square" objectFit="object-contain" className="w-14 h-14 rounded-lg border border-slate-300 bg-white shrink-0" />
+                      <Image src={item.imageUrl} alt={item.productName} aspectRatio="aspect-square" objectFit="object-contain" className="w-14 h-14 rounded-lg border border-[var(--store-border)] bg-white shrink-0" />
                       <div className="min-w-0 space-y-0.5">
                         <span className="font-bold text-foreground block break-words">{item.productName || 'Equipment'}</span>
                         {(item.sku || prod.sku) && <span className="font-mono text-xs text-slate-700 block">SKU: {item.sku || prod.sku}</span>}
@@ -194,7 +194,7 @@ export const EnquiryDetailPage = () => {
                 );
               })}
 
-              {!isRequestEnquiry(enquiry) && <div className="pt-3 flex justify-between text-sm font-bold border-t border-slate-300">
+              {!isRequestEnquiry(enquiry) && <div className="pt-3 flex justify-between text-sm font-bold border-t border-[var(--store-border)]">
                 <span className="text-slate-800">Estimated Total</span>
                 <span className="text-foreground text-base font-mono">{formatCurrency(grandTotal)}</span>
               </div>}
@@ -203,14 +203,14 @@ export const EnquiryDetailPage = () => {
 
           {/* CUSTOMER MESSAGE */}
           {enquiry.message && (
-            <Card className="bg-white p-6 rounded-2xl !border-slate-300 space-y-3 shadow-sm">
-              <CardHeader className="p-0 pb-2 !border-slate-300">
+            <Card className="bg-white p-6 rounded-2xl !border-[var(--store-border)] space-y-3 shadow-sm">
+              <CardHeader className="p-0 pb-2 !border-[var(--store-border)]">
                 <CardTitle className="text-sm font-bold text-slate-900 uppercase flex items-center gap-2">
                   <MessageSquare className="w-4 h-4 text-primary" />
                   <span>Customer Notes / Message</span>
                 </CardTitle>
               </CardHeader>
-              <CardContent className="text-sm text-slate-800 leading-relaxed italic bg-slate-50 p-3 rounded-xl border border-slate-300">
+              <CardContent className="text-sm text-slate-800 leading-relaxed italic bg-slate-50 p-3 rounded-xl border border-[var(--store-border)]">
                 "{enquiry.message}"
               </CardContent>
             </Card>
@@ -226,8 +226,8 @@ export const EnquiryDetailPage = () => {
 
         {/* Right Column: Contact & Address Snapshot */}
         <div className="lg:col-span-4 space-y-6">
-          <Card className="bg-white p-6 rounded-2xl !border-slate-300 space-y-4 text-sm shadow-sm">
-            <CardHeader className="p-0 pb-3 !border-slate-300">
+          <Card className="bg-white p-6 rounded-2xl !border-[var(--store-border)] space-y-4 text-sm shadow-sm">
+            <CardHeader className="p-0 pb-3 !border-[var(--store-border)]">
               <CardTitle className="text-sm font-bold flex items-center gap-2 text-foreground">
                 <User className="w-4 h-4 text-primary" />
                 <span>Contact & Delivery Details</span>
@@ -249,11 +249,11 @@ export const EnquiryDetailPage = () => {
 
               <OrderPreferences order={enquiry} />
               {!isRequestEnquiry(enquiry) && enquiry.deliveryAddress && (
-                <div className="space-y-2 pt-3 border-t border-slate-300">
+                <div className="space-y-2 pt-3 border-t border-[var(--store-border)]">
                   <span className="text-xs font-bold uppercase text-slate-700 tracking-wider flex items-center gap-1">
                     <MapPin className="w-3 h-3 text-primary" /> Delivery Address
                   </span>
-                  <div className="text-sm text-slate-800 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-300">
+                  <div className="text-sm text-slate-800 leading-relaxed bg-slate-50 p-3 rounded-xl border border-[var(--store-border)]">
                     <div>{enquiry.deliveryAddress.line1}</div>
                     {enquiry.deliveryAddress.line2 && <div>{enquiry.deliveryAddress.line2}</div>}
                     <div>

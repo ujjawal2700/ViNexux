@@ -1,4 +1,6 @@
+import HeaderCategoryIcon from '../components/navigation/HeaderCategoryIcon';
 import StorefrontBrowseNav from '../components/navigation/StorefrontBrowseNav';
+import BrowseIcon, { browseIconKind } from '../components/navigation/BrowseIcon';
 import StorefrontSnowfall from '../components/ui/StorefrontSnowfall';
 import ThemeToggle from '../components/ui/ThemeToggle';
 import '../styles/storefront-header.css';
@@ -30,6 +32,9 @@ import { topLineFor } from '../../../shared/topLine.js';
 import { brandName } from '../../../shared/brandName.js';
 import useWebsiteSettings from '../hooks/useWebsiteSettings';
 import { Drawer } from '../components/ui/Drawer';
+import { Modal } from '../components/ui/Modal';
+import { apiImageUrl } from '../api/axios';
+import '../styles/footer-mobile.css';
 import { Skeleton } from '../components/ui/Skeleton';
 import { buildCategoryPath, buildProductPath } from '../utils/categoryUrls';
 import useCatalogBrands from '../hooks/useCatalogBrands';
@@ -56,19 +61,6 @@ import {
   Menu,
   ChevronDown,
   ArrowRight,
-  Laptop as LaptopIcon,
-  Monitor,
-  HardDrive,
-  Keyboard,
-  Printer,
-  Shield,
-  Wifi,
-  FileCode,
-  Briefcase,
-  Cable,
-  Cpu,
-  Layers,
-  Smartphone,
   MapPin,
   Mail,
 } from 'lucide-react';
@@ -78,25 +70,8 @@ const CONTACT_PHONE_DISPLAY = '8209224481';
 const CONTACT_PHONE_LINK = '+918209224481';
 const WHATSAPP_NUMBER = '918209224481';
 
-const getHeaderCategoryIcon = (name = '', slug = '') => {
-  const s = (slug + ' ' + name).toLowerCase();
-  if (s.includes('laptop')) return <LaptopIcon className="w-4 h-4" />;
-  if (s.includes('desktop')) return <Monitor className="w-4 h-4" />;
-  if (s.includes('storage')) return <HardDrive className="w-4 h-4" />;
-  if (s.includes('display')) return <Monitor className="w-4 h-4" />;
-  if (s.includes('peripheral')) return <Keyboard className="w-4 h-4" />;
-  if (s.includes('printer')) return <Printer className="w-4 h-4" />;
-  if (s.includes('security')) return <Shield className="w-4 h-4" />;
-  if (s.includes('network')) return <Wifi className="w-4 h-4" />;
-  if (s.includes('software')) return <FileCode className="w-4 h-4" />;
-  if (s.includes('mobility')) return <Briefcase className="w-4 h-4" />;
-  if (s.includes('cable')) return <Cable className="w-4 h-4" />;
-  if (s.includes('connector') || s.includes('converter')) return <Cpu className="w-4 h-4" />;
-  if (s.includes('accessories')) return <Layers className="w-4 h-4" />;
-  if (s.includes('telecom')) return <Phone className="w-4 h-4" />;
-  if (s.includes('mobile')) return <Smartphone className="w-4 h-4" />;
-  return <Layers className="w-4 h-4" />;
-};
+
+const DrawerCategoryIcon = ({ category, parent }) => <span aria-hidden="true" className="catalog-mark"><HeaderCategoryIcon name={category.name} icon={category.icon} size={17} fallback={<BrowseIcon name={category.name} fallback={browseIconKind(parent.name)} size={17} />} /></span>;
 
 const PublicLayout = () => {
   const { theme } = useSeasonalTheme();
@@ -164,6 +139,7 @@ const PublicLayout = () => {
 
   // CMS Footer state
   const [footerData, setFooterData] = useState(null);
+  const [openQr, setOpenQr] = useState(null);
 
   const activePhoneDisplay = footerData?.phone || CONTACT_PHONE_DISPLAY;
   const activePhoneLink = footerData?.phone
@@ -889,7 +865,7 @@ const PublicLayout = () => {
               >
                 <ShoppingCart className="w-5 h-5 stroke-[2.2]" />
                 {cartCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#f03a3a] text-white text-[10px] font-bold flex items-center justify-center shadow-xs select-none">
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#d32f2f] !text-[#fff] text-[10px] font-bold flex items-center justify-center shadow-xs select-none">
                     {cartCount > 99 ? '99+' : cartCount}
                   </span>
                 )}
@@ -1154,15 +1130,15 @@ const PublicLayout = () => {
             {categoryTree.map((header) => (
               <details key={header._id} className="group border-b border-[var(--store-border)]">
                 <summary className="flex cursor-pointer list-none items-center gap-3 px-3 py-3 text-sm font-medium text-[var(--store-text)] [&::-webkit-details-marker]:hidden">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--store-primary)]/10 text-[var(--store-primary)]">{getHeaderCategoryIcon(header.name, header.slug)}</span>
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--store-primary)]/10 text-[var(--store-primary)]">{<HeaderCategoryIcon name={header.name} icon={header.icon} size={22}/>}</span>
                   <span className="min-w-0 flex-1 truncate">{header.name}</span>
                   <ChevronDown className="h-4 w-4 shrink-0 text-[var(--store-muted)] transition-transform group-open:rotate-180" />
                 </summary>
                 <div className="space-y-1 bg-[var(--store-primary)]/[0.03] px-4 pb-3 pl-14 text-xs">
                   {header.mainCategories.map((main) => (
                     <div key={main._id} className="space-y-1">
-                      <Link className="block py-2 font-semibold text-[var(--store-text)]" to={buildCategoryPath(main, allCategories)}>{main.name}</Link>
-                      {main.subCategories.map((sub) => <Link key={sub._id} className="block py-1.5 pl-3 text-[var(--store-muted)]" to={buildCategoryPath(sub, allCategories)}>{sub.name}</Link>)}
+                      <Link className="flex items-center gap-2 py-2 font-semibold text-[var(--store-text)]" to={buildCategoryPath(main, allCategories)}>{header.mainCategories.some(item => item.icon) && <DrawerCategoryIcon category={main} parent={header} />}<span className="min-w-0 flex-1">{main.name}</span></Link>
+                      {main.subCategories.map((sub) => <Link key={sub._id} className="flex items-center gap-2 py-1.5 pl-3 text-[var(--store-muted)]" to={buildCategoryPath(sub, allCategories)}>{main.subCategories.some(item => item.icon) && <DrawerCategoryIcon category={sub} parent={main} />}<span className="min-w-0 flex-1">{sub.name}</span></Link>)}
                     </div>
                   ))}
                   <Link className="block pt-2 font-semibold text-[var(--store-primary)]" to={buildCategoryPath(header, allCategories)}>View all {header.name} →</Link>
@@ -1252,7 +1228,7 @@ const PublicLayout = () => {
                     >
                       {link.iconUrl && (
                         <img
-                          src={link.iconUrl}
+                          src={apiImageUrl(link.iconUrl)}
                           alt={link.label || 'Social icon'}
                           className="w-4 h-4 object-contain rounded-xs shrink-0"
                           onError={(e) => {
@@ -1322,22 +1298,22 @@ const PublicLayout = () => {
                       {bank.upiId && <><dt>UPI ID :</dt><dd className="break-all select-all">{bank.upiId}</dd></>}
                     </dl>
                     {bank.qrCodeUrl && (
-                      <div className="mt-4">
+                      <div className="footer-pay mt-4">
                         <p className="mb-2 text-xs font-semibold text-white/70">Scan &amp; Pay</p>
-                        <a
-                          href={bank.qrCodeUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex h-24 w-24 items-center justify-center transition-opacity hover:opacity-90"
-                          title="Click to view QR code"
+                        <button
+                          type="button"
+                          onClick={() => setOpenQr({ image: apiImageUrl(bank.qrCodeUrl), upiId: bank.upiId })}
+                          aria-label="Open payment QR code"
+                          aria-haspopup="dialog"
+                          className="footer-qr flex h-24 w-24 cursor-pointer items-center justify-center transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
                         >
                           <img
-                            src={bank.qrCodeUrl}
+                            src={apiImageUrl(bank.qrCodeUrl)}
                             loading="lazy" decoding="async" width={320} height={320}
                             alt="Payment QR Code"
                             className="max-h-full max-w-full object-contain"
                           />
-                        </a>
+                        </button>
                       </div>
                     )}
                   </div>
@@ -1379,6 +1355,12 @@ const PublicLayout = () => {
           {(footerData.copyrightText || '© {year} {company}. All Rights Reserved.').replace(/\{year\}/g, String(new Date().getFullYear())).replace(/\{company\}/g, footerData.companyName || '')}
         </p>
       </footer>}
+      <Modal isOpen={Boolean(openQr)} onClose={() => setOpenQr(null)} title="Scan & Pay" size="sm" className="footer-qr-dialog">
+        {openQr && <div className="flex flex-col items-center gap-3">
+          <img src={openQr.image} alt="Payment QR Code" className="footer-qr-large" />
+          {openQr.upiId && <p className="break-all text-center text-sm font-semibold">{openQr.upiId}</p>}
+        </div>}
+      </Modal>
       {!footerData && <footer className="store-footer w-full bg-[#111111] px-6 py-6 text-white/90 border-t border-[#2b2b2b]">
         <div className="storefront-container flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
           <Link to="/shipping-policy" className="hover:underline">Shipping Policy</Link>

@@ -31,10 +31,10 @@ for (const level of ['header', 'main', 'sub']) test(`category-only employee crea
   }
   const placeholder = level === 'header' ? 'e.g. Desktop Computers, Laptops, Security Systems' : level === 'main' ? 'e.g. Gaming Desktops, CCTV Cameras, Network Switches' : 'e.g. Dome Cameras, Bullet Cameras, PTZ Cameras';
   await dialog.getByPlaceholder(placeholder).fill(`Test ${level}`);
-  await dialog.locator('input[type=file]').setInputFiles(svg);
+  await dialog.locator('input[type=file]:not([aria-label$="category icon"])').setInputFiles(svg);
   await dialog.getByRole('button', { name: level === 'header' ? 'Create Header Category' : level === 'main' ? 'Create Main Category' : 'Create Subcategory', exact: true }).click();
   await expect(dialog).toHaveCount(0);
-  expect(payload.image).toBe('https://cdn.example.test/category.webp'); expect(uploads).toBe(1);
+  expect(payload.image).toBe('https://cdn.example.test/category.webp'); expect(uploads).toBe(1); expect(payload.icon).toBe('');
   await expect(page.getByRole('alert')).toContainText(/successfully|created/i);
   await page.getByRole('button', { name: 'Dismiss notification' }).click();
   await expect(page.getByRole('alert')).toHaveCount(0);

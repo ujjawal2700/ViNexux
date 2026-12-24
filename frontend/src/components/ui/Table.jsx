@@ -1,8 +1,9 @@
 import React from 'react';
+import { useTableCardLabels } from './TableCards';
 import { SkeletonTable } from './Skeleton';
 
-const wrapperClass = (className = '', scrollable = true) =>
-  `admin-table-scroll w-full ${scrollable ? 'overflow-auto' : 'overflow-visible'} rounded-2xl border border-border bg-card relative shadow-xs ${className}`;
+const wrapperClass = (className = '', scrollable = true, cards = scrollable) =>
+  `admin-table-scroll ${cards ? 'admin-table-cards' : ''} w-full ${scrollable ? 'overflow-auto' : 'overflow-visible'} rounded-2xl border border-border bg-card relative shadow-xs ${className}`;
 
 const theadClass = 'bg-muted text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border';
 const tbodyClass = 'divide-y divide-border font-medium';
@@ -10,7 +11,8 @@ const rowClass = 'hover:bg-muted/40 transition-colors';
 const headCellClass = (className = '') => `px-5 py-3.5 text-left ${className}`;
 const bodyCellClass = (className = '') => `px-5 py-4 text-sm text-left ${className}`;
 
-export const Table = ({ columns, data, isLoading = false, emptyMessage = 'No data available', className = '', children, scrollable = true }) => {
+export const Table = ({ columns, data, isLoading = false, emptyMessage = 'No data available', className = '', children, scrollable = true, cards = scrollable }) => {
+  const wrapper = useTableCardLabels(cards);
   if (isLoading) {
     return <SkeletonTable rows={Math.min(Math.max(data?.length || 5, 5), 8)} columns={columns?.length || 4} className={className} />;
   }
@@ -18,7 +20,7 @@ export const Table = ({ columns, data, isLoading = false, emptyMessage = 'No dat
   if (columns) {
     const rows = data || [];
     return (
-      <div className={wrapperClass(className, scrollable)}>
+      <div ref={wrapper} className={wrapperClass(className, scrollable, cards)}>
         <table className="w-full text-left text-sm text-foreground border-collapse">
           <thead className={theadClass}><tr>{columns.map((col, idx) => (
             <th key={col.key || idx} className={`px-5 py-3.5 ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left'} ${col.className || ''}`}>{col.header}</th>
@@ -35,7 +37,7 @@ export const Table = ({ columns, data, isLoading = false, emptyMessage = 'No dat
     );
   }
 
-  return <div className={wrapperClass(className, scrollable)}><table className="w-full text-left text-sm text-foreground border-collapse">{children}</table></div>;
+  return <div ref={wrapper} className={wrapperClass(className, scrollable, cards)}><table className="w-full text-left text-sm text-foreground border-collapse">{children}</table></div>;
 };
 
 const TableHeader = ({ children, className = '' }) => <thead className={`${theadClass} ${className}`}>{children}</thead>;

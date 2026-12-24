@@ -40,6 +40,9 @@ const normalizeApiBaseUrl = (raw) => {
 
 const API_BASE_URL = normalizeApiBaseUrl(import.meta.env.VITE_API_BASE_URL);
 
+// Images the API serves itself arrive as paths such as /content/footer-image/…
+export const apiImageUrl = (url) => (url?.startsWith('/content/') ? `${API_BASE_URL}${url}` : url);
+
 // Token memory store for access tokens
 let inMemoryAccessToken = null;
 let inMemoryAdminAccessToken = null;

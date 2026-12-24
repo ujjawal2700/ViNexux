@@ -18,6 +18,8 @@ import EmptyState from '../../components/ui/EmptyState';
 import ErrorState from '../../components/ui/ErrorState';
 import Toast from '../../components/ui/Toast';
 import Pagination from '../../components/ui/Pagination';
+import CategoryIconUpload from '../../components/admin/CategoryIconUpload';
+import HeaderCategoryIcon from '../../components/navigation/HeaderCategoryIcon';
 import { Plus, Edit2, Trash2, GitBranch, Search, Layers, FolderTree, Info, Lock, RotateCcw } from 'lucide-react';
 import { slugify, cleanCategorySlug, generateUniqueCategorySlug } from '../../utils/categoryUrls';
 
@@ -45,12 +47,14 @@ const AdminSubCategoriesPage = () => {
     slug: '',
     parentId: '',
     image: '',
+    icon: '',
     description: '',
     isActive: true,
     sortOrder: 0,
     filterDefinitions: [],
   });
   const [formSubmitting, setFormSubmitting] = useState(false);
+  const [categoryIconFile, setCategoryIconFile] = useState(null);
   const [categoryImageFile, setCategoryImageFile] = useState(null);
   const [formError, setFormError] = useState('');
 
@@ -154,12 +158,14 @@ const AdminSubCategoriesPage = () => {
 
   const handleOpenCreate = () => {
     setCategoryImageFile(null);
+    setCategoryIconFile(null);
     setEditingCategory(null);
     setFormData({
       name: '',
       slug: '',
       parentId: '',
       image: '',
+      icon: '',
       description: '',
       isActive: true,
       sortOrder: (subCategories.length || 0) + 1,
@@ -174,12 +180,14 @@ const AdminSubCategoriesPage = () => {
 
   const handleOpenEdit = (category) => {
     setCategoryImageFile(null);
+    setCategoryIconFile(null);
     setEditingCategory(category);
     setFormData({
       name: category.name || '',
       slug: cleanCategorySlug(category),
       parentId: category.parentId?._id || category.parentId || '',
       image: category.image || '',
+      icon: category.icon || '',
       description: category.description || '',
       isActive: category.isActive !== undefined ? category.isActive : true,
       sortOrder: category.sortOrder || 0,
@@ -212,6 +220,7 @@ const AdminSubCategoriesPage = () => {
       const uploadedImage = categoryImageFile
         ? await adminService.uploadCategoryImage(categoryImageFile)
         : null;
+      const uploadedIcon = categoryIconFile ? await adminService.uploadCategoryImage(categoryIconFile) : null;
       const computedSlug = generateUniqueCategorySlug(
         formData.name,
         formData.parentId,
@@ -224,6 +233,7 @@ const AdminSubCategoriesPage = () => {
         parentId: formData.parentId,
         categoryType: 'sub',
         image: uploadedImage?.data?.url || formData.image.trim() || undefined,
+        icon: uploadedIcon?.data?.url || formData.icon || '',
         description: formData.description.trim() || undefined,
         isActive: formData.isActive,
         sortOrder: Number(formData.sortOrder) || 0,
@@ -431,8 +441,8 @@ const AdminSubCategoriesPage = () => {
                   </Table.Cell>
                   <Table.Cell className="font-bold text-foreground text-xs">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
-                        <GitBranch className="w-4 h-4" />
+                      <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0 overflow-hidden">
+                        <HeaderCategoryIcon name={cat.name} icon={cat.icon} size={22} fallback={<GitBranch className="w-4 h-4" />} />
                       </div>
                       <div>
                         <div className="font-bold text-foreground text-xs">{cat.name}</div>
@@ -632,6 +642,8 @@ const AdminSubCategoriesPage = () => {
               <span>Slug is locked and automatically managed from Subcategory Name to prevent broken URLs.</span>
             </p>
           </FormField>
+
+          <CategoryIconUpload level="Sub" name={formData.name} icon={formData.icon} file={categoryIconFile} disabled={formSubmitting} onChange={(file, icon) => { setCategoryIconFile(file); setFormData(current => ({ ...current, icon })); }}/>
 
           <FormField
             label="Subcategory Photo or Banner (Optional)"

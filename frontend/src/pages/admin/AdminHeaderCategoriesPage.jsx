@@ -17,9 +17,10 @@ import EmptyState from '../../components/ui/EmptyState';
 import ErrorState from '../../components/ui/ErrorState';
 import Toast from '../../components/ui/Toast';
 import Pagination from '../../components/ui/Pagination';
-import { Plus, Edit2, Trash2, Layers, Search, ArrowUpDown, Lock, RotateCcw } from 'lucide-react';
+import { Plus, Edit2, Trash2, Layers, Lock, RotateCcw } from 'lucide-react';
 import { slugify, cleanCategorySlug } from '../../utils/categoryUrls';
-import CategoryIcon from '../../components/ui/CategoryIcon';
+import HeaderCategoryIcon from '../../components/navigation/HeaderCategoryIcon';
+import CategoryIconUpload from '../../components/admin/CategoryIconUpload';
 
 /**
  * Dedicated Header Category Management Page (Tier 1 Root Categories)
@@ -42,11 +43,13 @@ const AdminHeaderCategoriesPage = () => {
     name: '',
     slug: '',
     image: '',
+    icon: '',
     description: '',
     isActive: true,
     sortOrder: 0,
   });
   const [formSubmitting, setFormSubmitting] = useState(false);
+  const [categoryIconFile, setCategoryIconFile] = useState(null);
   const [categoryImageFile, setCategoryImageFile] = useState(null);
   const [formError, setFormError] = useState('');
 
@@ -120,11 +123,13 @@ const AdminHeaderCategoriesPage = () => {
 
   const handleOpenCreate = () => {
     setCategoryImageFile(null);
+    setCategoryIconFile(null);
     setEditingCategory(null);
     setFormData({
       name: '',
       slug: '',
       image: '',
+      icon: '',
       description: '',
       filterDefinitions: [],
       isActive: true,
@@ -139,11 +144,13 @@ const AdminHeaderCategoriesPage = () => {
 
   const handleOpenEdit = (category) => {
     setCategoryImageFile(null);
+    setCategoryIconFile(null);
     setEditingCategory(category);
     setFormData({
       name: category.name || '',
       slug: cleanCategorySlug(category),
       image: category.image || '',
+      icon: category.icon || '',
       description: category.description || '',
       filterDefinitions: category.filterDefinitions || [],
       isActive: category.isActive !== undefined ? category.isActive : true,
@@ -171,12 +178,14 @@ const AdminHeaderCategoriesPage = () => {
       const uploadedImage = categoryImageFile
         ? await adminService.uploadCategoryImage(categoryImageFile)
         : null;
+      const uploadedIcon = categoryIconFile ? await adminService.uploadCategoryImage(categoryIconFile) : null;
       const computedSlug = slugify(formData.name) || cleanCategorySlug(formData);
       const payload = {
         name: formData.name.trim(),
         slug: computedSlug,
         parentId: null, // Always root / Header Category
         image: uploadedImage?.data?.url || formData.image.trim() || undefined,
+        icon: uploadedIcon?.data?.url || formData.icon || '',
         description: formData.description.trim() || undefined,
         isActive: formData.isActive,
         sortOrder: Number(formData.sortOrder) || 0,
@@ -345,7 +354,7 @@ const AdminHeaderCategoriesPage = () => {
                   </Table.Cell>
                   <Table.Cell className="font-bold text-foreground text-xs">
                     <div className="flex items-center gap-2.5">
-                      <CategoryIcon name={cat.name} containerClassName="w-8 h-8 rounded-lg" className="w-4 h-4" />
+                      <HeaderCategoryIcon name={cat.name} icon={cat.icon} size={25} />
                       <div>
                         <div className="font-bold text-foreground text-xs">{cat.name}</div>
                         {cat.description && (
@@ -492,6 +501,8 @@ const AdminHeaderCategoriesPage = () => {
               <span>Slug is locked and automatically managed from Department Name to prevent broken URLs.</span>
             </p>
           </FormField>
+
+          <CategoryIconUpload name={formData.name} icon={formData.icon} file={categoryIconFile} disabled={formSubmitting} onChange={(file, icon) => { setCategoryIconFile(file); setFormData(current => ({ ...current, icon })); }}/>
 
           <FormField
             label="Department Photo or Banner (Optional)"

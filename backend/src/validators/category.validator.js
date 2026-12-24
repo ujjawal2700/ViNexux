@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import mongoose from 'mongoose';
 
+const categoryIconSchema = z.string().trim().max(2048).refine(value => !value || /^https?:\/\//i.test(value) || /^\/(?!\/)/.test(value), 'Choose a valid icon URL').optional();
+
 const isValidObjectId = (val) => mongoose.Types.ObjectId.isValid(val);
 
 const filterDefinitionSchema = z.object({
@@ -51,6 +53,7 @@ export const createCategorySchema = {
         message: 'Invalid parentId format. Must be a valid MongoDB ObjectId',
       }),
     image: z.string().trim().optional(),
+    icon: categoryIconSchema,
     description: z
       .string()
       .trim()
@@ -94,6 +97,7 @@ export const updateCategorySchema = {
         message: 'Invalid parentId format. Must be a valid MongoDB ObjectId',
       }),
     image: z.string().trim().optional(),
+    icon: categoryIconSchema,
     description: z
       .string()
       .trim()

@@ -1,0 +1,29 @@
+/* Dark appearance for utility colours used directly in storefront, account and
+   sign-in screens. Shades already covered for every screen are in appearance.css. */
+.dark :is(.storefront-theme, .auth-scene) :is(.text-gray-950, .text-slate-950, .text-black, [class~="text-[#420b45]"]) { color: var(--store-text); }
+.dark :is(.storefront-theme, .auth-scene) :is(.text-gray-400, .text-slate-400, .text-slate-700, [class~="text-[#9a6870]"], [class~="text-[#664448]"]) { color: var(--store-muted); }
+.dark :is(.storefront-theme, .auth-scene) :is([class~="text-[#800020]"], [class~="hover:text-[#800020]"]:hover) { color: var(--store-primary); }
+.dark :is(.storefront-theme, .auth-scene) :is([class~="text-[#005ca9]"]) { color: #b7caff; }
+.dark :is(.storefront-theme, .auth-scene) :is(.text-rose-500, .text-red-500, .text-rose-600, .text-red-700, .text-rose-900) { color: #f4a5be; }
+.dark :is(.storefront-theme, .auth-scene) :is(.text-emerald-600, .text-emerald-900, .text-green-600) { color: #8ce3bd; }
+.dark :is(.storefront-theme, .auth-scene) :is(.text-amber-600, .text-amber-900, .text-amber-950) { color: #f0ca8a; }
+.dark :is(.storefront-theme, .auth-scene) .bg-red-50 { background-color: #392733; }
+.dark :is(.storefront-theme, .auth-scene) .bg-purple-50 { background-color: #30294a; }
+.dark :is(.storefront-theme, .auth-scene) :is(.bg-gray-200, .bg-slate-200) { background-color: var(--store-border); }
+.dark :is(.storefront-theme, .auth-scene) [class~="hover:bg-[#fff9fa]"]:hover { background-color: #302434; }
+.dark :is(.storefront-theme, .auth-scene) :is([class~="hover:bg-gray-50"], [class~="hover:bg-gray-100"], [class~="hover:bg-slate-50"], [class~="hover:bg-slate-100"]):hover { background-color: #2a3345; }
+.dark :is(.storefront-theme, .auth-scene) :is(.border-slate-300, [class~="border-gray-200/80"]) { border-color: var(--store-border); }
+.dark :is(.storefront-theme, .auth-scene) :is(.border-rose-200, .border-red-100, .border-red-200) { border-color: #70415a; }
+.dark :is(.storefront-theme, .auth-scene) .border-emerald-200 { border-color: #2f5f51; }
+.dark :is(.storefront-theme, .auth-scene) .border-amber-200 { border-color: #66543a; }
+.dark :is(.storefront-theme, .auth-scene) .border-purple-200 { border-color: #51477a; }
+/* White labels need the deeper action colour behind them, not the pink accent. */
+.dark :is(.storefront-theme, .auth-scene) .bg-primary.text-white { background-color: var(--store-action); color: #fff; }
+.dark :is(.storefront-theme, .auth-scene) .bg-primary.text-white:is(a, button):hover { background-color: #bf355f; }
+.dark :is(.storefront-theme, .auth-scene) .offer-status-live { background: #19372f; color: #8ce3bd; }
+.dark .storefront-theme .offer-detail-copy details { border-color: var(--store-border); }
+
+/* Light grey is fine for icons but too faint for words, in either appearance. */
+:is(.storefront-theme, .auth-scene) :is(p, span, button).text-gray-400 { color: var(--store-muted); }
+.storefront-theme .offer-how > div > span { color: #80405c; }
+.dark .storefront-theme .offer-how > div > span { color: #f5b0c7; }

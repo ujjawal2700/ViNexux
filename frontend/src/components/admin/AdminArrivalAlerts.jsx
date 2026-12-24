@@ -3,7 +3,7 @@ import './admin-arrivals.css';
 import { customerTypeLabel } from '../../../../shared/adminRecordRouting.js';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BellRing, X, ArrowUpRight } from 'lucide-react';
+import { BellRing, Volume2, X, ArrowUpRight } from 'lucide-react';
 import apiClient from '../../api/axios';
 import { isSuperAdmin } from '../../../../shared/adminAccess.js';
 import { playAdminArrivalSound, unlockNotificationSound, isNotificationSoundReady, enableEnquiryNotificationSound } from '../../utils/enquiryNotificationSound';
@@ -69,7 +69,7 @@ function ArrivalAlerts({ account }) {
   }, [allowed]);
   if (!allowed) return null;
   return <>
-    <button type="button" data-notification-sound-control className="rounded-lg border border-border px-2 py-1.5 text-xs font-semibold text-primary" onClick={async () => { await unlockNotificationSound(); setSoundReady(isNotificationSoundReady()); if (soundReady) playAdminArrivalSound(`test:${Date.now()}`); }}>{soundReady ? 'Test alert sound' : 'Enable alert sound'}</button>
+    <button type="button" data-notification-sound-control aria-label={soundReady ? 'Test alert sound' : 'Enable alert sound'} title={soundReady ? 'Test alert sound' : 'Enable alert sound'} className="admin-header-button text-primary" onClick={async () => { await unlockNotificationSound(); setSoundReady(isNotificationSoundReady()); if (soundReady) playAdminArrivalSound(`test:${Date.now()}`); }}>{soundReady ? <Volume2 size={17} /> : <BellRing size={17} />}<span className="hidden xl:inline">{soundReady ? 'Test alert sound' : 'Enable alert sound'}</span>{!soundReady && <i className="admin-header-dot xl:hidden" aria-hidden="true" />}</button>
     {queue.length > 0 && <aside aria-label="Incoming notifications" className="admin-arrival-stack">
       <header><span><BellRing size={17}/>Incoming activity</span><strong>{queue.length}</strong></header>
       <div className="admin-arrival-list" aria-live="polite" aria-relevant="additions removals">

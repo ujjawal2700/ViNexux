@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Flame, Search, Store, X } from 'lucide-react';
 import productService from '../../services/productService';
 import { buildBrandUrl, buildProductPath, slugify } from '../../utils/categoryUrls';
+import HeaderCategoryIcon from './HeaderCategoryIcon';
 import BrowseIcon, { browseIconKind } from './BrowseIcon';
 import './catalog-navigation.css';
 
@@ -10,6 +11,8 @@ const compactLabel = name => ({'4g/wifi/solar camera':'4G · Wi-Fi · Solar','ip
 const segment=item=>item.slug || slugify(item.name);
 // Beside an icon, laptop-width bars need only the distinguishing words.
 const shortLabel=name => ({'all products':'All','4g/wifi/solar camera':'4G · Solar','ip/hd camera':'IP Cameras'}[name.toLowerCase()] || compactLabel(name));
+// Uploaded and default icons share one fixed box, so names always line up.
+const CategoryMark=({category,parent,size=18,className='catalog-mark'})=><span className={className} aria-hidden="true"><HeaderCategoryIcon name={category.name} icon={category.icon} size={size} fallback={<BrowseIcon name={category.name} fallback={browseIconKind(parent.name)} size={size}/>}/></span>;
 function BrandMark({brand}) {
   const [failed,setFailed]=useState(false);
   return <span className="catalog-brand-mark" aria-hidden="true">{brand.logo?.url && !failed ? <img src={brand.logo.url} alt="" loading="lazy" decoding="async" onError={()=>setFailed(true)}/> : <Store size={20}/>}</span>;
@@ -73,7 +76,7 @@ export default function StorefrontBrowseNav({categories=[],brands=[],loading,err
           {categories.map(category=>{
             const path=`/${category.slug || slugify(category.name)}`,hasChildren=Boolean(category.mainCategories?.length),expanded=visible && panel?.kind==='category' && panel?.id===category._id;
             return <Link key={category._id} to={path} aria-label={category.name} aria-current={pathname===path || pathname.startsWith(`${path}/`)?'page':undefined} aria-expanded={hasChildren?expanded:undefined} aria-controls={hasChildren?'catalog-category':undefined}
-              className={`catalog-category ${expanded?'is-open':''}`} onClick={close} onMouseEnter={event=>hover(hasChildren?'category':null,category._id,event)} onKeyDown={event=>hasChildren && keyboard(event,'category',category._id)}><BrowseIcon name={category.name} size={19}/><span className="catalog-label-full">{compactLabel(category.name)}</span><span className="catalog-label-short">{shortLabel(category.name)}</span>{hasChildren && <ChevronDown className="catalog-chevron" size={13}/>}</Link>;
+              className={`catalog-category ${expanded?'is-open':''}`} onClick={close} onMouseEnter={event=>hover(hasChildren?'category':null,category._id,event)} onKeyDown={event=>hasChildren && keyboard(event,'category',category._id)}><HeaderCategoryIcon name={category.name} icon={category.icon} size={21}/><span className="catalog-label-full">{compactLabel(category.name)}</span><span className="catalog-label-short">{shortLabel(category.name)}</span>{hasChildren && <ChevronDown className="catalog-chevron" size={13}/>}</Link>;
           })}
         </div>
         {scroll.right && <button type="button" className="catalog-scroll is-right" aria-label="Scroll categories right" onClick={()=>rail.current.scrollBy({left:300,behavior:'smooth'})}><ChevronRight size={17}/></button>}
@@ -81,7 +84,7 @@ export default function StorefrontBrowseNav({categories=[],brands=[],loading,err
       <Link to="/trending" className="catalog-trending" aria-label="Trending" aria-current={pathname==='/trending'?'page':undefined} aria-expanded={visible && panel?.kind==='trending'} aria-controls="catalog-trending" onMouseEnter={event=>hover('trending',null,event)} onClick={close} onKeyDown={event=>keyboard(event,'trending',null)}><Flame size={19}/><span>Trending</span><ArrowRight className="catalog-trending-arrow" size={15}/></Link>
     </div>
     {visible && (panel.kind!=='category' || header?.mainCategories?.length>0) && <div ref={popup} id={`catalog-${panel.kind==='brands'?'brands':panel.kind==='trending'?'trending':'category'}`} className={`catalog-popup catalog-popup-${panel.kind}`} style={{'--columns':panel.kind==='category'?columns:undefined,width:`min(${panel.kind==='brands'?Math.max(560,Math.min(4,brands.length)*200):panel.kind==='trending'?560:groups.length?Math.max(560,columns*236+32):[360,560,780][columns-1]}px,calc(100% - 32px))`}} onMouseEnter={hold}>
-      <div className="catalog-popup-title"><div><span className="catalog-title-icon" aria-hidden="true">{panel.kind==='brands'?<Store size={20}/>:panel.kind==='trending'?<Flame size={20}/>:<BrowseIcon name={header.name} size={22}/>}</span><div><h2>{panel.kind==='brands'?'The brand directory':panel.kind==='trending'?'Trending now':header.name}</h2><p>{panel.kind==='brands'?'Shop genuine products by maker':panel.kind==='trending'?'What buyers are choosing right now':`${mains.length} ${mains.length===1?'collection':'collections'} to explore`}</p></div></div>
+      <div className="catalog-popup-title"><div><span className="catalog-title-icon" aria-hidden="true">{panel.kind==='brands'?<Store size={20}/>:panel.kind==='trending'?<Flame size={20}/>:<HeaderCategoryIcon name={header.name} icon={header.icon} size={22}/>}</span><div><h2>{panel.kind==='brands'?'The brand directory':panel.kind==='trending'?'Trending now':header.name}</h2><p>{panel.kind==='brands'?'Shop genuine products by maker':panel.kind==='trending'?'What buyers are choosing right now':`${mains.length} ${mains.length===1?'collection':'collections'} to explore`}</p></div></div>
         {panel.kind==='brands' ? <label className="catalog-brand-search"><Search size={16}/><input ref={brandSearchInput} type="search" aria-label="Find a brand" placeholder="Find a brand" value={brandSearch} onChange={event=>setBrandSearch(event.target.value)}/></label> : <Link to={panel.kind==='trending'?'/trending':headerPath} onClick={close}>View all<ArrowRight size={16}/></Link>}
         <button type="button" aria-label="Close browse menu" onClick={()=>{close();trigger.current?.focus();}}><X size={19}/></button>
       </div>
@@ -89,10 +92,10 @@ export default function StorefrontBrowseNav({categories=[],brands=[],loading,err
         {trendingError ? <div className="catalog-empty"><p role="alert">{trendingError}</p><button type="button" onClick={()=>setTrendingError('')}>Try again</button></div> : !trending ? <p className="catalog-empty" role="status">Loading trending products…</p> : !trending.length ? <p className="catalog-empty">New favourites are on their way. Explore the catalogue.</p> : trending.map(product=><Link key={product._id} to={buildProductPath(product)} onClick={close}><span className="catalog-trend-image">{product.images?.[0]?.url ? <img src={product.images[0].url} alt="" loading="lazy"/> : <Flame size={26}/>}</span><span><small>{product.brandId?.name || 'In demand'}</small><strong>{product.name}</strong></span><ArrowRight size={17}/></Link>)}
       </div> : <div className="catalog-collections">
         {groups.length>0 && <div className="catalog-groups">{groups.map(main=>{const path=`${headerPath}/${segment(main)}`;return <section key={main._id} className="catalog-group" aria-label={main.name}>
-          <Link className="catalog-group-title" to={path} onClick={close}><BrowseIcon name={main.name} fallback={browseIconKind(header.name)} size={19}/><span>{main.name}</span></Link>
-          <ul>{main.subCategories.map(sub=><li key={sub._id}><Link to={`${path}/${segment(sub)}`} onClick={close}><span>{sub.name}</span><ArrowRight size={15}/></Link></li>)}</ul>
+          <Link className="catalog-group-title" to={path} onClick={close}><CategoryMark category={main} parent={header}/><span>{main.name}</span></Link>
+          <ul>{main.subCategories.map((sub,_,subs)=><li key={sub._id}><Link to={`${path}/${segment(sub)}`} onClick={close}>{subs.some(item=>item.icon) && <CategoryMark category={sub} parent={main} size={17}/>}<span>{sub.name}</span><ArrowRight size={15}/></Link></li>)}</ul>
         </section>;})}</div>}
-        {singles.length>0 && <div className="catalog-singles">{groups.length>0 && <h3>More in {header.name}</h3>}<div className="catalog-tiles">{singles.map(main=><Link key={main._id} className="catalog-tile" to={`${headerPath}/${segment(main)}`} onClick={close}><span className="catalog-tile-icon"><BrowseIcon name={main.name} fallback={browseIconKind(header.name)} size={21}/></span><strong>{main.name}</strong><ArrowRight size={16}/></Link>)}</div></div>}
+        {singles.length>0 && <div className="catalog-singles">{groups.length>0 && <h3>More in {header.name}</h3>}<div className="catalog-tiles">{singles.map(main=><Link key={main._id} className="catalog-tile" to={`${headerPath}/${segment(main)}`} onClick={close}><CategoryMark category={main} parent={header} size={21} className="catalog-tile-icon"/><strong>{main.name}</strong><ArrowRight size={16}/></Link>)}</div></div>}
       </div>}
     </div>}
   </nav>;

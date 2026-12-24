@@ -65,7 +65,7 @@ const TABS = [
   {
     id: "variants",
     label: "Pricing & Media",
-    subtitle: "Standard & dealer prices, gallery photos",
+    subtitle: "Customer & dealer prices, gallery photos",
     icon: Layers,
   },
   {
@@ -1236,7 +1236,7 @@ const AdminProductDetailPage = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-3 justify-end">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 sm:justify-end [&>button]:whitespace-nowrap max-sm:[&>button]:flex-1 max-sm:[&>button]:px-2">
           <Button
             type="button"
             variant="outline"

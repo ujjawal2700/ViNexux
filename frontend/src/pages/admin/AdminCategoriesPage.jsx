@@ -1,3 +1,5 @@
+import HeaderCategoryIcon from '../../components/navigation/HeaderCategoryIcon';
+import CategoryIconUpload from '../../components/admin/CategoryIconUpload';
 import { categoryTypeOf } from '../../../../shared/categoryHierarchy.js';
 import useAuth from '../../hooks/useAuth';
 import { canAdmin } from '../../../../shared/adminAccess.js';
@@ -17,7 +19,6 @@ import {
   Info,
   Plus
 } from 'lucide-react';
-import CategoryIcon from '../../components/ui/CategoryIcon';
 
 /**
  * Category hierarchy with contextual category creation.
@@ -27,16 +28,19 @@ const AdminCategoriesPage = () => {
   const { adminUser, user } = useAuth();
   const canWrite = canAdmin(adminUser || user, 'categories', 'write');
   const [createTarget, setCreateTarget] = useState(null);
+  const [categoryIconFile, setCategoryIconFile] = useState(null);
   const [categoryName, setCategoryName] = useState('');
   const [saving, setSaving] = useState(false), [createError, setCreateError] = useState('');
   const openCreate = (type, parent) => {
+    setCategoryIconFile(null);
     setCreateTarget({ type, parent }); setCategoryName(''); setCreateError('');
   };
   const createCategory = async event => {
     event.preventDefault(); if (saving) return;
     setSaving(true); setCreateError('');
     try {
-      const response = await adminService.createCategory({ name: categoryName.trim(), categoryType: createTarget.type, parentId: createTarget.parent?._id || null });
+      const uploadedIcon = categoryIconFile ? await adminService.uploadCategoryImage(categoryIconFile) : null;
+      const response = await adminService.createCategory({ icon: uploadedIcon?.data?.url, name: categoryName.trim(), categoryType: createTarget.type, parentId: createTarget.parent?._id || null });
       const created = response.data;
       if (createTarget.type === 'header') { setSelectedHeaderId(created._id); setSelectedMainId(null); setSelectedSubId(null); }
       if (createTarget.type === 'main') { setSelectedMainId(created._id); setSelectedSubId(null); }
@@ -277,7 +281,7 @@ const AdminCategoriesPage = () => {
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                          <CategoryIcon name={cat.name} containerClassName="w-8 h-8 rounded-lg" className="w-4 h-4" />
+                          <HeaderCategoryIcon name={cat.name} icon={cat.icon} size={24} />
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5">
                               <span className="text-xs font-bold truncate">{cat.name}</span>
@@ -379,8 +383,8 @@ const AdminCategoriesPage = () => {
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                          <div className="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
-                            <FolderTree className="w-3.5 h-3.5" />
+                          <div className="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center shrink-0 overflow-hidden">
+                            <HeaderCategoryIcon name={cat.name} icon={cat.icon} size={22} fallback={<FolderTree className="w-3.5 h-3.5" />} />
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5">
@@ -481,8 +485,8 @@ const AdminCategoriesPage = () => {
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                          <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                            <GitBranch className="w-3.5 h-3.5" />
+                          <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 overflow-hidden">
+                            <HeaderCategoryIcon name={cat.name} icon={cat.icon} size={22} fallback={<GitBranch className="w-3.5 h-3.5" />} />
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5">
@@ -518,6 +522,7 @@ const AdminCategoriesPage = () => {
         description={createTarget?.parent ? `Inside ${createTarget.parent.name}` : 'Create a top-level header category.'}>
         <form onSubmit={createCategory} className="space-y-4">
           <label className="block text-sm font-semibold">Category name<input aria-label="Category name" autoFocus required minLength={2} maxLength={100} value={categoryName} onChange={event => setCategoryName(event.target.value)} className="mt-2 block w-full rounded-lg border border-border px-3 py-2" /></label>
+          {createTarget && <CategoryIconUpload level={{ header: 'Header', main: 'Main', sub: 'Sub' }[createTarget.type]} name={categoryName} file={categoryIconFile} disabled={saving} onChange={file => setCategoryIconFile(file)}/>}
           {createError && <p role="alert" className="text-sm text-rose-700">{createError}</p>}
           <Button type="submit" disabled={saving}>{saving ? 'Creating…' : 'Create category'}</Button>
         </form>

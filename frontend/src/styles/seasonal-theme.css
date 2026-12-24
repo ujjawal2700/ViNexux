@@ -75,20 +75,6 @@
 @keyframes theme-glow { from { opacity: .45; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .theme-motion span { animation: none; } }
 @media (max-width: 640px) { .theme-decoration span:nth-child(2n) { display: none; } }
-@media (max-width: 639px) {
-  .store-footer { padding: 20px 16px 0; }
-  .store-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 18px; padding-bottom: 24px; }
-  .store-footer-grid > div { min-width: 0; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
-  .store-footer .footer-contact, .store-footer .footer-bank, .store-footer .footer-support { grid-column: 1 / -1; }
-  .store-footer h4 { font-size: 16px; line-height: 1.3; }
-  .store-footer-grid > div > .mb-4 { margin-bottom: 10px; }
-  .store-footer p, .store-footer dl, .store-footer .footer-contact a { font-size: 13px; line-height: 1.5; }
-  .store-footer .footer-contact > :not(:first-child) { margin-top: 8px; }
-  .store-footer .footer-information .flex { flex-wrap: wrap; gap: 0; }
-  .store-footer .footer-information > .flex { column-gap: 12px; }
-  .store-footer .footer-about .pt-4 { padding-top: 10px; }
-  .store-footer > p { font-size: 11px; padding-top: 12px; padding-bottom: 12px; }
-}
 
 /* Keep catalog cards defined even against a white storefront background. */
 .storefront-theme .theme-product-card {

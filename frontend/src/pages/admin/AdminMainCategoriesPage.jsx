@@ -18,9 +18,10 @@ import EmptyState from '../../components/ui/EmptyState';
 import ErrorState from '../../components/ui/ErrorState';
 import Toast from '../../components/ui/Toast';
 import Pagination from '../../components/ui/Pagination';
+import CategoryIconUpload from '../../components/admin/CategoryIconUpload';
+import HeaderCategoryIcon from '../../components/navigation/HeaderCategoryIcon';
 import { Plus, Edit2, Trash2, FolderTree, Search, Layers, Lock, RotateCcw } from 'lucide-react';
 import { slugify, cleanCategorySlug, generateUniqueCategorySlug } from '../../utils/categoryUrls';
-import CategoryIcon from '../../components/ui/CategoryIcon';
 
 /**
  * Dedicated Main Category Management Page (Tier 2 Categories)
@@ -45,12 +46,14 @@ const AdminMainCategoriesPage = () => {
     slug: '',
     parentId: '',
     image: '',
+    icon: '',
     description: '',
     isActive: true,
     sortOrder: 0,
     filterDefinitions: [],
   });
   const [formSubmitting, setFormSubmitting] = useState(false);
+  const [categoryIconFile, setCategoryIconFile] = useState(null);
   const [categoryImageFile, setCategoryImageFile] = useState(null);
   const [formError, setFormError] = useState('');
 
@@ -145,12 +148,14 @@ const AdminMainCategoriesPage = () => {
 
   const handleOpenCreate = () => {
     setCategoryImageFile(null);
+    setCategoryIconFile(null);
     setEditingCategory(null);
     setFormData({
       name: '',
       slug: '',
       parentId: '', // unselected by default
       image: '',
+      icon: '',
       description: '',
       isActive: true,
       sortOrder: (mainCategories.length || 0) + 1,
@@ -165,12 +170,14 @@ const AdminMainCategoriesPage = () => {
 
   const handleOpenEdit = (category) => {
     setCategoryImageFile(null);
+    setCategoryIconFile(null);
     setEditingCategory(category);
     setFormData({
       name: category.name || '',
       slug: cleanCategorySlug(category),
       parentId: category.parentId?._id || category.parentId || '',
       image: category.image || '',
+      icon: category.icon || '',
       description: category.description || '',
       isActive: category.isActive !== undefined ? category.isActive : true,
       sortOrder: category.sortOrder || 0,
@@ -203,6 +210,7 @@ const AdminMainCategoriesPage = () => {
       const uploadedImage = categoryImageFile
         ? await adminService.uploadCategoryImage(categoryImageFile)
         : null;
+      const uploadedIcon = categoryIconFile ? await adminService.uploadCategoryImage(categoryIconFile) : null;
       const computedSlug = generateUniqueCategorySlug(
         formData.name,
         formData.parentId,
@@ -214,6 +222,7 @@ const AdminMainCategoriesPage = () => {
         slug: computedSlug,
         parentId: formData.parentId,
         image: uploadedImage?.data?.url || formData.image.trim() || undefined,
+        icon: uploadedIcon?.data?.url || formData.icon || '',
         description: formData.description.trim() || undefined,
         isActive: formData.isActive,
         sortOrder: Number(formData.sortOrder) || 0,
@@ -294,7 +303,7 @@ const AdminMainCategoriesPage = () => {
 
       {/* Filter Bar */}
       <div className="bg-white border border-gray-200 rounded-2xl p-3 sm:p-4 shadow-2xs">
-        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+        <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
           {/* Search Input on the left */}
           <div className="flex-1 min-w-[240px] max-w-md">
             <SearchInput
@@ -305,7 +314,7 @@ const AdminMainCategoriesPage = () => {
           </div>
 
           {/* Filter Dropdowns on the right */}
-          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 w-full md:w-auto">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 w-full xl:w-auto">
             {/* Header Category Filter */}
             <div className="w-full sm:w-56 shrink-0">
               <Select
@@ -407,8 +416,8 @@ const AdminMainCategoriesPage = () => {
                   </Table.Cell>
                   <Table.Cell className="font-bold text-foreground text-xs">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-800 flex items-center justify-center shrink-0">
-                        <FolderTree className="w-4 h-4" />
+                      <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-800 flex items-center justify-center shrink-0 overflow-hidden">
+                        <HeaderCategoryIcon name={cat.name} icon={cat.icon} size={22} fallback={<FolderTree className="w-4 h-4" />} />
                       </div>
                       <div>
                         <div className="font-bold text-foreground text-xs">{cat.name}</div>
@@ -607,6 +616,8 @@ const AdminMainCategoriesPage = () => {
               <span>Slug is locked and automatically managed from Category Name to prevent broken URLs.</span>
             </p>
           </FormField>
+
+          <CategoryIconUpload level="Main" name={formData.name} icon={formData.icon} file={categoryIconFile} disabled={formSubmitting} onChange={(file, icon) => { setCategoryIconFile(file); setFormData(current => ({ ...current, icon })); }}/>
 
           <FormField
             label="Category Photo or Banner (Optional)"

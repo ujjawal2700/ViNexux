@@ -33,9 +33,9 @@ const ImageContent = ({
       )}
 
       {hasError || !(src || fallbackSrc) ? (
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-muted text-[#9a6870] p-4 text-center">
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-muted text-muted-foreground p-4 text-center">
           <ImageOff className="w-6 h-6 mb-1 opacity-60" />
-          <span className="text-[10px] uppercase font-bold tracking-wider opacity-60">No Preview Available</span>
+          <span className="text-[10px] uppercase font-bold tracking-wider">No Preview Available</span>
         </div>
       ) : (
         <img

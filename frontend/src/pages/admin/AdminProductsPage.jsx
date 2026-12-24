@@ -417,7 +417,7 @@ const AdminProductsPage = () => {
         />
       ) : (
         <div className="space-y-4">
-          <Table className="[&_th]:px-3 [&_th]:py-2.5 [&_td]:px-3 [&_td]:py-2">
+          <Table className="admin-product-table [&_th]:px-3 [&_th]:py-2.5 [&_td]:px-3 [&_td]:py-2">
             <Table.Header>
               <Table.Row>
                 <Table.Head>Image</Table.Head>

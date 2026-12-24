@@ -18,6 +18,14 @@ import { ShieldAlert, Eye, LogOut, Laptop, Smartphone, Globe, Clock, Trash2 } fr
 const profilePath = (user, role) => !user?._id ? null : role === 'admin' ? (user.isEmployee ? `/admin/access/employees/${user._id}` : `/admin/super-admins/${user._id}`) : role === 'installer' ? `/admin/installers/${user._id}` : role === 'dealer' ? `/admin/dealer-accounts/${user.dealerProfileId || user._id}` : `/admin/customers/${user._id}`;
 const SessionUserName = ({ user, role }) => { const path = profilePath(user, role); const name = user.fullName || user.name || 'Unknown user'; return path ? <Link to={path} className="font-semibold text-primary underline underline-offset-2">{name}</Link> : <span>{name}</span>; };
 
+const ROLE_BADGES = {
+  admin: 'bg-rose-50 text-rose-800 border-rose-200',
+  dealer: 'bg-purple-50 text-purple-800 border-purple-200',
+  installer: 'bg-amber-50 text-amber-800 border-amber-200',
+  customer: 'bg-blue-50 text-blue-800 border-blue-200',
+};
+const roleLabel = (role, user) => role === 'admin' ? (user.isEmployee ? 'Employee' : 'Super admin') : { dealer: 'Dealer', installer: 'Installer', customer: 'Customer' }[role] || 'Unknown';
+
 const AdminSessionsPage = () => {
   const [sessions, setSessions] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 20, totalPages: 1, total: 0 });
@@ -172,6 +180,7 @@ const AdminSessionsPage = () => {
               { value: '', label: 'All User Roles' },
               { value: 'customer', label: 'Customers' },
               { value: 'dealer', label: 'Dealers' },
+              { value: 'installer', label: 'Installers' },
               { value: 'admin', label: 'Super admins / employees' },
             ],
           },
@@ -244,14 +253,8 @@ const AdminSessionsPage = () => {
                       </div>
                     </Table.Cell>
                     <Table.Cell>
-                      <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${
-                        roleStr === 'admin'
-                          ? 'bg-rose-50 text-rose-800 border-rose-200'
-                          : roleStr === 'dealer'
-                          ? 'bg-purple-50 text-purple-800 border-purple-200'
-                          : 'bg-blue-50 text-blue-800 border-blue-200'
-                      }`}>
-                        {roleStr === 'admin' ? userObj.isEmployee ? 'Employee' : 'Super admin' : roleStr === 'dealer' ? 'Dealer' : 'Customer'}
+                      <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${ROLE_BADGES[roleStr] || 'bg-muted text-foreground border-border'}`}>
+                        {roleLabel(roleStr, userObj)}
                       </span>
                     </Table.Cell>
                     <Table.Cell className="font-mono text-xs text-muted-foreground">

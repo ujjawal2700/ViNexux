@@ -1,0 +1,50 @@
+// Realistic storefront content (long names, sale prices, out-of-stock items,
+// filled account records) for layout and dark-appearance checks.
+import {cctvCatalog,quoteCustomerFixture,quoteSelectionFixture,quoteSettingsFixture} from '../fixtures/cctvQuote.js';
+import {calculateCctvQuote} from '../../shared/cctvQuote.js';
+import {calculateManualQuotation} from '../../shared/adminQuotation.js';
+const ID='507f1f77bcf86cd799439011',cid=n=>`607f1f77bcf86cd7994390${String(n).padStart(2,'0')}`,now=new Date().toISOString(),week=new Date(Date.now()+7*864e5).toISOString();
+const art=color=>`data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect x="80" y="65" width="240" height="170" rx="28" fill="${color}"/><circle cx="200" cy="150" r="54" fill="#172331"/></svg>`).toString('base64')}`;
+const wide=color=>`data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="500"><rect width="1200" height="500" fill="${color}"/></svg>`).toString('base64')}`;
+const cat=(n,name,slug,parentId=null)=>({_id:cid(n),name,slug,parentId,isActive:true,image:{url:art('#48789b')}});
+export const categories=[cat(1,'Electronics','electronics'),cat(2,'Computers & Accessories','computers',cid(1)),cat(3,'Laptops','laptops',cid(2)),cat(4,'4G/Wifi/Solar Camera','cameras'),cat(5,'IP Cameras','ip-cameras',cid(4)),cat(6,'Outdoor cameras','outdoor-cameras',cid(5)),...['NVR/DVR','IP/HD Camera','Networking','Storage','Power Supply/UPS','Cables','Router','Accessories'].map((name,i)=>cat(20+i,name,`collection-${i}`))];
+const brand=(name,slug)=>({_id:cid(slug.length+40),name,slug,count:12,isActive:true,logo:{url:art('#b03050')}});
+const brands=[brand('Acme','acme'),brand('Trueview','trueview'),brand('CP Plus Technologies','cp-plus-tech'),brand('SanDisk','sandisk')];
+const names=['Trueview 4MP Wi-Fi Dual Lens Outdoor PTZ Security Camera with Night Vision and Two-way Audio','CP Plus 8 Channel NVR','SanDisk 128GB High Endurance Micro SD Card','8 Port Gigabit PoE Switch','12V 5A Adapter','Seagate SkyHawk 2TB Surveillance Hard Disk','Cat6 Outdoor Cable 305m Box','D-Link Dual Band Router'];
+export const products=names.map((name,i)=>({_id:i?cid(60+i):ID,name,slug:`item-${i}`,sku:`SKU-2026-${i}`,modelNumber:`VNX-MODEL-${i}00`,description:'Weatherproof camera with colour night vision, motion alerts and local storage.',price:1500+i*990,standardPrice:1500+i*990,mrp:2999+i*990,discountPrice:i%2?undefined:1300+i*900,dealerPrice:1100+i*800,stock:i===3?0:i===4?3:20,stockQuantity:i===3?0:i===4?3:20,isActive:true,isTrending:true,isLimitedStock:i===4,isOnDemand:i===5,brand:'Trueview',brandId:brands[i%4],categoryId:categories[4],images:[{url:art('#303c48')},{url:art('#48789b')}],warrantyType:'2 years manufacturer warranty',specifications:[{key:'Connectivity',value:'Wi-Fi and NVR'},{key:'Resolution',value:'4 MP'},{key:'Key Features',value:'Night vision\nTwo-way audio'}]}));
+const items=products.slice(0,3).map((p,i)=>({productId:p,quantity:i+2,priceSnapshot:p.standardPrice,priceShown:p.standardPrice,productName:p.name,sku:p.sku}));
+const order=(i,status)=>({_id:i?cid(80+i):ID,enquiryNumber:`B2C-00000${i+1}`,status,enquiryType:i%2?'out-of-stock':'cart',items:items.map(row=>({...row,productId:row.productId._id})),contactName:'E2E Customer',contactEmail:'customer@example.com',contactPhone:'9876543210',message:'Please deliver before Friday.',deliveryAddress:{line:'10 Market Road, near City Mall',city:'Kota',state:'Rajasthan',pincode:'324001'},totalAmount:12500,createdAt:now,updatedAt:now});
+const orders=['new','in-progress','completed','closed'].map((status,i)=>order(i,status));
+const cctv={_id:ID,__v:0,quoteNumber:'VNQ-2026-TEST123',userId:ID,selection:quoteSelectionFixture,customer:quoteCustomerFixture,pricing:calculateCctvQuote(cctvCatalog,quoteSelectionFixture,quoteSettingsFixture),status:'new',emailStatus:'sent',seller:quoteSettingsFixture.seller,terms:quoteSettingsFixture.terms,messages:[{from:'customer',text:'Can you install on Sunday?',at:now}],revisions:[],createdAt:now,expiresAt:week};
+const received={...cctv,title:'Warehouse Option A',source:'admin',status:'sent',sentAt:now,pricing:calculateManualQuotation([{name:'Security camera',quantity:2,unitPrice:100}],18,'Rajasthan','Rajasthan')};
+const invoice={_id:cid(90),invoiceNumber:'VI/26-27/000020',createdAt:now,status:'completed',total:7800,returnedAmount:0,balanceDue:6800,items:[{productName:names[0],quantity:1}]};
+const offer={_id:ID,name:'Camera rewards',description:'Choose eligible cameras and enjoy a free SD card.',posterUrl:wide('#1f4e79'),isActive:true,eligibility:'all',minimumQuantity:10,rewardQuantity:1,rewardName:'SanDisk SD card',repeatReward:false};
+const pagination={page:1,limit:20,total:8,totalItems:8,pages:3,totalPages:3};
+const footer={isActive:true,companyName:'VI Nexus',contactHeading:'Contact Us',address:'Shop 4, Market Road, Kota, Rajasthan 324001',email:'sales@example.test',phone:'9876543210',whatsappNumber:'9876543210',bankAccounts:[{accountName:'VI NEXUS',accountNumber:'00000000000000',ifscCode:'TEST0000001',bankName:'Test Bank',branch:'KOTA-RAJASTHAN',accountType:'Current Account',upiId:'store@example'}],quickLinks:[],legalLinks:[],socialLinks:[]};
+export async function mockPopulatedStore(page){
+ const reply=data=>route=>route.request().method()==='GET'?route.fulfill({json:{success:true,data}}):route.fallback();
+ const add=(pattern,data)=>page.route(pattern,reply(data));
+ await add(/\/api\/categories/,{categories,categoryTree:categories});
+ await add(/\/api\/products(\?.*)?$/,{products,facets:{brands:brands.map(({name})=>({name,value:name,count:4})),availability:[],specs:[]},pagination});
+ await add(/\/api\/products\/category-highlights/,{products,highlights:[]});
+ await add(/\/api\/products\/brands/,{brands,pagination});
+ await add(/\/api\/products\/[a-f0-9]{24}$/,{product:products[0]});
+ await add(/\/api\/offers(\?.*)?$/,{offers:[offer]});
+ await add(/\/api\/offers\/[a-f0-9]{24}\/products/,{offer,products,pagination});
+ await add(/\/api\/cart$/,{cart:{items}});
+ await add(/\/api\/enquiries(\?.*)?$/,{enquiries:orders,pagination});
+ await add(/\/api\/enquiries\/[a-f0-9]{24}$/,{enquiry:orders[0]});
+ await add(/\/api\/addresses/,{addresses:[{_id:ID,label:'Home',line1:'10 Market Road, near City Mall',city:'Kota',state:'Rajasthan',pincode:'324001',isDefault:true}]});
+ await add(/\/api\/pos\/my-balance/,{closingBalance:7800,outstanding:7800,overdue:250,creditBalance:0});
+ await add(/\/api\/pos\/my-invoices/,{invoices:[invoice],pages:1,total:1,page:1,selected:null});
+ await add(/\/api\/communications\/preferences/,{preferences:{email:true,push:false}});
+ await add(/\/api\/dealers\/application/,{profile:null});
+ await add(/\/api\/quotations\/catalog/,{settings:quoteSettingsFixture,catalog:cctvCatalog,pricesVisible:true});
+ await add(/\/api\/quotations(\?.*)?$/,{quotes:[cctv],pagination:{...pagination,totalPages:1}});
+ await add(/\/api\/quotations\/[a-f0-9]{24}$/,{quote:cctv});
+ await add(/\/api\/received-quotations(\?.*)?$/,{quotes:[received],pagination:{...pagination,totalPages:1}});
+ await add(/\/api\/received-quotations\/[a-f0-9]{24}$/,{quote:received});
+ await add(/\/api\/content\/banners/,{banners:[1,2].map(i=>({_id:cid(i),image:{url:wide(i%2?'#1f4e79':'#7a2e3a')},isActive:true}))});
+ await add(/\/api\/content\/footer-content/,{footer});
+ await page.route('https://tile.openstreetmap.org/**',route=>route.abort());
+}

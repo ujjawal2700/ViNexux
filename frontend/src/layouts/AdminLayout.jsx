@@ -1,6 +1,7 @@
 import SidebarArrangement from '../components/admin/SidebarArrangement';
 import '../styles/admin-surfaces.css';
 import '../styles/admin-dark.css';
+import '../styles/admin-responsive.css';
 import {isPausedOperationsPath} from '../../../shared/operationsAvailability.js';
 import ThemeToggle from '../components/ui/ThemeToggle';
 import AdminPrivacyGuard, { useAdminPrivacy } from '../components/admin/AdminPrivacyGuard';
@@ -12,7 +13,7 @@ import { canAdmin, canVisitAdmin, sectionForAdminPath, isSuperAdmin } from '../.
 import apiClient from '../api/axios';
 import AdminLocationNotice from '../components/admin/AdminLocationNotice';
 import { setAdminAccessState } from '../utils/adminAccessState';
-import React, { Suspense, useState, useEffect } from 'react';
+import React, { Suspense, useState, useEffect, useRef } from 'react';
 import RouteFallback from '../components/ui/RouteFallback';
 import { Outlet, Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import useAuth from '../hooks/useAuth';
@@ -20,7 +21,7 @@ import useLogoutConfirmation from '../hooks/useLogoutConfirmation';
 import Logo from '../components/ui/Logo';
 import ErrorBoundary from '../components/ui/ErrorBoundary';
 import { AdminNumberInputContext } from '../context/AdminNumberInputContext';
-import { LogOut, Menu, X, RefreshCw, PanelLeftClose, PanelLeftOpen, LayoutDashboard, LockKeyhole } from 'lucide-react';
+import { LogOut, Menu, X, RefreshCw, PanelLeftClose, PanelLeftOpen, LayoutDashboard, LockKeyhole, MoreVertical } from 'lucide-react';
 
 const AdminLayoutContent = () => {
   const privacy = useAdminPrivacy();
@@ -53,6 +54,18 @@ const AdminLayoutContent = () => {
     return () => window.removeEventListener('keydown', openPos);
   }, [access, privacy?.locked, location.pathname, navigate]);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const toolsRef = useRef(null);
+  useEffect(() => {
+    if (!toolsOpen && !mobileOpen) return;
+    const close = event => {
+      if (event.type === 'keydown' ? event.key !== 'Escape' : !toolsOpen || toolsRef.current?.contains(event.target)) return;
+      setToolsOpen(false);
+      if (event.type === 'keydown') setMobileOpen(false);
+    };
+    document.addEventListener('pointerdown', close); document.addEventListener('keydown', close);
+    return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', close); };
+  }, [toolsOpen, mobileOpen]);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try { return localStorage.getItem('vinexus_admin_sidebar_collapsed') === 'true'; } catch { return false; }
   });
@@ -117,11 +130,11 @@ const AdminLayoutContent = () => {
 
   return (
     <AdminNumberInputContext.Provider value={true}>
-    <div className="admin-panel h-screen overflow-hidden bg-background text-foreground flex flex-col md:flex-row font-sans relative">
+    <div className="admin-panel h-dvh overflow-hidden bg-background text-foreground flex flex-col lg:flex-row font-sans relative">
       {/* Mobile Backdrop */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 bg-foreground/50 backdrop-blur-sm z-40 md:hidden"
+          className="fixed inset-0 bg-foreground/50 backdrop-blur-sm z-40 lg:hidden"
           onClick={() => setMobileOpen(false)}
         />
       )}
@@ -130,8 +143,8 @@ const AdminLayoutContent = () => {
       <aside
         aria-label="Admin sidebar"
         data-collapsed={sidebarCollapsed}
-        className={`admin-sidebar fixed md:static inset-y-0 left-0 z-50 w-64 shrink-0 bg-card border-r border-border flex flex-col p-4 shadow-sm ${
-          mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+        className={`admin-sidebar fixed lg:static inset-y-0 left-0 z-50 w-72 max-w-[86vw] lg:w-64 shrink-0 bg-card border-r border-border flex flex-col p-4 shadow-sm ${
+          mobileOpen ? 'translate-x-0' : 'invisible -translate-x-full lg:visible lg:translate-x-0'
         }`}
       >
         <div className="flex items-center justify-between mb-4 pb-4 border-b border-border/60">
@@ -141,7 +154,7 @@ const AdminLayoutContent = () => {
           </Link>
           <button
             onClick={() => setMobileOpen(false)}
-            className="md:hidden text-muted-foreground hover:text-foreground p-1 cursor-pointer shrink-0 ml-2"
+            className="lg:hidden grid h-11 w-11 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer shrink-0 ml-2"
             aria-label="Close sidebar"
           >
             <X className="w-5 h-5" />
@@ -163,50 +176,55 @@ const AdminLayoutContent = () => {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-0 h-screen">
-        <header className="h-16 border-b border-border bg-card px-4 sm:px-8 flex items-center justify-between shadow-xs">
-          <div className="flex items-center gap-3 min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 min-h-0">
+        <header className="admin-header relative h-16 shrink-0 border-b border-border bg-card px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 shadow-xs">
+          <div className="flex flex-1 items-center gap-2 min-w-0">
             <button
               onClick={() => setMobileOpen(true)}
-              className="md:hidden text-muted-foreground hover:text-foreground p-1 cursor-pointer"
+              className="admin-header-button lg:hidden"
               aria-label="Open sidebar"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div className="md:hidden flex items-center">
-              <Logo className="h-8 w-auto max-w-[140px] object-contain" />
+            <div className="lg:hidden flex min-w-0 items-center">
+              <Logo className="h-9 w-auto max-w-full object-contain sm:max-w-[160px]" />
             </div>
             <button type="button" onClick={toggleSidebar}
               aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!sidebarCollapsed}
               title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="hidden md:inline-flex rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-primary cursor-pointer">
+              className="hidden lg:inline-flex rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-primary cursor-pointer">
               {sidebarCollapsed ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
             </button>
-            <div className="hidden sm:flex items-center gap-2">
+            <div className="hidden 2xl:flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
               <span className="text-xs font-semibold text-muted-foreground">System Status: Operational</span>
             </div>
           </div>
-          <div className="flex items-center gap-3 text-xs text-muted-foreground">
-            {privacy && <button type="button" onClick={privacy.lock} title="Lock admin panel (F1)" aria-label="Lock admin panel (F1)" className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 font-semibold text-foreground"><LockKeyhole size={15} /><span className="hidden sm:inline">Lock panel</span><kbd className="rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] leading-none">F1</kbd></button>}
-            <SidebarArrangement access={access} />
-            <ThemeToggle />
+          <div className="admin-header-actions">
+            {privacy && <button type="button" onClick={privacy.lock} title="Lock admin panel (F1)" aria-label="Lock admin panel (F1)" className="admin-header-button"><LockKeyhole size={17} /><span className="hidden xl:inline">Lock panel</span><kbd className="hidden rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] leading-none xl:inline">F1</kbd></button>}
             <AdminArrivalAlerts account={access} />
-            <button
-              type="button"
-              onClick={handleRefreshPanel}
-              disabled={isRefreshing}
-              title="Refresh admin panel"
-              aria-label="Refresh entire panel"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border bg-card hover:bg-muted/80 text-foreground hover:text-primary transition-all duration-200 shadow-2xs hover:shadow-xs cursor-pointer text-xs font-semibold select-none disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 text-primary ${isRefreshing ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">Refresh</span>
-            </button>
-            <div className="h-4 w-px bg-border hidden sm:block" />
-            <Link to="/admin/profile" className="hover:text-primary transition-colors">
-              {isSuperAdmin(access) ? 'Super admin' : access?.accessRoleName || 'Employee'}: <strong className="text-foreground font-bold underline decoration-primary/30 underline-offset-4">{currentAdmin?.fullName || currentAdmin?.name || currentAdmin?.email || 'Administrator'}</strong>
-            </Link>
+            <div className="admin-tools" ref={toolsRef}>
+              <button type="button" className="admin-header-button md:hidden" aria-label="More admin controls" aria-expanded={toolsOpen} aria-controls="admin-tools-panel" onClick={() => setToolsOpen(value => !value)}><MoreVertical size={19} /></button>
+              {/* A menu on phones; the same controls sit in the header on wider screens. */}
+              <div id="admin-tools-panel" className="admin-tools-panel" data-open={toolsOpen}>
+                <SidebarArrangement access={access} />
+                <div className="admin-tools-row"><span className="md:hidden">Dark mode</span><ThemeToggle /></div>
+                <button
+                  type="button"
+                  onClick={handleRefreshPanel}
+                  disabled={isRefreshing}
+                  title="Refresh admin panel"
+                  aria-label="Refresh entire panel"
+                  className="admin-header-button admin-tools-item"
+                >
+                  <RefreshCw size={17} className={`text-primary ${isRefreshing ? 'animate-spin' : ''}`} />
+                  <span className="md:hidden xl:inline">Refresh</span>
+                </button>
+                <Link to="/admin/profile" onClick={() => setToolsOpen(false)} className="admin-tools-profile">
+                  <span>{isSuperAdmin(access) ? 'Super admin' : access?.accessRoleName || 'Employee'}: </span><strong>{currentAdmin?.fullName || currentAdmin?.name || currentAdmin?.email || 'Administrator'}</strong>
+                </Link>
+              </div>
+            </div>
           </div>
         </header>
 

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { getTopLineAnimation } from '../services/topLineAnimation.service.js';
+import { getFooterImage } from '../services/footerImage.service.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { publicTheme } from './theme.routes.js';
 import { publicBannerGrid } from './bannerGrid.routes.js';
@@ -35,6 +36,14 @@ router.get('/top-line-animations/:id', asyncHandler(async (req, res) => {
   if (!data) { res.set('Cache-Control', 'no-store'); return res.status(404).json({ success: false, message: 'Animation not found.' }); }
   res.set('Cache-Control', 'public, max-age=31536000, immutable');
   return res.type('application/json').send(data);
+}));
+
+// Named by a hash of the stored address, so a replaced image gets a new name.
+router.get('/footer-image/:id', asyncHandler(async (req, res) => {
+  const image = await getFooterImage(req.params.id);
+  if (!image) { res.set('Cache-Control', 'no-store'); return res.status(404).json({ success: false, message: 'Image not found.' }); }
+  res.set({ 'Cache-Control': 'public, max-age=2592000, immutable', 'Cross-Origin-Resource-Policy': 'cross-origin', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox", 'X-Content-Type-Options': 'nosniff' });
+  return res.type(image.type).send(image.data);
 }));
 
 router.get('/banners', (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); }, fetchPublicBanners);

@@ -83,8 +83,8 @@ export const EnquiriesPage = ({ embedded = false }) => {
     };
   }, [fetchEnquiries]);
 
-  const cellClass = 'border-t border-r border-slate-300 px-4 py-4 align-middle text-sm text-slate-900 last:border-r-0';
-  const headingClass = 'border-r border-slate-300 px-4 py-3 text-left text-xs font-bold uppercase tracking-wide text-slate-900 last:border-r-0';
+  const cellClass = 'border-t border-r border-[var(--store-border)] px-4 py-4 align-middle text-sm text-slate-900 last:border-r-0';
+  const headingClass = 'border-r border-[var(--store-border)] px-4 py-3 text-left text-xs font-bold uppercase tracking-wide text-slate-900 last:border-r-0';
 
   return (
     <div className={embedded ? 'w-full min-w-0 space-y-6 text-left' : 'w-full min-h-screen px-3 py-6 sm:px-6 lg:px-8 space-y-6 text-left'}>
@@ -103,7 +103,7 @@ export const EnquiriesPage = ({ embedded = false }) => {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search by enquiry number..."
-            className="h-11 w-full rounded-lg border border-slate-300 bg-white pl-10 pr-3 text-sm text-slate-900 placeholder:text-slate-500 focus:border-[var(--store-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--store-primary)]"
+            className="h-11 w-full rounded-lg border border-[var(--store-border)] bg-white pl-10 pr-3 text-sm text-slate-900 placeholder:text-slate-500 focus:border-[var(--store-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--store-primary)]"
           />
         </label>
         <div className="w-full sm:w-56">
@@ -113,7 +113,7 @@ export const EnquiriesPage = ({ embedded = false }) => {
             value={statusFilter}
             onChange={(event) => { setStatusFilter(event.target.value); setCurrentPage(1); }}
             options={statusOptions}
-            className="h-11 border-slate-300 text-slate-900"
+            className="h-11 border-[var(--store-border)] text-slate-900"
           />
         </div>
       </div>
@@ -122,7 +122,7 @@ export const EnquiriesPage = ({ embedded = false }) => {
         <SkeletonTable rows={5} columns={6} />
       ) : (
         <>
-          <div className="w-full overflow-x-auto rounded-xl border border-slate-300 bg-white shadow-sm">
+          <div className="w-full overflow-x-auto rounded-xl border border-[var(--store-border)] bg-white shadow-sm">
             <table className="w-full min-w-[760px] border-collapse text-left">
               <thead className="bg-slate-100">
                 <tr>
@@ -135,7 +135,7 @@ export const EnquiriesPage = ({ embedded = false }) => {
                 </tr>
               </thead>
               <tbody>
-                {enquiries.length === 0 ? <tr><td colSpan={6} className="border-t border-slate-300 px-4 py-12 text-center text-sm font-medium text-slate-700">No enquiries match this status or enquiry number.</td></tr> : enquiries.map((enquiry) => {
+                {enquiries.length === 0 ? <tr><td colSpan={6} className="border-t border-[var(--store-border)] px-4 py-12 text-center text-sm font-medium text-slate-700">No enquiries match this status or enquiry number.</td></tr> : enquiries.map((enquiry) => {
                   const items = enquiry.items || [];
                   const quantity = items.reduce((sum, item) => sum + (Number(item.quantity) || 1), 0);
                   const total = items.reduce((sum, item) => sum + (Number(item.priceShown) || 0) * (Number(item.quantity) || 1), 0);
@@ -145,7 +145,7 @@ export const EnquiriesPage = ({ embedded = false }) => {
                     <td className={cellClass}><StatusBadge status={enquiry.status} /></td>
                     <td className={cellClass}>{groupEnquiryItems(items).length} product(s) · Qty {quantity}</td>
                     <td className={`${cellClass} text-right font-semibold`}>{isRequestEnquiry(enquiry) ? 'Availability request' : formatCurrency(total)}</td>
-                    <td className={`${cellClass} text-center`}>{unreadEnquiryReplies(enquiry) > 0 ? <p className="mb-2 text-xs font-bold text-emerald-700">New response</p> : enquiry.customerReplies?.length > 0 ? <p className="mb-2 text-xs text-slate-600">Response received</p> : <p className="mb-2 text-xs text-slate-600">Awaiting response</p>}<Link to={`/account/enquiries/${enquiry._id}`} className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-2.5 py-1.5 font-semibold text-[var(--store-primary)] hover:bg-[var(--store-primary)]/5"><Eye className="h-4 w-4" /> View</Link></td>
+                    <td className={`${cellClass} text-center`}>{unreadEnquiryReplies(enquiry) > 0 ? <p className="mb-2 text-xs font-bold text-emerald-700">New response</p> : enquiry.customerReplies?.length > 0 ? <p className="mb-2 text-xs text-slate-600">Response received</p> : <p className="mb-2 text-xs text-slate-600">Awaiting response</p>}<Link to={`/account/enquiries/${enquiry._id}`} className="inline-flex items-center gap-1.5 rounded-md border border-[var(--store-border)] px-2.5 py-1.5 font-semibold text-[var(--store-primary)] hover:bg-[var(--store-primary)]/5"><Eye className="h-4 w-4" /> View</Link></td>
                   </tr>;
                 })}
               </tbody>

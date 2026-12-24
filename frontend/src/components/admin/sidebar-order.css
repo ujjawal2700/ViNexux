@@ -10,15 +10,13 @@
 .dark .admin-sidebar-group-icon{background:color-mix(in srgb,var(--section-hue) 62%,var(--card));color:#fff}
 .admin-sidebar-items{padding:5px}
 /* The narrow icon rail hides headers, so rules between sections separate them. */
-@media(min-width:768px){
+@media(min-width:1024px){
 .admin-sidebar[data-collapsed=true]:not(:hover):not(:focus-within) .admin-sidebar-section{border-width:0 0 1px;border-radius:0;padding-bottom:8px}
 .admin-sidebar[data-collapsed=true]:not(:hover):not(:focus-within) .admin-sidebar-section:last-of-type{border-bottom:0}
 .admin-sidebar[data-collapsed=true]:not(:hover):not(:focus-within) .admin-sidebar-section[data-open=false]{display:none}
 .admin-sidebar[data-collapsed=true]:not(:hover):not(:focus-within) .admin-sidebar-items{padding:0}
 }
 @media(prefers-reduced-motion:reduce){.admin-sidebar .admin-sidebar-group{transition:none}}
-.admin-arrange-trigger{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border);border-radius:9px;padding:7px 10px;color:var(--muted-foreground);font-weight:600;background:var(--card);white-space:nowrap}
-.admin-arrange-trigger:hover{background:var(--muted);color:var(--foreground)}
 .sidebar-sort-hint{font-size:15px;line-height:1.6;color:var(--muted-foreground);margin-bottom:18px}
 .sidebar-arrange{display:grid;gap:18px;font-size:16px;list-style:none;padding:0;max-height:56vh;overflow-y:auto;overscroll-behavior:contain;padding-right:6px}
 .sidebar-sort-group{position:relative;border:1px solid var(--border);border-radius:14px;background:var(--card);box-shadow:0 2px 5px #00000005;list-style:none}

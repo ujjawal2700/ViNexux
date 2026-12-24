@@ -107,7 +107,7 @@ export const categoryService = {
   /**
    * Create a new category.
    */
-  async createCategory({ name, slug, parentId, categoryType, image, description, isActive = true, sortOrder = 0, filterDefinitions = [] }) {
+  async createCategory({ name, slug, parentId, categoryType, image, icon, description, isActive = true, sortOrder = 0, filterDefinitions = [] }) {
     if ((categoryType === 'header' && parentId) || (categoryType && categoryType !== 'header' && !parentId)) {
       throw new AppError('Choose a valid parent for this category type.', 400, ERROR_CODES.VALIDATION_ERROR);
     }
@@ -140,6 +140,7 @@ export const categoryService = {
       parentId: parentId || null,
       categoryType,
       image: image || undefined,
+      icon: icon || undefined,
       description: description ? description.trim() : undefined,
       isActive,
       sortOrder,
@@ -308,6 +309,7 @@ export const categoryService = {
     if (updateData.categoryType !== undefined) category.categoryType = updateData.categoryType;
     // Update remaining scalar fields if provided
     if (updateData.name) category.name = updateData.name.trim();
+    if (updateData.icon !== undefined) category.icon = updateData.icon;
     if (updateData.image !== undefined) category.image = updateData.image;
     if (updateData.description !== undefined) category.description = updateData.description ? updateData.description.trim() : null;
     if (updateData.isActive !== undefined) category.isActive = updateData.isActive;

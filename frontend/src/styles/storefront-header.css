@@ -26,7 +26,7 @@
 .storefront-action { display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;position:relative;min-width:44px;min-height:52px;color:var(--store-text);font-size:10px;background:transparent;cursor:pointer;transition:color .15s; }
 .storefront-action:hover { color:var(--store-primary); }
 .storefront-action-icon,.storefront-cart-icon { position:relative;display:flex;align-items:center;justify-content:center; }
-.storefront-count { display:flex;align-items:center;justify-content:center;position:absolute;top:-7px;right:-10px;min-width:16px;height:16px;padding:0 4px;border-radius:20px;background:var(--store-primary);color:#fff;font-size:9px;font-weight:600;font-style:normal;border:2px solid var(--store-surface);box-sizing:content-box; }
+.storefront-count { display:flex;align-items:center;justify-content:center;position:absolute;top:-7px;right:-10px;min-width:16px;height:16px;padding:0 4px;border-radius:20px;background:var(--store-action);color:#fff;font-size:9px;font-weight:600;font-style:normal;border:2px solid var(--store-surface);box-sizing:content-box; }
 .storefront-offers { color:var(--store-primary); }
 .storefront-offers>span { max-width:100px;text-align:center;line-height:1.25; }
 .storefront-offers>svg { background:color-mix(in srgb,var(--store-primary) 6%,var(--store-surface));box-sizing:content-box;padding:7px;margin:-7px;border-radius:12px; }

@@ -31,7 +31,7 @@ for (const viewport of [{ width: 1600, height: 720 }, { width: 390, height: 844 
     expect(errors).toEqual([]);
     expect(state.windowY).toBe(0);
     expect(state.panel).toBe(0);
-    await expect(page.getByRole('button', { name: 'Refresh entire panel' })).toBeInViewport();
+    await expect(page.getByRole('button', { name: 'Lock admin panel (F1)' })).toBeInViewport();
   }
   const replacement = panel.getByLabel('Replace banner image', { exact: true }).first();
   const chooser = page.waitForEvent('filechooser');
@@ -39,7 +39,7 @@ for (const viewport of [{ width: 1600, height: 720 }, { width: 390, height: 844 
   await (await chooser).setFiles(file);
   await page.getByRole('dialog').getByRole('button', { name: 'Upload 1 banner', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Refresh entire panel' })).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Lock admin panel (F1)' })).toBeInViewport();
   expect(await page.locator('.admin-panel').evaluate(el => el.scrollTop)).toBe(0);
   expect(errors).toEqual([]);
 });

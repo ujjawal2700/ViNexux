@@ -43,6 +43,7 @@ const categorySchema = new mongoose.Schema(
       ref: 'Category',
       default: null,
     },
+    icon: { type: String, trim: true },
     image: {
       type: String,
       trim: true,

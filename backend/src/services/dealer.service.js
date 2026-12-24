@@ -347,7 +347,7 @@ export const approveDealerKyc = async (dealerId, adminId = null, dealerDiscountP
     await profile.save({ session });
     user.role = 'dealer'; user.dealerProfileId = profile._id; user.accountStatus = 'active'; user.status = 'active';
     await user.save({ session });
-    await Session.updateMany({ userId: user._id, isActive: true }, { $set: { userType: 'dealer' } }, { session });
+    await Session.updateMany({ userId: user._id }, { $set: { userType: 'dealer' } }, { session });
   });
   profile.$session(null);
   // Aadhaar is needed to validate an application, but never returned by review APIs.

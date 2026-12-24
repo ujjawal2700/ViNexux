@@ -155,6 +155,9 @@
 }
 
 @layer base {
+  /* Borders without a colour would otherwise take the text colour. */
+  .storefront-theme, .storefront-theme *, .storefront-theme ::before, .storefront-theme ::after { border-color: var(--store-border); }
+
   html, body {
     width: 100%;
     max-width: 100%;
@@ -546,7 +549,7 @@ body:has(.admin-panel) :is(
 .admin-sidebar-label, .admin-sidebar-brand, .admin-sidebar-count {
   transition: opacity 180ms ease;
 }
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .admin-sidebar[data-collapsed="true"]:not(:hover):not(:focus-within) {
     width: 4.5rem;
     padding-inline: .75rem;

@@ -251,8 +251,8 @@ export default function AdminProductImportPage() {
                     "Model Number",
                     "Product Name",
                     "Category",
-                    "Standard",
-                    "Dealer",
+                    "Customer price",
+                    "Dealer price",
                     "Status / Errors",
                   ].map((heading) => (
                     <th

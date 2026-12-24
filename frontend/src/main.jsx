@@ -7,6 +7,7 @@ import RouteErrorBoundary from './components/ui/RouteErrorBoundary';
 import './index.css';
 import './styles/seasonal-theme.css';
 import './styles/appearance.css';
+import './styles/storefront-dark.css';
 import './styles/account-appearance.css';
 
 const router = createBrowserRouter([{ path: '*', element: <App />, errorElement: <RouteErrorBoundary /> }]);

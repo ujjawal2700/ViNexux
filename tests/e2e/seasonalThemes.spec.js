@@ -239,8 +239,9 @@ for (const width of [320, 390]) {
     await expect(section.locator('h4').first()).toHaveCSS('font-size', '16px');
     await expect(section.locator('.footer-contact')).toBeVisible();
     const about = await section.locator('.footer-about').boundingBox(), info = await section.locator('.footer-information').boundingBox();
-    expect(Math.abs(about.y - info.y)).toBeLessThan(2);
-    expect(info.x).toBeGreaterThan(about.x);
+    // Phone sections are stacked, full-width cards.
+    expect(info.y).toBeGreaterThan(about.y + about.height);
+    expect(info.x).toBe(about.x);
     expect(await section.evaluate(el => el.scrollWidth)).toBeLessThanOrEqual(width);
     await expect(section.locator('.footer-support a')).toHaveAttribute('href', 'https://wa.me/919530033299');
     await section.screenshot({ path: testInfo.outputPath(`mobile-footer-${width}.png`) });
