@@ -14,7 +14,7 @@ test('critical image hints precede application scripts and preload posters inste
   expect(html).toContain('imagesizes="25vw"');
   expect(html).not.toContain('as="video"');
   expect(html.match(/rel="preload"/g)).toHaveLength(3);
-  expect(html).toContain('section-background-v1.webp');
+  expect(html).toContain('/season/diwali/background.svg');
 });
 test('startup data is escaped JSON with public presentation fields only', () => {
   const html = renderStorefrontStartup(shell, page);

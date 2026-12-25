@@ -13,7 +13,7 @@ test('theme confirmation has Cancel and Confirm actions and never opens a native
     if (request.method() !== 'GET') {
       mutations++;
       if (path.endsWith('/themes')) stored = { ...request.postDataJSON(), _id: id, revision: 0 };
-      else if (path.endsWith('/publish')) stored = { ...stored, published: stored.draft, revision: stored.revision + 1 };
+      else if (path.endsWith('/apply')) stored = { ...stored, published: stored.draft, revision: stored.revision + 1 };
     }
     return route.fulfill({ json: { success: true, data: path.endsWith('/themes') && request.method() === 'GET'
       ? { themes: stored ? [stored] : [], active: null } : { theme: stored } } });
@@ -21,7 +21,7 @@ test('theme confirmation has Cancel and Confirm actions and never opens a native
   await page.goto('/admin/cms/themes/new');
   await page.getByRole('button', { name: 'Apply to store', exact: true }).click();
   const popup = page.getByRole('dialog');
-  await expect(popup.getByRole('heading', { name: 'Apply theme?' })).toBeVisible();
+  await expect(popup.getByRole('heading', { name: 'Show this theme on your store?' })).toBeVisible();
   expect(mutations).toBe(0);
   await popup.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(popup).toHaveCount(0); expect(mutations).toBe(0);
@@ -29,8 +29,8 @@ test('theme confirmation has Cancel and Confirm actions and never opens a native
   await page.keyboard.press('Escape');
   await expect(popup).toHaveCount(0); expect(mutations).toBe(0);
   await page.getByRole('button', { name: 'Apply to store', exact: true }).click();
-  await popup.getByRole('button', { name: 'Apply theme', exact: true }).click();
-  await expect.poll(() => mutations).toBe(3);
+  await popup.getByRole('button', { name: 'Apply to store', exact: true }).click();
+  await expect.poll(() => mutations).toBe(2);
   expect(nativeDialogs).toBe(0);
 });
 
@@ -42,18 +42,17 @@ test('unsaved theme edits recover after reload and use an in-app discard confirm
     themes: [], active: null, theme: { _id: id, name: 'Theme recovery', preset: 'diwali', draft: presetConfig('diwali'), revision: 0, schedule: { enabled: false, startAt: null, endAt: null, priority: 0 } },
   } } }));
   await page.goto(`/admin/cms/themes/${id}`);
-  await page.getByLabel('Announcement', { exact: true }).fill('Keep these unsaved edits');
+  await page.getByLabel('Theme name', { exact: true }).fill('Keep these unsaved edits');
   await page.reload();
-  await expect(page.getByLabel('Announcement', { exact: true })).toHaveValue('Keep these unsaved edits');
-  await page.getByRole('button', { name: 'New theme', exact: true }).click();
+  await expect(page.getByLabel('Theme name', { exact: true })).toHaveValue('Keep these unsaved edits');
+  await page.getByRole('button', { name: 'Back to all themes', exact: true }).click();
   const popup = page.getByRole('dialog');
-  await expect(popup.getByRole('heading', { name: 'Discard unsaved changes?' })).toBeVisible();
+  await expect(popup.getByRole('heading', { name: 'Leave without saving?' })).toBeVisible();
   await popup.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await expect(page.getByLabel('Announcement', { exact: true })).toHaveValue('Keep these unsaved edits');
-  await page.getByRole('button', { name: 'New theme', exact: true }).click();
-  await popup.getByRole('button', { name: 'Discard changes', exact: true }).click();
-  await expect(page).toHaveURL('/admin/cms/themes/new');
-  await expect(page.getByLabel('Announcement', { exact: true })).toHaveValue(presetConfig('diwali').announcement);
+  await expect(page.getByLabel('Theme name', { exact: true })).toHaveValue('Keep these unsaved edits');
+  await page.getByRole('button', { name: 'Back to all themes', exact: true }).click();
+  await popup.getByRole('button', { name: 'Leave', exact: true }).click();
+  await expect(page).toHaveURL('/admin/cms/themes');
   expect(nativeDialogs).toBe(0);
 });
 

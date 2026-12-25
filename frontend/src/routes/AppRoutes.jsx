@@ -99,6 +99,7 @@ const AdminTopLinePage = lazyWithRetry(() => import('../pages/admin/AdminTopLine
 const AdminWebsiteLogoPage = lazyWithRetry(() => import('../pages/admin/AdminWebsiteLogoPage'));
 const AdminWebsiteSettingsPage = lazyWithRetry(() => import('../pages/admin/AdminWebsiteSettingsPage'));
 const AdminSeasonalThemesPage = lazyWithRetry(() => import('../pages/admin/AdminSeasonalThemesPage'));
+const AdminSeasonalThemeEditorPage = lazyWithRetry(() => import('../pages/admin/AdminSeasonalThemeEditorPage'));
 const AdminSuperAdminsPage = lazyWithRetry(() => import('../pages/admin/AdminSuperAdminsPage'));
 const AdminAccessPage = lazyWithRetry(() => import('../pages/admin/AdminAccessPage'));
 const AdminLogbookPage = lazyWithRetry(() => import('../pages/admin/AdminLogbookPage'));
@@ -291,8 +292,8 @@ const AppRoutes = () => {
             <Route path="/admin/cms/website-logo" element={<AdminWebsiteLogoPage />} />
             <Route path="/admin/cms/website-settings" element={<AdminWebsiteSettingsPage />} />
             <Route path="/admin/cms/themes" element={<AdminSeasonalThemesPage />} />
-            <Route path="/admin/cms/themes/new" element={<AdminSeasonalThemesPage />} />
-            <Route path="/admin/cms/themes/:id" element={<AdminSeasonalThemesPage />} />
+            <Route path="/admin/cms/themes/new" element={<AdminSeasonalThemeEditorPage />} />
+            <Route path="/admin/cms/themes/:id" element={<AdminSeasonalThemeEditorPage />} />
             <Route path="/admin/profile" element={<AdminProfilePage />} />
             <Route path="/admin/profile/update" element={<AdminProfileUpdatePage />} />
           </Route>

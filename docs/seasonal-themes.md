@@ -1,43 +1,61 @@
 # Seasonal themes
 
-The public storefront currently uses the customer’s light/dark appearance instead of seasonal campaigns. Seasonal announcements, decorations and backgrounds are disabled on public pages. Permanent storefront snowfall is managed independently using `falling-snow`; admin pages and theme previews never mount it. Saved themes, scheduling and the isolated admin preview remain available; publishing does not change the public appearance while this override is in place. The editor workflow below describes saved campaign management.
+A seasonal theme dresses the whole storefront for a festival, in light and dark mode. Admin pages never change. Open **Admin → CMS → Seasonal Themes** (`/admin/cms/themes`).
 
-Open **Admin → CMS → Seasonal Themes** (`/admin/cms/themes`). The editor has three main sections:
+## Using it
 
-1. **Choose your theme**: select a festival and give the theme a name. Matching colors and pictures are included.
-2. **Add your message and pictures**: edit the announcement and optionally replace the top, background or bottom picture.
-3. **Preview your website**: switch between desktop, tablet and mobile. Each view renders the real device width and scales to fit the panel; the preview is read-only.
+1. **Gallery**: shows what is on the store now, the eight festival designs and your saved themes. Pick a design, or **Create your own**.
+2. **Editor**: every change shows in the private preview beside it. **Save draft** keeps it private. **Apply to store** shows it to customers.
+3. **Turn off** returns the normal store look.
 
-**Save draft** keeps changes private. **Apply to store** saves and applies the design in one action after a styled in-app confirmation popup. Browser confirmation boxes are not used. Uploading a picture saves a private draft automatically. Edits never appear on the live store until applied or published through scheduling.
+| Tab | What it does |
+| --- | --- |
+| Design | Festival, four colours, fonts, category bar, card corners. Shades are adjusted so text stays readable. |
+| Background | The picture behind the products: upload, tile or full width, strength, size. |
+| Bottom line | The strip standing on the footer: upload, repeat or one wide picture, height. |
+| Decorations | Stickers, emoji, pictures and Lottie animations placed anywhere by dragging. |
+| Big moment | A short animation across the store: Santa, fireworks, gulal, lanterns, kites, flypast, rakhi, or your own upload. |
+| Movement | Light continuous movement such as sparks or petals. It replaces the usual snowfall while the theme is live. |
+| Schedule | Start and end in India time, priority, and earlier versions. |
 
-**More design options** is collapsed by default and loads the detailed style controls only when opened. **Schedule for later** contains optional India-time dates and priority. **Save schedule** publishes the design and dates; if the theme is already live, its changes become public. **Resume schedules** clears a manual override. Highest priority wins overlapping dates, followed by publication time and campaign ID. Start is inclusive and end is exclusive.
+There is no top line in a seasonal theme. The separate **Top Line** section of the admin panel is unchanged.
 
-**Saved themes and store settings** contains existing themes, duplicate/archive, earlier designs, activation and **Restore default**. Restoring the default brings back the burgundy store and black footer and pauses automatic activation.
+### Decorations
 
-The editor normalizes incomplete legacy records, invalid dates, colors, image slots and style settings. Load failures show a retry action; failed saves retain edits on the page. Unsaved theme edits are recovered from tab-local session storage after a refresh, scoped to the signed-in admin. Preview updates are debounced while typing, and only one save/upload/apply operation runs at a time.
+- Drag a tile onto the preview or tap it. Files can be dropped straight from the computer onto the preview.
+- Drag to move, use the square handle to resize and the round handle to turn. Arrow keys nudge, Delete removes, Ctrl/Cmd+Z undoes. The same settings are available as sliders.
+- A position belongs to a section of the page (header, banners, brands, trending, new arrivals, all products, footer), as a percentage, so it lands in the same place on every screen. **Stays on screen** fixes it to the window instead.
+- Phones use the same position at 55% size. Dragging in the Mobile preview sets a separate phone position.
+- A section with no content is not on the page, so decorations inside it do not show either.
+- Up to 24 per theme. Customers can always tap what is behind a decoration.
 
-Built-in presets: Store default, Diwali, Holi, Eid, Christmas, Independence Day, Republic Day, Raksha Bandhan. They are editable starting points, not annual calendar rules. Create dates for each year's festival explicitly.
+### Big moment
 
-Every festival preset includes bundled header, page-background and footer artwork, coordinated readable colors, rounded product cards and a festival greeting. Diwali uses the generated cream-and-gold PNG set; other festivals use lightweight vector artwork: Holi color splashes, Eid crescents/lanterns, Christmas trees/snowflakes, Independence Day kites/tricolor details, Republic Day wheel motifs, and Raksha Bandhan rakhi/floral details. Decorative backgrounds are kept subtle and never cover product images or alter existing hero banners. These assets ship with the frontend under `public/theme-assets/`; deploy that folder with the frontend build.
+Plays once a visit, on every home visit, or every three minutes. It never plays in the cart, checkout, account or sign-in pages, in a hidden tab, or for customers who prefer less motion.
 
-Selecting a different preset replaces bundled festival artwork and the preset greeting, while preserving custom image uploads, custom announcement text and selected hero banners. **Restore preset artwork** restores all three original images for the selected festival in the private draft (including replacing custom overrides). Saved and published campaigns are not automatically migrated or changed; reselect a festival to get its new styling, or restore its artwork, preview and Apply when ready. Store default still has the original black footer with no festive artwork. Media is optional: the default theme can be saved, published and applied without any uploads, including saved drafts where the database omitted the empty assets object.
+## Schedules
 
-**Advanced styling** adds original/minimal/elegant/playful quick looks, system/serif/rounded fonts, page heading accents, button shapes, product-card corners/shadows/borders, homepage spacing, generated background patterns and spacing, uploaded background sizing/fit, navigation gradients, announcement finishes, footer tint, and decoration placement/size/density/strip heights. Garland, flower, snowflake and lantern decorations are also available. Existing campaigns without these settings retain the original defaults. Options are validated choices and bounded numbers, never arbitrary CSS or scripts. Save/Apply persists these settings in the same draft/published workflow.
+Start is inclusive and end is exclusive. If schedules overlap, the higher priority wins, then the later start. A manual choice (Apply or Turn off) stays until the next scheduled start. A theme applied by hand before its schedule still ends with that schedule. **Save schedule** publishes the design with its dates.
 
-Uploads accept PNG/JPG/WebP up to 5 MB through the existing authenticated CMS upload pipeline. Header/footer pictures fill the full website width without stretching. The Diwali preset trims empty cream margins and repeats the artwork at a fixed compact height: 48px header / 64px footer on desktop and 32px / 40px on mobile. The garland and flames keep their proportions and remain vertically intact. Custom pictures also repeat across the compact band, preserving their proportions and showing the complete image; background images repeat at 600 px. Upload transparent decorations as PNG/WebP. Homepage banners are managed separately under Homepage Banners.
+## Data and files
 
-When the storage provider is `development`, theme images are decoded and stored as real WebP files in `backend/var/theme-assets/`, served through `/api/content/theme-assets/`. Keep this folder on persistent storage if using it on a server. Cloudinary configurations continue to use Cloudinary. Previously generated `mock.storage.vinexus.dev` URLs cannot be recovered; upload those images again.
+- `shared/seasonalThemes.js`: presets, limits, normalising, schedule resolution and the colour palette, used by both frontend and backend.
+- `frontend/scripts/season-artwork.mjs` draws every bundled picture into `frontend/public/season/`. Edit the script and run `node frontend/scripts/season-artwork.mjs`; do not edit the SVG files.
+- Pictures: PNG, JPG, WebP or SVG up to 5 MB, through `POST /api/admin/cms/themes/:id/assets/{background|footer|item}`.
+- Lottie: `.json` or `.lottie` up to 2 MB, cleaned of code and remote files, through `POST /api/admin/cms/themes/animations`. They share the Top Line animation store.
+- Files used by any draft, live version or one of the last ten versions are kept. Unused files are cleaned up after a day.
+- Saves use revisions and return HTTP 409 when another session changed the theme.
+- With the `development` storage provider, pictures are kept in `backend/var/theme-assets/`; keep that folder on persistent storage.
 
-Ten prior published designs are retained and can be restored into a draft, then saved and republished. Images are intentionally retained to avoid breaking live/history snapshots; orphan-asset garbage collection is not included. Saves/publishes use optimistic revisions and return HTTP 409 for stale editors.
-
-Themes affect storefront colors and decorations, not the admin panel, product content, banking information, prices, or stock. Semantic status colors remain unchanged. Low-contrast color combinations produce editor warnings. Animation respects reduced motion.
+Themes saved before this version have an older format. They are kept, but do not show on the store until opened and applied again. They then take the new look and keep only their own background and bottom pictures.
 
 ## Deployment
 
-Deploy both backend and frontend, including the root `shared/` directory alongside `backend/` (the server imports the shared preset/resolver module). No new environment variables or migration are required. MongoDB creates the `SeasonalTheme` collection when the first campaign is saved, and website settings gain an optional `activeThemeId`. Existing installations keep their default theme until a campaign is published and eligible.
+Deploy frontend, backend and `shared/` together. No environment variables or migration are needed. Open storefronts pick up a change when the tab is focused, within five minutes, or at the next scheduled start or end.
 
-The public `/api/content/theme` and theme-aware hero endpoint use `no-store`; open storefronts refresh once per minute, on focus/visibility, and at the next schedule boundary. A failed theme request falls back to bundled defaults. No cron service is required.
+## Tests
 
-## Verification
-
-`npm run test:unit` covers presets, safety validation, boundaries and precedence. `npm run test:api -- --runTestsByPath tests/api/seasonalThemes.api.test.js` tests the CMS lifecycle with mocked persistence (never production MongoDB). `npm run test:e2e -- tests/e2e/seasonalThemes.spec.js --workers=1` verifies isolated previews, publish/activate, responsive widths and fallback in Chromium with mocked APIs.
+- `npm run test:unit -- seasonalThemes`
+- `npm run test:api -- seasonalThemes`
+- `node backend/tests/runAll.js topLineAnimation.test.js themeDraftDeletion.test.js` (local MongoDB on port 27019)
+- `npx playwright test tests/e2e/seasonalThemes.spec.js --workers=2`

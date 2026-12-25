@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { sanitizeLottie } from '../../../shared/topLineAnimation.js';
 import { TopLineAnimation } from '../models/TopLineAnimation.js';
 import { WebsiteSettings } from '../models/WebsiteSettings.js';
+import SeasonalTheme from '../models/SeasonalTheme.js';
 import { auditContext } from '../audit/audit.js';
 import { AppError } from '../utils/AppError.js';
 
@@ -21,6 +22,9 @@ export async function storeTopLineAnimation(body) {
     // Uploads that were never saved, or were removed, expire after a day.
     const settings = await WebsiteSettings.findOne({ singletonKey: 'primary' }).select('topLine').lean();
     const used = (settings?.topLine?.lottie?.animations || []).map(animation => animation.id);
+    // Seasonal themes share this store, including their drafts and earlier versions.
+    const themed = await Promise.all(['draft', 'published', 'history.config'].flatMap(version => [`${version}.items.value`, `${version}.moment.source.value`]).map(path => SeasonalTheme.distinct(path)));
+    used.push(...themed.flat().filter(value => /^[a-f0-9]{64}$/.test(value)));
     await TopLineAnimation.deleteMany({ _id: { $nin: [...used, id] }, updatedAt: { $lt: new Date(Date.now() - DAY) } });
   });
   return { id };

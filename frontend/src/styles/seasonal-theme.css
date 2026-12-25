@@ -20,61 +20,6 @@
 .storefront-theme .text-gray-500, .storefront-theme .text-gray-600, .storefront-theme .text-gray-700 { color: var(--store-muted); }
 .storefront-theme .border-gray-100, .storefront-theme .border-gray-200, .storefront-theme .border-gray-300 { border-color: var(--store-border); }
 .storefront-theme::-webkit-scrollbar-thumb, .storefront-theme ::-webkit-scrollbar-thumb { background-color: var(--store-primary); }
-.theme-announcement { background: var(--store-primary); color: #fff; padding: 5px 12px; font-size: 13px; text-align: center; }
-.theme-decoration { display: flex; justify-content: space-around; align-items: center; gap: 8px; overflow: hidden; pointer-events: none; color: var(--store-accent); flex-shrink: 0; }
-.theme-decoration-header { height: var(--store-header-height, 24px); background: var(--store-surface); }
-.theme-decoration-footer { height: var(--store-footer-height, 36px); background: var(--store-background); }
-.theme-decoration span { font-size: var(--store-decoration-size, 24px); line-height: 1; flex-shrink: 0; }
-.theme-decoration span svg { width: var(--store-decoration-size, 24px); height: var(--store-decoration-size, 24px); }
-.theme-decoration img { width: 100%; height: 100%; object-fit: cover; }
-.theme-decoration-asset { width: 100%; height: auto; gap: 0; }
-.theme-decoration-asset img { display: block; flex: 0 0 100%; width: 100%; height: auto; max-height: none; object-fit: contain; }
-.theme-decoration-framed { height: var(--theme-band-height); background-repeat: repeat-x; }
-.theme-decoration-framed.theme-decoration-header { --theme-band-height: 48px; }
-.theme-decoration-framed.theme-decoration-footer { --theme-band-height: 64px; }
-/* Preload the same artwork used by the repeating background. */
-.theme-decoration-framed img { display: none; }
-@media (max-width: 640px) {
-  .theme-decoration-framed.theme-decoration-header { --theme-band-height: 32px; }
-  .theme-decoration-framed.theme-decoration-footer { --theme-band-height: 40px; }
-}
-.storefront-theme[data-theme] > main, .storefront-theme[data-theme] > main > div {
-  background-image: var(--store-background-image, var(--store-pattern-image, none));
-  background-size: var(--store-pattern-size, 32px);
-  background-repeat: repeat;
-}
-.storefront-theme[data-custom-background="true"] > main, .storefront-theme[data-custom-background="true"] > main > div { background-size: var(--store-background-size, 600px); background-position: center top; }
-.storefront-theme[data-custom-background="true"]:not([data-style-background-fit="tile"]) > main, .storefront-theme[data-custom-background="true"]:not([data-style-background-fit="tile"]) > main > div { background-repeat: no-repeat; }
-.theme-decoration-diyas { border-bottom: 1px solid var(--store-accent); }
-.theme-decoration-diyas.theme-decoration-footer { border-top: 1px solid var(--store-accent); }
-.theme-decoration-garland { border-top: 2px dotted var(--store-accent); }
-.theme-decoration-garland span:nth-child(2n) { color: var(--store-primary); }
-.storefront-theme[data-style-buttons="square"] button { border-radius: 2px; }
-.storefront-theme[data-style-buttons="rounded"] button { border-radius: 12px; }
-.storefront-theme[data-style-buttons="pill"] button { border-radius: 999px; }
-.storefront-theme[data-style-card-radius="square"] .theme-product-card { border-radius: 0; }
-.storefront-theme[data-style-card-radius="soft"] .theme-product-card { border-radius: 12px; }
-.storefront-theme[data-style-card-radius="round"] .theme-product-card { border-radius: 22px; }
-.storefront-theme[data-style-card-shadow="none"] .theme-product-card { box-shadow: none; }
-.storefront-theme[data-style-card-shadow="subtle"] .theme-product-card { box-shadow: 0 3px 12px #0000000d; }
-.storefront-theme[data-style-card-shadow="lifted"] .theme-product-card { box-shadow: 0 8px 24px #0000001a; }
-.storefront-theme[data-style-card-border="none"] .theme-product-card { border-color: color-mix(in srgb, var(--store-border) 80%, var(--store-primary) 20%); }
-.storefront-theme[data-style-card-border="accent"] .theme-product-card { border-color: var(--store-accent); }
-.storefront-theme[data-style-heading="accent"] main h1, .storefront-theme[data-style-heading="accent"] main h2 { color: var(--store-primary); }
-.storefront-theme[data-style-heading="underline"] main h1, .storefront-theme[data-style-heading="underline"] main h2 { text-decoration: underline; text-decoration-color: var(--store-accent); text-underline-offset: 8px; text-decoration-thickness: 2px; }
-.storefront-theme[data-style-spacing="compact"] .theme-home > :not(:last-child) { margin-block-end: 16px; }
-.storefront-theme[data-style-spacing="airy"] .theme-home > :not(:last-child) { margin-block-end: clamp(32px, 4vw, 56px); }
-.storefront-theme[data-style-navigation="gradient"] header nav { background-image: linear-gradient(110deg, var(--store-primary), var(--store-primary-hover)); }
-.storefront-theme[data-style-announcement="soft"] .theme-announcement { background: color-mix(in srgb, var(--store-primary) 10%, var(--store-surface)); color: var(--store-primary); }
-.storefront-theme[data-style-announcement="outline"] .theme-announcement { background: var(--store-surface); color: var(--store-primary); border-bottom: 1px solid var(--store-primary); }
-.storefront-theme[data-style-footer="tinted"] footer { background-image: linear-gradient(135deg, var(--store-footer), color-mix(in srgb, var(--store-footer) 90%, var(--store-primary))); }
-.theme-decoration-confetti span:nth-child(3n) { color: var(--store-primary); transform: scale(.6); }
-.theme-decoration-stars span:nth-child(2n) { transform: scale(.6); }
-.theme-motion span { animation: theme-glow 3s ease-in-out infinite alternate; }
-.theme-motion span:nth-child(2n) { animation-delay: 1s; }
-@keyframes theme-glow { from { opacity: .45; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .theme-motion span { animation: none; } }
-@media (max-width: 640px) { .theme-decoration span:nth-child(2n) { display: none; } }
 
 /* Keep catalog cards defined even against a white storefront background. */
 .storefront-theme .theme-product-card {
@@ -116,29 +61,139 @@
   .storefront-theme .store-search { transition: none; }
 }
 
-/* A quiet, theme-coloured accent around the readable announcement. */
-.theme-announcement { position: relative; isolation: isolate; overflow: hidden; display: flex; justify-content: center; align-items: center; gap: clamp(12px, 3vw, 48px); }
-.announcement-message { position: relative; z-index: 1; }
-.announcement-sparkles { flex-shrink: 0; display: inline-flex; align-items: center; gap: 10px; opacity: .8; animation: announcement-twinkle 3.5s ease-in-out infinite alternate; }
-.announcement-sparkles::before { content: '✦'; }
-.announcement-sparkles::after { content: '✧'; }
-.announcement-sparkles:last-child { animation-delay: -1.75s; }
-.announcement-sparkles:last-child::before { content: '✧'; }
-.announcement-sparkles:last-child::after { content: '✦'; }
-.announcement-sparkles i { width: 4px; height: 4px; background: currentColor; border-radius: 50%; }
-.theme-announcement::after { content: ''; pointer-events: none; position: absolute; z-index: 0; inset: 0; background: linear-gradient(110deg, transparent 30%, currentColor 50%, transparent 70%); opacity: .09; transform: translateX(-100%); animation: announcement-glow 9s ease-in-out infinite; }
-.theme-announcement:hover::after, .theme-announcement:hover .announcement-sparkles { animation-play-state: paused; }
-@keyframes announcement-twinkle { from { opacity: .35; transform: translateY(1px) scale(.9); } to { opacity: 1; transform: translateY(-1px) scale(1.08); } }
-@keyframes announcement-glow { 0%, 15% { transform: translateX(-100%); } 75%, 100% { transform: translateX(100%); } }
-@media (prefers-reduced-motion: reduce) { .theme-announcement::after, .announcement-sparkles { animation: none; } .theme-announcement::after { display: none; } }
-@media (max-width: 420px) { .announcement-sparkles { gap: 4px; font-size: 10px; } }
-
-/* Footer symbols use the negative of the footer background, independent of brand colors. */
+/* Footer symbols keep a readable contrast on any footer colour. */
 .storefront-theme .store-footer svg { color: var(--store-footer-icon, #eeeeee); }
+.storefront-theme main :is(h1,h2) { font-family: var(--store-heading-font, inherit); }
 
-.storefront-theme main :is(h1,h2,h3) { font-family: var(--store-heading-font, inherit); }
-.storefront-theme[data-style-heading-weight="normal"] main :is(h1,h2,h3) { font-weight:400; }
-.storefront-theme[data-style-heading-weight="medium"] main :is(h1,h2,h3) { font-weight:500; }
-.storefront-theme[data-style-heading-weight="bold"] main :is(h1,h2,h3) { font-weight:700; }
-.storefront-theme[data-style-heading-spacing="tight"] main :is(h1,h2,h3) { letter-spacing:-.035em; }
-.storefront-theme[data-style-heading-spacing="wide"] main :is(h1,h2,h3) { letter-spacing:.05em; }
+/* ---------------------------------------------------------------- Seasonal look
+   Active only while <html> carries data-season (see SeasonalThemeContext). */
+html[data-season] .storefront-theme > main {
+  background-color: var(--store-background);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--store-background) var(--season-veil), transparent), color-mix(in srgb, var(--store-background) var(--season-veil), transparent)),
+    var(--season-background);
+  background-size: auto, var(--season-background-size);
+  background-repeat: repeat, var(--season-background-repeat);
+  background-position: center top;
+}
+/* Page wrappers step aside so the background runs behind the products. */
+html[data-season] .storefront-theme > main > :is(.theme-home, .account-area, .bg-background, .bg-gray-50, [class*="bg-[var(--store-background)]"]) { background-color: transparent; }
+
+/* Bottom line: sits on the page background and lands on the footer. */
+.season-bottom { width: 100%; flex-shrink: 0; margin-top: auto; pointer-events: none; height: var(--season-bottom-height); background: var(--season-bottom) center bottom / auto 100% repeat-x; }
+.season-bottom img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center bottom; }
+html[data-season-bottom-fit="full"] .season-bottom { background: none; height: auto; max-height: calc(var(--season-bottom-height) * 2.4); overflow: hidden; display: flex; align-items: flex-end; }
+html[data-season-bottom-fit="full"] .season-bottom img { height: auto; }
+html[data-season] .storefront-theme .store-footer { border-top-width: 0; background-color: var(--store-footer); }
+@media (max-width: 767px) { .season-bottom { height: calc(var(--season-bottom-height) * .62); } }
+
+/* Category bar, buttons and cards. */
+html[data-season-navigation="full"] .storefront-header nav.catalog-navigation { background: var(--store-action); border-color: var(--store-action); }
+html[data-season-navigation="full"] .catalog-bar :is(.catalog-category, .catalog-trending, .catalog-brand-trigger, .catalog-rail > span, .catalog-rail > button) { color: #fff; }
+html[data-season-navigation="full"] .catalog-bar .browse-icon .tone { stroke: color-mix(in srgb, var(--tone) 45%, #fff); }
+html[data-season-navigation="full"] .catalog-bar :is(.catalog-trending, .catalog-brand-trigger) > svg { color: #fff; }
+html[data-season-navigation="full"] .catalog-bar .catalog-brand-trigger { background: transparent; border-color: rgb(255 255 255 / .4); }
+html[data-season-navigation="full"] .catalog-bar :is(.catalog-rail-wrap, .catalog-trending) { border-color: rgb(255 255 255 / .28); }
+html[data-season-navigation="full"] .catalog-bar :is(.catalog-category, .catalog-brand-trigger):is(:hover, .is-open, [aria-current=page], [aria-expanded=true]) { color: #fff; background: rgb(255 255 255 / .16); border-color: rgb(255 255 255 / .75); }
+html[data-season-navigation="full"] .catalog-bar :is(.catalog-category, .catalog-trending, .catalog-brand-trigger):focus-visible { outline-color: #fff; }
+html[data-season-navigation="full"] .catalog-bar .catalog-scroll { box-shadow: 0 0 10px var(--store-action); }
+html[data-season-navigation="soft"] .storefront-header nav.catalog-navigation { background: color-mix(in srgb, var(--store-primary) 7%, var(--store-surface)); }
+html[data-season] .storefront-theme .trending-caption { background: linear-gradient(110deg, var(--store-action), color-mix(in srgb, var(--store-action) 62%, var(--store-footer))); color: #fff; }
+html[data-season-corners="square"] .storefront-theme :is(.theme-product-card, .trending-card) { border-radius: 2px; }
+html[data-season-corners="soft"] .storefront-theme :is(.theme-product-card, .trending-card) { border-radius: 14px; }
+html[data-season-corners="round"] .storefront-theme :is(.theme-product-card, .trending-card) { border-radius: 24px; }
+html[data-season] .theme-home h2::before { content: ''; display: inline-block; width: 1.35em; height: 1.35em; margin-right: .4em; vertical-align: -.32em; background: var(--season-motif) center / contain no-repeat; }
+html[data-season="custom"] .theme-home h2::before { display: none; }
+/* Screens that name the default burgundy directly follow the theme as well. */
+html[data-season] :is([class~="bg-[#800020]"], [class~="hover:bg-[#9a1b32]"]) { background-color: var(--store-action); }
+html[data-season] :is([class~="text-[#800020]"], [class~="hover:text-[#800020]"]:hover) { color: var(--store-primary); }
+html[data-season] :is([class~="border-[#800020]"], [class~="hover:border-[#800020]"]:hover) { border-color: var(--store-primary); }
+html[data-season] [class~="border-t-[#800020]"] { border-top-color: var(--store-primary); }
+html[data-season] ::-webkit-scrollbar-thumb:hover { background: var(--store-primary); }
+html.dark[data-season] .storefront-theme :is(.storefront-brand-link, .storefront-search-submit, .trending-arrow):hover { background: color-mix(in srgb, var(--store-action) 82%, #fff); }
+
+/* Moving effects: decorative, never clickable, off for reduced motion. */
+.season-effect { position: fixed; inset: 0; z-index: 45; overflow: hidden; pointer-events: none; contain: strict; }
+.season-effect i { position: absolute; left: var(--x); top: 0; display: block; will-change: transform; animation: season-fall var(--time) linear var(--delay) infinite; }
+.season-effect.is-petals i { width: 13px; height: 17px; border-radius: 90% 10% 80% 20%; background: linear-gradient(135deg, var(--season-highlight), color-mix(in srgb, var(--season-highlight) 55%, #fff)); opacity: .75; }
+.season-effect.is-petals i:nth-child(2n) { background: linear-gradient(135deg, var(--season-main), color-mix(in srgb, var(--season-main) 50%, #fff)); }
+html[data-season="republic"] .season-effect.is-petals i:nth-child(3n) { background: linear-gradient(135deg, #1f9a57, #9bd9b4); }
+.season-effect.is-confetti i { width: 8px; height: 13px; border-radius: 2px; background: var(--season-highlight); opacity: .8; }
+.season-effect.is-confetti i:nth-child(3n) { background: var(--season-main); }
+.season-effect.is-confetti i:nth-child(3n + 1) { width: 9px; height: 9px; border-radius: 50%; background: color-mix(in srgb, var(--season-highlight) 45%, #fff); box-shadow: 0 0 0 1px color-mix(in srgb, var(--season-highlight) 55%, transparent); }
+html[data-season="independence"] .season-effect.is-confetti i:nth-child(3n) { background: #ff8a1f; }
+.season-effect.is-sparks i { width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle, #fff3c4, var(--season-highlight) 60%); box-shadow: 0 0 12px 3px color-mix(in srgb, var(--season-highlight) 55%, transparent); animation-name: season-rise; }
+.season-effect.is-lanterns i { width: 26px; height: 34px; border-radius: 44% 44% 30% 30%; background: radial-gradient(circle at 50% 75%, #fff0b8, var(--season-highlight) 55%, var(--season-main)); box-shadow: 0 0 22px color-mix(in srgb, var(--season-highlight) 45%, transparent); opacity: .85; animation-name: season-rise; }
+.season-effect.is-stars i { top: var(--y); width: 18px; height: 18px; background: var(--season-highlight); clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%); animation: season-twinkle calc(var(--time) / 4) ease-in-out var(--delay) infinite; }
+.season-effect.is-powder i { top: var(--y); width: 190px; height: 190px; margin: -95px 0 0 -95px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--season-main) 34%, transparent), transparent 68%); animation: season-bloom var(--time) ease-in-out var(--delay) infinite; }
+.season-effect.is-powder i:nth-child(4n + 1) { background: radial-gradient(circle, color-mix(in srgb, var(--season-highlight) 36%, transparent), transparent 68%); }
+.season-effect.is-powder i:nth-child(4n + 2) { background: radial-gradient(circle, rgb(255 180 0 / .34), transparent 68%); }
+.season-effect.is-powder i:nth-child(4n + 3) { background: radial-gradient(circle, rgb(123 63 211 / .26), transparent 68%); }
+@keyframes season-fall { from { transform: translate3d(0, -8vh, 0) scale(var(--scale)) rotate(0); } to { transform: translate3d(var(--drift), 108vh, 0) scale(var(--scale)) rotate(540deg); } }
+@keyframes season-rise { 0% { transform: translate3d(0, 106vh, 0) scale(var(--scale)); opacity: 0; } 12% { opacity: .9; } 70% { opacity: .7; } 100% { transform: translate3d(var(--drift), 8vh, 0) scale(calc(var(--scale) * .55)); opacity: 0; } }
+@keyframes season-twinkle { 0%, 100% { transform: scale(0) rotate(0); opacity: 0; } 50% { transform: scale(var(--scale)) rotate(45deg); opacity: .8; } }
+@keyframes season-bloom { 0% { transform: scale(.2); opacity: 0; } 45% { opacity: 1; } 100% { transform: scale(calc(var(--scale) * 1.7)); opacity: 0; } }
+/* Decorations the admin has placed. Customers can always tap what is behind them. */
+.season-layer { position: absolute; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; }
+.season-layer.is-screen { position: fixed; z-index: 44; }
+.season-layer.is-header { z-index: 5; overflow: visible; }
+.season-item { position: absolute; transform: translate(-50%, -50%); line-height: 1; }
+.season-item img { display: block; width: 100%; height: auto; max-width: none; }
+.season-item-turn { position: relative; transform: rotate(var(--turn, 0deg)); }
+.season-emoji { display: block; text-align: center; line-height: 1.2; white-space: nowrap; }
+.season-lottie { display: block; width: 100%; aspect-ratio: 1; opacity: 0; transition: opacity .25s; }.season-lottie[data-ready] { opacity: 1; }
+.season-item-move { transform-origin: center; animation: 3.6s ease-in-out infinite alternate none; }
+.season-item-move.is-float { animation-name: season-float; }
+.season-item-move.is-swing { transform-origin: 50% 0; animation-name: season-swing; animation-duration: 2.2s; }
+.season-item-move.is-bounce { animation-name: season-bounce; animation-duration: .7s; animation-timing-function: cubic-bezier(.3, 0, .5, 1); }
+.season-item-move.is-pulse { animation-name: season-pulse; animation-duration: 1.4s; }
+.season-item-move.is-twinkle { animation-name: season-glow; animation-duration: 1.2s; }
+.season-item-move.is-spin { animation: season-spin 9s linear infinite; }
+.season-item-move.is-sway { animation-name: season-sway; animation-duration: 5s; }
+@keyframes season-float { from { transform: translateY(9%); } to { transform: translateY(-9%); } }
+@keyframes season-swing { from { transform: rotate(-11deg); } to { transform: rotate(11deg); } }
+@keyframes season-bounce { from { transform: translateY(0); } to { transform: translateY(-20%); } }
+@keyframes season-pulse { from { transform: scale(.93); } to { transform: scale(1.08); } }
+@keyframes season-glow { from { opacity: .35; transform: scale(.92); } to { opacity: 1; transform: scale(1.04); } }
+@keyframes season-spin { to { transform: rotate(360deg); } }
+@keyframes season-sway { from { transform: translateX(-28%) rotate(-4deg); } to { transform: translateX(28%) rotate(4deg); } }
+
+/* Editing, inside the admin's private preview only. */
+.season-layer[data-editing] .season-item { pointer-events: auto; cursor: grab; touch-action: none; user-select: none; outline: 2px dashed transparent; outline-offset: 5px; border-radius: 6px; }
+.season-layer[data-editing] .season-item:hover { outline-color: rgb(37 99 235 / .5); }
+.season-layer[data-editing] .season-item[data-selected] { z-index: 2; outline: none; }
+.season-item[data-selected] .season-item-turn { outline: 2px solid #2563eb; outline-offset: 5px; border-radius: 4px; }
+.season-item[data-selected] .season-item-move, .season-dragging .season-item-move { animation: none; }
+.season-handle { position: absolute; width: calc(16px * var(--handle, 1)); height: calc(16px * var(--handle, 1)); border: calc(2px * var(--handle, 1)) solid #2563eb; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px #0004; }
+.season-handle::after { content: ''; position: absolute; inset: calc(-9px * var(--handle, 1)); }
+.season-handle.is-size { right: calc(-13px * var(--handle, 1)); bottom: calc(-13px * var(--handle, 1)); cursor: nwse-resize; border-radius: 4px; }
+.season-handle.is-turn { left: 50%; top: calc(-36px * var(--handle, 1)); translate: -50% 0; cursor: grab; }
+html.season-dragging, html.season-dragging * { cursor: grabbing !important; user-select: none; }
+html.season-dragging .season-layer.is-page { z-index: 60; }
+
+/* The big festive moment: plays once over the page, never blocks a tap. */
+.season-moment { position: fixed; inset: 0; z-index: 70; overflow: hidden; pointer-events: none; contain: strict; }
+.season-moment canvas:not(.season-lottie) { position: absolute; inset: 0; width: 100%; height: 100%; }
+.season-moment:is(.is-fireworks, .is-lanterns)::before { content: ''; position: absolute; inset: 0; background: #0b0a22; opacity: 0; animation: season-dusk var(--seconds) ease-in-out both; }
+.season-moment.is-lanterns::before { --dusk: .42; }
+.season-cross { position: absolute; left: 0; top: var(--height); width: 54vw; animation: season-cross-right var(--seconds) linear both; will-change: transform; }
+.season-cross.is-left { animation-name: season-cross-left; }.season-cross.is-small { width: 34vw; }.season-cross.is-large { width: 74vw; }
+.season-cross:is(.is-emoji, .is-image, .is-lottie) { width: 24vw; font-size: 17vw; }.season-cross:is(.is-emoji, .is-image, .is-lottie).is-small { width: 14vw; font-size: 10vw; }.season-cross:is(.is-emoji, .is-image, .is-lottie).is-large { width: 38vw; font-size: 28vw; }
+.season-cross[data-paused] { animation: none; visibility: hidden; }
+.season-cross-path { animation: season-arc var(--seconds) ease-in-out both; }
+.season-cross-path img { display: block; width: 100%; height: auto; max-height: 80vh; object-fit: contain; filter: drop-shadow(0 10px 14px rgb(0 0 0 / .18)); }
+.season-cross.is-scene.is-left .season-cross-path img { scale: -1 1; }
+.season-glint { position: absolute; left: var(--x); top: calc(var(--height) + var(--y)); width: 26px; height: 26px; background: #f6bf3c; clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%); opacity: 0; animation: season-spark .9s ease-out var(--delay) both; }
+.season-riser { position: absolute; left: var(--x); top: 0; width: 92px; opacity: 0; animation: season-lift calc(var(--seconds) - var(--delay)) cubic-bezier(.35, .3, .6, .9) var(--delay) both; }
+@keyframes season-cross-right { from { transform: translate3d(-101%, -50%, 0); } to { transform: translate3d(101vw, -50%, 0); } }
+@keyframes season-cross-left { from { transform: translate3d(101vw, -50%, 0); } to { transform: translate3d(-101%, -50%, 0); } }
+@keyframes season-arc { 0% { transform: translateY(5vh); } 50% { transform: translateY(-4vh); } 100% { transform: translateY(3vh); } }
+@keyframes season-spark { 0% { opacity: 0; transform: scale(0); } 30% { opacity: 1; transform: scale(1) rotate(30deg); } 100% { opacity: 0; transform: translateY(5vh) scale(.2) rotate(90deg); } }
+@keyframes season-lift { 0% { opacity: 0; transform: translateY(105vh) scale(var(--scale)); } 12% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-20vh) scale(calc(var(--scale) * .7)); } }
+@keyframes season-dusk { 0%, 100% { opacity: 0; } 14%, 78% { opacity: var(--dusk, .66); } }
+@media (max-width: 767px) { .season-cross { width: 105vw; }.season-cross.is-small { width: 70vw; }.season-cross.is-large { width: 150vw; }.season-cross:is(.is-emoji, .is-image, .is-lottie) { width: 44vw; font-size: 32vw; }.season-cross:is(.is-emoji, .is-image, .is-lottie).is-small { width: 26vw; font-size: 19vw; }.season-cross:is(.is-emoji, .is-image, .is-lottie).is-large { width: 70vw; font-size: 52vw; }.season-riser { width: 58px; }.season-glint { width: 18px; height: 18px; } }
+@media (prefers-reduced-motion: reduce) { .season-item-move { animation: none !important; }.season-moment { display: none; } }
+@media print { .season-layer, .season-moment { display: none; } }
+@media (max-width: 767px) { .season-effect i:nth-child(2n) { display: none; } }
+@media (prefers-reduced-motion: reduce) { .season-effect { display: none; } }
+@media print { .season-effect, .season-bottom { display: none; } }

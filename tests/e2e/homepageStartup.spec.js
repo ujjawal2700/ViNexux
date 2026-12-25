@@ -10,7 +10,7 @@ const insert = (page, data) => page.route('**/', async route => {
   return route.fulfill({ response, body });
 });
 
-test('homepage renders initial banner without seasonal styling without browser settings, theme or banner requests; maintenance still refreshes', async ({ page }) => {
+test('homepage renders initial banner and seasonal theme without browser settings, theme or banner requests; maintenance still refreshes', async ({ page }) => {
   await mockApi(page);
   await insert(page, startup);
   const requests = []; page.on('request', request => requests.push(request.url()));
@@ -18,7 +18,8 @@ test('homepage renders initial banner without seasonal styling without browser s
   await page.clock.install();
   await page.goto('/');
   await expect(page.locator('.hero-bento-grid img').first()).toHaveAttribute('src', '/startup-banner.svg');
-  await expect(page.locator('.theme-announcement')).toHaveCount(0);
+  await expect(page.locator('html')).toHaveAttribute('data-season', 'diwali');
+  await expect(page.locator('.season-bottom')).toHaveCount(1);
   expect(requests.filter(url => /\/api\/content\/(website-settings|theme|banner-grid)(\?|$)/.test(url))).toHaveLength(0);
   await page.route('**/api/content/website-settings', route => route.fulfill({ json: { success: true, data: { settings: { maintenanceEnabled: true, maintenanceMessage: 'Updating now' } } } }));
   await page.clock.fastForward(16000);

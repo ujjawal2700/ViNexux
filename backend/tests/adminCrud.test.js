@@ -123,24 +123,27 @@ test('admin CRUD matrix uses only disposable data and exercises real HTTP/databa
       assert.equal((await request('delete', `${root}/images`, token).send({ publicId: 'vinexus/promotional-banners/../../brands/not-promo' })).status, 400);
     });
 
-    await t.test('real seasonal-theme create/read/update/upload/duplicate/publish/activate/archive/reset lifecycle', async () => {
+    await t.test('real seasonal-theme create/read/update/upload/duplicate/publish/apply/turn-off/delete lifecycle', async () => {
       const token = await editor('themes'); const root = '/admin/cms/themes';
       const data = { name: 'CRUD Theme', preset: 'diwali', draft: presetConfig('diwali'), schedule: { enabled: false, startAt: null, endAt: null, priority: 0 } };
       const created = ok(await request('post', root, token).send(data), 201).theme; const path = `${root}/${created._id}`;
       assert.equal(ok(await request('get', path, token)).theme.name, data.name);
-      const image = ok(await request('post', `${path}/assets/header`, token).attach('file', svg, 'theme.svg')).asset;
-      data.draft.assets.header = image;
+      assert.equal((await request('post', `${path}/assets/header`, token).attach('file', svg, 'theme.svg')).status, 400, 'Top borders are no longer part of a theme');
+      const image = ok(await request('post', `${path}/assets/background`, token).attach('file', svg, 'theme.svg')).asset;
+      data.draft.assets.background = image;
       ok(await request('put', path, token).send({ ...data, name: 'Changed theme', revision: 0 }));
       assert.equal((await request('put', path, token).send({ ...data, revision: 0 })).status, 409);
       const published = ok(await request('post', `${path}/publish`, token).send({ revision: 1 })).theme;
-      ok(await request('post', `${path}/activate`, token).send({ revision: published.revision }));
+      assert.equal(ok(await client.get('/api/content/theme')).theme.id, null, 'Publishing alone does not change the store');
+      const live = ok(await request('post', `${path}/apply`, token).send({ revision: published.revision })).theme;
       assert.equal(ok(await client.get('/api/content/theme')).theme.id, created._id);
-      const duplicate = ok(await request('post', `${path}/duplicate`, token).send({ revision: published.revision }), 201).theme;
+      const duplicate = ok(await request('post', `${path}/duplicate`, token).send({ revision: live.revision }), 201).theme;
       assert.equal(duplicate.published, undefined); assert.equal(duplicate.schedule.enabled, false);
-      ok(await request('post', `${path}/archive`, token).send({ revision: published.revision }));
+      assert.equal((await request('delete', path, token).send({ revision: live.revision })).status, 409, 'A live theme cannot be deleted');
+      ok(await request('post', `${root}/turn-off`, token));
       assert.equal(ok(await client.get('/api/content/theme')).theme.id, null);
-      ok(await request('post', `${root}/reset`, token).send({ resumeSchedules: false }));
-      ok(await request('post', `${root}/reset`, token).send({ resumeSchedules: true }));
+      ok(await request('delete', path, token).send({ revision: live.revision }));
+      assert.equal((await request('get', path, token)).status, 404);
     });
 
     await t.test('real homepage banner grid uploads, replaces, edits, rejects stale writes and removes placements', async () => {

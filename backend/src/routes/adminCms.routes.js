@@ -5,7 +5,7 @@ import { getTopLine, updateTopLine } from '../services/cms.service.js';
 import { uploadImage, deleteImage } from '../controllers/upload.controller.js';
 import { PromotionalBanner } from '../models/PromotionalBanner.js';
 import { AppError } from '../utils/AppError.js';
-import themeRoutes, { resetTheme } from './theme.routes.js';
+import themeRoutes, { turnOffTheme } from './theme.routes.js';
 import bannerGridRoutes from './bannerGrid.routes.js';
 import {
   addBanner,
@@ -63,7 +63,7 @@ const router = Router();
 // Protected Admin CMS Operations
 router.use(authenticate, authorize('admin'));
 router.use('/banner-grid', bannerGridRoutes);
-router.post('/themes/reset', resetTheme);
+router.post('/themes/turn-off', turnOffTheme);
 router.use('/themes', themeRoutes);
 
 // --- Hero Banners ---

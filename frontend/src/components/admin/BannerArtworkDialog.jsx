@@ -2,12 +2,9 @@ import { isBannerVideo } from '../../../../shared/bannerMedia';
 import React, { useRef, useState } from 'react';
 import Modal from '../ui/Modal';
 import { bannerFramingStyle, BENTO_SECTION_COUNT, visibleBannerSections } from '../../../../shared/bannerGrid';
-import { themeVariables } from '../../../../shared/seasonalThemes';
-import { useSeasonalTheme } from '../../hooks/useSeasonalTheme';
 
 export function BentoGridPreview({ grid, section, candidate, device = 'desktop', onDragStart, onDragMove, onDragEnd }) {
-  const { theme } = useSeasonalTheme();
-  return <div style={themeVariables(theme.config)} className="mx-auto w-full" data-testid="bento-artwork-preview">
+  return <div className="mx-auto w-full" data-testid="bento-artwork-preview">
     <div className="grid gap-2" style={{ maxWidth: device === 'mobile' ? 390 : device === 'tablet' ? 640 : undefined, margin: 'auto', gridTemplateColumns: '3fr 1fr', gridTemplateRows: '1fr' }}>
       {Array.from({ length: BENTO_SECTION_COUNT }, (_, i) => {
         const image = i === section && candidate ? candidate : visibleBannerSections(grid.sections)[i]?.images[0];

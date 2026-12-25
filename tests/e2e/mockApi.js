@@ -46,7 +46,7 @@ const responseFor = (url, method, postData) => {
   if (pathname.endsWith('/admin/pos/products')) return { success: true, data: [{ ...product, stockQuantity: 10, specifications: [{ key: 'HSN', value: '85258900' }] }] };
   if (pathname.endsWith('/admin/pos/held') || pathname.endsWith('/admin/pos/customers')) return { success: true, data: [] };
   if (pathname.endsWith('/admin/pos/sales')) return { success: true, data: { sales: [], total: 0, pages: 0, summary: {} } };
-  if (pathname.endsWith('/content/theme')) return { success: true, data: { theme: { id: null, name: 'Store default', config: presetConfig(), nextChangeAt: null } } };
+  if (pathname.endsWith('/content/theme')) return { success: true, data: { theme: { id: null, name: 'Store default', config: null, nextChangeAt: null } } };
   if (pathname.endsWith('/admin/cms/themes')) return { success: true, data: { themes: [testTheme], active: { id: null, name: 'Store default' } } };
   if (pathname.includes('/admin/cms/themes/')) return { success: true, data: { theme: testTheme } };
 

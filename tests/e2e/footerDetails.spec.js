@@ -29,9 +29,7 @@ test('footer follows the requested order and copies every bank account', async (
 
 test('footer contact and support icons stay readable in light and dark appearance', async ({ page }, testInfo) => {
   await mockApi(page); await seedBrowserSession(page, 'public');
-  const { presetConfig } = await import('../../shared/seasonalThemes.js');
-  const theme = presetConfig();
-  await page.route('**/api/content/theme', route => route.fulfill({ json: { success: true, data: { theme: { id: null, config: theme } } } }));
+  await page.route('**/api/content/theme', route => route.fulfill({ json: { success: true, data: { theme: { id: null, config: null } } } }));
   await page.route('**/api/content/footer-content', route => route.fulfill({ json: { success: true, data: { footer: {
     isActive: true, companyName: 'VI Nexus', address: 'Kota', phoneNumbers: [{ number: '9876543210' }], emails: [{ email: 'help@example.test' }],
     whatsappNumbers: [{ number: '9876543210', label: 'Support', type: 'whatsapp' }], whatsappNumber: '9876543210',

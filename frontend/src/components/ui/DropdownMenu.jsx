@@ -7,14 +7,14 @@ export const DropdownMenu = DropdownMenuPrimitive.Root;
 export const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
 
 export const DropdownMenuContent = React.forwardRef(({ className = '', sideOffset = 6, align = 'end', style, ...props }, ref) => {
-  const { inStorefront, themeStyle } = useThemeScope();
+  const { inStorefront } = useThemeScope();
   return (
   <DropdownMenuPrimitive.Portal>
     <DropdownMenuPrimitive.Content
       ref={ref}
       sideOffset={sideOffset}
       align={align}
-      style={{ ...themeStyle, ...style }}
+      style={style}
       className={cn(
         inStorefront && 'storefront-theme',
         'z-50 min-w-[14rem] overflow-hidden rounded-xl border border-border bg-card p-1.5 text-foreground shadow-xl',

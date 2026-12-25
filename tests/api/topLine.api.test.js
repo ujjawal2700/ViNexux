@@ -6,6 +6,7 @@ import { errorHandler } from '../../backend/src/middlewares/errorHandler.js';
 import { WebsiteSettings } from '../../backend/src/models/WebsiteSettings.js';
 import { DEFAULT_TOP_LINE } from '../../shared/topLine.js';
 import { christmasLottie } from '../fixtures/lottie.js';
+import SeasonalTheme from '../../backend/src/models/SeasonalTheme.js';
 import { TopLineAnimation } from '../../backend/src/models/TopLineAnimation.js';
 import { LOTTIE_CONTENT_TYPE } from '../../shared/topLineAnimation.js';
 const actor = '507f1f77bcf86cd799439011';
@@ -75,11 +76,13 @@ test('invalid pixel palette references and image URLs cannot be saved', async ()
 });
 
 describe('Lottie animation line', () => {
+  const themed = 'a'.repeat(64);
   let files;
   beforeEach(() => {
     files = new Map();
     jest.spyOn(TopLineAnimation, 'updateOne').mockImplementation(async (filter, update) => { files.set(filter._id, update.$set.data); });
     jest.spyOn(TopLineAnimation, 'deleteMany').mockResolvedValue({});
+    jest.spyOn(SeasonalTheme, 'distinct').mockImplementation(async path => path === 'published.items.value' ? ['🎄', themed] : []);
     jest.spyOn(TopLineAnimation, 'countDocuments').mockImplementation(async filter => filter._id.$in.filter(id => files.has(id)).length);
     jest.spyOn(TopLineAnimation, 'findById').mockImplementation(id => ({ select() { return this; }, lean: async () => files.has(id) ? { data: files.get(id) } : null }));
   });
@@ -88,6 +91,7 @@ describe('Lottie animation line', () => {
     const source = christmasLottie(); source.layers[0].ks.o.x = 'fetch("https://evil.test")'; source.fonts = { list: [{ fName: 'A', fFamily: 'A', fPath: 'https://evil.test/font.js', fOrigin: 't' }] };
     const response = await upload(source); expect(response.status).toBe(201);
     const { id } = response.body.data.animation; expect(id).toMatch(/^[a-f0-9]{64}$/);
+    expect(TopLineAnimation.deleteMany.mock.calls[0][0]._id.$nin).toEqual([themed, id]);
     const saved = await request.put(path).set('x-role', 'admin').send({ ...message, lottie: { enabled: true, animations: [{ id, name: 'Tree' }], height: 32, layout: 'travel-right', speed: 'slow' } });
     expect(saved.status).toBe(200); expect(saved.body.data.topLine.lottie).toEqual({ enabled: true, animations: [{ id, name: 'Tree' }], height: 32, layout: 'travel-right', speed: 'slow' });
     const file = await request.get(`/api/content/top-line-animations/${id}`);

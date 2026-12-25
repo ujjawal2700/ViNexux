@@ -1,112 +1,130 @@
 import { describe, expect, test } from '@jest/globals';
-import { DEFAULT_THEME, THEME_PRESETS, presetConfig, normalizeThemeConfig, applyThemePreset, contrastRatio, resolveTheme, themeVariables } from '../../shared/seasonalThemes.js';
-import { existsSync } from 'node:fs';
-import { themeInputSchema, themeStylesSchema } from '../../backend/src/validators/theme.validator.js';
-const now = Date.parse('2026-10-20T12:00:00Z');
-const campaign = (id, priority = 0) => ({ _id: id, name: id, published: presetConfig('diwali'), publishedAt: '2026-10-01T00:00:00Z', schedule: { enabled: true, priority, startAt: '2026-10-20T00:00:00Z', endAt: '2026-10-21T00:00:00Z' } });
-test('legacy campaigns without image slots normalize without restoring removed artwork', () => {
-  const legacy = { colors: { primary: '#123456' }, announcement: 'Custom announcement' };
-  const result = normalizeThemeConfig(legacy, 'diwali');
-  expect(result.assets).toEqual({}); expect(result.assets.header).toBeUndefined();
-  expect(result.colors.primary).toBe('#123456'); expect(result.colors.footer).toBe(presetConfig('diwali').colors.footer);
-  expect(result.announcement).toBe('Custom announcement'); expect(result.styles).toEqual(presetConfig('diwali').styles);
-  expect(legacy.assets).toBeUndefined();
-});
-test('normalizing campaigns preserves custom images and intentional empty asset slots', () => {
-  expect(normalizeThemeConfig({ assets: { header: { url: '/custom.png' } } }).assets).toEqual({ header: { url: '/custom.png' } });
-  for (const assets of [undefined, null, {}]) expect(normalizeThemeConfig({ assets }, 'diwali').assets).toEqual({});
-});
-test('malformed saved design values fall back to a valid renderable configuration', () => {
-  const config = normalizeThemeConfig({ colors: { text: null, background: 'invalid' }, assets: { header: { url: null }, footer: { url: 'javascript:alert(1)' } },
-    styles: { font: 'missing-font', decorationCount: 100000, patternSize: null }, announcement: {}, motion: 'yes', bannerIds: [null, {}] });
-  expect(config.assets).toEqual({}); expect(config.colors).toEqual(presetConfig().colors);
-  expect(config.styles.font).toBe('system'); expect(config.styles.decorationCount).toBe(24);
-  expect(config.styles.patternSize).toBe(32); expect(config.announcement).toBe(''); expect(config.motion).toBe(false);
-  expect(themeInputSchema.safeParse({ name: 'Recovered design', preset: 'default', draft: config, schedule: { enabled: false, startAt: null, endAt: null, priority: 0 } }).success).toBe(true);
-});
-describe('seasonal theme resolution', () => {
-  test('bundled presets share all color tokens and do not mutate defaults', () => {
-    for (const key of Object.keys(THEME_PRESETS)) expect(Object.keys(presetConfig(key).colors)).toEqual(Object.keys(DEFAULT_THEME));
-    const copy = presetConfig(); copy.colors.primary = '#000000'; expect(DEFAULT_THEME.primary).toBe('#800020');
-    expect(themeVariables(presetConfig())['--store-footer-text']).toBe('#ffffff');
-  });
-  test('every festival has real bundled artwork and readable text', () => {
-    for (const key of Object.keys(THEME_PRESETS).filter(k => k !== 'default')) {
-      const config = presetConfig(key);
-      expect(Object.keys(config.assets).sort()).toEqual(['background', 'footer', 'header']);
-      for (const asset of Object.values(config.assets)) expect(existsSync(new URL(`../../frontend/public${asset.url}`, import.meta.url))).toBe(true);
-      expect(contrastRatio(config.colors.text, config.colors.surface)).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio(config.colors.footerText, config.colors.footer)).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio('#ffffff', config.colors.primary)).toBeGreaterThanOrEqual(4.5);
-      expect(config.styles.cardRadius).not.toBe('default');
+import { existsSync, readFileSync } from 'node:fs';
+import { THEME_PRESETS, applyThemePreset, contrastRatio, normalizeThemeConfig, THEME_ITEM_LIMIT, THEME_SCENES, THEME_STICKERS, itemPlace, presetConfig, resolveTheme, sceneMoment, themeAnimations, themeArtwork, themePalette, themeStylesheet, themeVariables } from '../../shared/seasonalThemes.js';
+import { themeInputSchema } from '../../backend/src/validators/theme.validator.js';
+import { indiaInput, indiaUTC, themeStatus } from '../../frontend/src/utils/seasonSchedule.js';
+const festivals = Object.keys(THEME_PRESETS).filter(key => key !== 'custom');
+const now = Date.parse('2026-10-20T12:00:00Z'), hour = 3600000, iso = offset => new Date(now + offset * hour).toISOString();
+const theme = (id, start, end, extra = {}) => ({ _id: id, name: id, published: presetConfig('diwali'), publishedAt: iso(-500), schedule: { enabled: start !== undefined, startAt: start === undefined ? null : iso(start), endAt: end === undefined ? null : iso(end), priority: extra.priority || 0 }, ...extra });
+
+describe('designs', () => {
+  test('every festival has its own new artwork, sitting on its own footer colour', () => {
+    const drawings = new Set();
+    for (const key of festivals) {
+      const art = themeArtwork(presetConfig(key));
+      for (const path of Object.values(art)) { const file = new URL(`../../frontend/public${path}`, import.meta.url); expect(existsSync(file)).toBe(true); drawings.add(readFileSync(file, 'utf8')); }
+      expect(readFileSync(new URL(`../../frontend/public${art.bottom}`, import.meta.url), 'utf8')).toContain(THEME_PRESETS[key].colors.footer);
+      expect(themePalette(THEME_PRESETS[key].colors).footer).toBe(THEME_PRESETS[key].colors.footer);
     }
-    expect(presetConfig('default').assets).toEqual({});
+    expect(drawings.size).toBe(festivals.length * 3);
+    expect(existsSync(new URL('../../frontend/public/theme-assets', import.meta.url))).toBe(false);
   });
-  test('preset copies do not mutate bundled artwork or styling', () => {
-    const copy = presetConfig('holi'); copy.assets.header.url = '/changed.png'; copy.styles.buttons = 'square';
-    expect(presetConfig('holi').assets.header.url).toBe('/theme-assets/holi/header.svg');
-    expect(presetConfig('holi').styles.buttons).toBe('pill');
+  test('text stays readable in light and dark for every preset and for careless colour choices', () => {
+    const choices = [...Object.values(THEME_PRESETS).map(p => p.colors), ...['#ffff00', '#ffffff', '#000000', '#00ff00', '#777777'].flatMap(a => ['#ffffff', '#000000', '#ff0000'].map(b => ({ main: a, highlight: a, page: b, footer: b })))];
+    for (const colors of choices) for (const dark of [false, true]) {
+      const p = themePalette(colors, dark);
+      for (const [front, back] of [['text', 'background'], ['text', 'surface'], ['muted', 'background'], ['muted', 'surface'], ['primary', 'surface'], ['primary', 'background'], ['footer-text', 'footer'], ['footer-icon', 'footer']]) expect(contrastRatio(p[front], p[back])).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio('#ffffff', p.action)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(p.background, dark ? '#000000' : '#ffffff')).toBeLessThan(2);
+    }
   });
-  test('switching festivals replaces bundled images but preserves custom uploads and text', () => {
-    const diwali = presetConfig('diwali');
-    const holi = applyThemePreset(diwali, 'holi');
-    expect(holi.assets).toEqual(presetConfig('holi').assets);
-    expect(holi.announcement).toBe(presetConfig('holi').announcement);
-    diwali.assets.header = { url: 'https://example.com/custom.png', publicId: 'themes/custom' };
-    diwali.announcement = 'Our custom message'; diwali.bannerIds = ['507f1f77bcf86cd799439011'];
-    const eid = applyThemePreset(diwali, 'eid');
-    expect(eid.assets.header).toEqual(diwali.assets.header);
-    expect(eid.assets.footer).toEqual(presetConfig('eid').assets.footer);
-    expect(eid.announcement).toBe('Our custom message');
-    expect(eid.bannerIds).toEqual(diwali.bannerIds);
-    expect(applyThemePreset(presetConfig('holi'), 'default').assets).toEqual({});
+  test('switching festivals replaces the look but keeps uploaded pictures', () => {
+    const mine = presetConfig('diwali'); mine.assets.footer = { url: 'https://example.com/mine.png', publicId: 'themes/mine' };
+    const next = applyThemePreset(mine, 'eid');
+    expect(next).toEqual({ ...presetConfig('eid'), assets: mine.assets });
+    expect(themeArtwork(next)).toMatchObject({ background: '/season/eid/background.svg', bottom: 'https://example.com/mine.png' });
+    expect(themeArtwork({ ...next, showBackground: false, showBottom: false })).toMatchObject({ background: null, bottom: null });
   });
-  test('draft-only and archived campaigns never become public', () => {
-    expect(resolveTheme([{ ...campaign('draft'), published: null }, { ...campaign('archived'), archived: true }], null, now).id).toBeNull();
+  test('damaged saved values fall back, and picture addresses cannot break out of the stylesheet', () => {
+    const base = presetConfig('holi');
+    expect(normalizeThemeConfig({ ...base, colors: { main: 'red' }, design: { corners: 'spiky', bottomHeight: 9999, effect: null }, assets: { footer: { url: 'javascript:alert(1)' }, header: { url: '/top.png' } } })).toEqual({ ...base, design: { ...base.design, bottomHeight: 280 } });
+    for (const value of [null, undefined, [], 'x']) expect(normalizeThemeConfig(value, 'eid')).toEqual(presetConfig('eid'));
+    const css = themeStylesheet({ ...base, assets: { background: { url: 'https://x.test/a.png");}</style><script>' } } });
+    expect(css).not.toContain('</style>'); expect(css).toContain('\\");}');
+    expect(css).toMatch(/^html\[data-season\]\{/); expect(css).toContain('html.dark[data-season]{');
+    expect(themeVariables(base)['--store-font']).toBeUndefined();
   });
-  test('schedule start is inclusive, end exclusive, and default returns after expiration', () => {
-    const c = campaign('one'); expect(resolveTheme([c], null, +new Date(c.schedule.startAt)).id).toBe('one');
-    expect(resolveTheme([c], null, +new Date(c.schedule.endAt)).id).toBeNull();
-    expect(resolveTheme([c], null, now).nextChangeAt).toBe(new Date(c.schedule.endAt).toISOString());
+  test('old saved themes keep only their own background and bottom pictures', () => {
+    const old = { colors: { primary: '#123456' }, announcement: 'Hello', assets: { header: { url: 'https://x.test/top.png' }, background: { url: '/theme-assets/diwali/section-background.png' }, footer: { url: 'https://x.test/mine.png' } } };
+    expect(normalizeThemeConfig(old, 'diwali')).toEqual({ ...presetConfig('diwali'), assets: { footer: { url: 'https://x.test/mine.png' } } });
+    expect(normalizeThemeConfig(old, 'default').preset).toBe('custom');
   });
-  test('higher priority wins, with publication time breaking ties', () => {
-    expect(resolveTheme([campaign('a'), campaign('b', 2)], null, now).id).toBe('b');
-    expect(resolveTheme([campaign('a'), { ...campaign('b'), publishedAt: '2026-10-02T00:00:00Z' }], null, now).id).toBe('b');
-  });
-  test('manual overrides and explicit default override scheduled campaigns', () => {
-    expect(resolveTheme([campaign('a'), campaign('b', 10)], 'a', now).id).toBe('a');
-    expect(resolveTheme([campaign('a')], 'default', now).id).toBeNull();
-  });
-  test('next change includes future starts, and missing manual campaigns safely fall back', () => {
-    const c = campaign('future'); expect(resolveTheme([c], 'deleted', now - 86400000).nextChangeAt).toBe(new Date(c.schedule.startAt).toISOString());
-  });
-});
-describe('theme input safety', () => {
-  test('legacy designs get defaults, and unsafe styling choices/ranges are rejected', () => {
-    expect(themeStylesSchema.parse(undefined).buttons).toBe('default');
-    expect(themeStylesSchema.parse({ buttons: 'pill' }).patternSize).toBe(32);
-    expect(themeStylesSchema.safeParse({ font: 'url(evil)' }).success).toBe(false);
-    expect(themeStylesSchema.safeParse({ decorationCount: 10000 }).success).toBe(false);
-    expect(themeStylesSchema.safeParse({ backgroundSize: -1 }).success).toBe(false);
-  });
-  const input = () => ({ name: 'Diwali', preset: 'diwali', draft: presetConfig('diwali'), schedule: { enabled: false, startAt: null, endAt: null, priority: 0 }, revision: 0 });
-  test('accepts every preset', () => { for (const key of Object.keys(THEME_PRESETS)) expect(themeInputSchema.safeParse({ ...input(), preset: key, draft: presetConfig(key) }).success).toBe(true); });
-  test('rejects arbitrary CSS, script URLs, invalid banner IDs and invalid schedules', () => {
-    let data = input(); data.draft.colors.primary = 'url(javascript:alert(1))'; expect(themeInputSchema.safeParse(data).success).toBe(false);
-    data = input(); data.draft.assets.header = { url: 'javascript:alert(1)' }; expect(themeInputSchema.safeParse(data).success).toBe(false);
-    data = input(); data.draft.bannerIds = ['invalid']; expect(themeInputSchema.safeParse(data).success).toBe(false);
-    data = input(); data.schedule.enabled = true; expect(themeInputSchema.safeParse(data).success).toBe(false);
-    data.schedule.startAt = '2026-10-21T00:00:00Z'; data.schedule.endAt = '2026-10-20T00:00:00Z'; expect(themeInputSchema.safeParse(data).success).toBe(false);
+  test('the server accepts every preset and rejects unsafe or incomplete designs', () => {
+    const input = draft => ({ name: 'Theme', draft, schedule: { enabled: false, startAt: null, endAt: null, priority: 0 }, revision: 0 });
+    for (const key of Object.keys(THEME_PRESETS)) expect(themeInputSchema.safeParse(input(presetConfig(key))).success).toBe(true);
+    const bad = change => { const draft = presetConfig('diwali'); change(draft); return themeInputSchema.safeParse(input(draft)).success; };
+    expect(bad(d => { d.colors.main = 'url(x)'; })).toBe(false); expect(bad(d => { d.design.effect = 'strobe'; })).toBe(false); expect(bad(d => { d.design.bottomHeight = 2000; })).toBe(false); expect(bad(d => { d.assets.footer = { url: 'javascript:x' }; })).toBe(false); expect(bad(d => { d.version = 1; })).toBe(false);
   });
 });
-
-
-test('local font stacks and independent heading typography remain validated', () => {
-  const config = presetConfig();
-  config.styles = { ...config.styles, font: 'mono', headingFont: 'palatino', headingWeight: 'bold', headingSpacing: 'wide' };
-  const normalized = normalizeThemeConfig(config);
-  expect(themeVariables(normalized)['--store-font']).toContain('monospace');
-  expect(themeVariables(normalized)['--store-heading-font']).toContain('Palatino');
-  expect(themeInputSchema.safeParse({name:'Typography',preset:'default',draft:config,schedule:{enabled:false,startAt:null,endAt:null,priority:0}}).success).toBe(true);
-  expect(normalizeThemeConfig({...config,styles:{...config.styles,headingFont:'https://example.test/font'}}).styles.headingFont).toBe('inherit');
+describe('decorations and the big moment', () => {
+  const place = { spot: 'hero', x: 50, y: 40, size: 100, rotate: 10 }, hash = 'b'.repeat(64);
+  const item = (extra = {}) => ({ id: 'a', kind: 'emoji', value: '🎁', name: '', area: 'page', pages: 'home', motion: 'float', desktop: place, phone: null, showOnPhone: true, ...extra });
+  const input = draft => ({ name: 'Theme', draft, schedule: { enabled: false, startAt: null, endAt: null, priority: 0 }, revision: 0 });
+  const accepts = changes => themeInputSchema.safeParse(input({ ...presetConfig('diwali'), ...changes })).success;
+  test('every sticker and crossing scene has its drawing, and every festival has its own moment', () => {
+    for (const key of Object.keys(THEME_STICKERS)) expect(existsSync(new URL(`../../frontend/public/season/stickers/${key}.svg`, import.meta.url))).toBe(true);
+    for (const [key, scene] of Object.entries(THEME_SCENES)) if (scene.type === 'cross' && key !== 'custom') expect(existsSync(new URL(`../../frontend/public/season/moments/${key}.svg`, import.meta.url))).toBe(true);
+    for (const key of festivals) expect(presetConfig(key).moment.scene).not.toBe('none');
+    expect(presetConfig('christmas').moment).toMatchObject({ scene: 'santa', direction: 'right', seconds: 3 }); expect(presetConfig('diwali').moment.scene).toBe('fireworks');
+  });
+  test('saved decorations survive a round trip; damaged, unsafe, repeated or extra ones are dropped', () => {
+    const items = [item(), item({ id: 'b', kind: 'image', value: undefined, asset: { url: '/uploads/a.png', publicId: 'x' }, phone: { ...place, x: 10 } }), item({ id: 'c', kind: 'lottie', value: hash })].map(entry => JSON.parse(JSON.stringify(entry)));
+    expect(normalizeThemeConfig({ ...presetConfig('eid'), items }).items).toEqual(items);
+    const bad = [null, item(), item({ id: 'd', kind: 'image', asset: { url: 'javascript:x' } }), item({ id: 'e', kind: 'sticker', value: '../x' }), item({ id: 'f', desktop: { ...place, spot: 'nowhere' } }), item({ id: 'g', kind: 'lottie', value: 'short' })];
+    expect(normalizeThemeConfig({ ...presetConfig('eid'), items: [...items, ...bad] }).items).toEqual(items);
+    expect(normalizeThemeConfig({ ...presetConfig('eid'), items: Array.from({ length: 40 }, (_, i) => item({ id: `n${i}` })) }).items).toHaveLength(THEME_ITEM_LIMIT);
+    expect(normalizeThemeConfig({ ...presetConfig('eid'), items: [item({ desktop: { ...place, x: 900, size: 9999 } })] }).items[0].desktop).toMatchObject({ x: 100, size: 900 });
+    expect(themeAnimations({ items, moment: { source: { kind: 'lottie', value: 'z' } } })).toEqual([hash, 'z']);
+  });
+  test('phones shrink a decoration until it has its own phone position', () => {
+    expect(itemPlace(item(), false)).toEqual(place); expect(itemPlace(item(), true)).toEqual({ ...place, size: 55 }); expect(itemPlace(item({ phone: { ...place, x: 5 } }), true)).toMatchObject({ x: 5, size: 100 });
+  });
+  test('changing festival keeps decorations and an uploaded moment, but swaps the built-in moment', () => {
+    const mine = { ...presetConfig('diwali'), items: [item()] };
+    expect(applyThemePreset(mine, 'christmas')).toMatchObject({ items: [item()], moment: { scene: 'santa' } });
+    const own = { ...mine, moment: { ...sceneMoment('custom'), source: { kind: 'emoji', value: '🚀' } } };
+    expect(applyThemePreset(own, 'christmas').moment).toMatchObject({ scene: 'custom', source: { value: '🚀' } });
+  });
+  test('the server checks decorations and moments', () => {
+    expect(accepts({ items: [item()] })).toBe(true); expect(accepts({ items: undefined, moment: undefined })).toBe(true);
+    for (const items of [[item(), item()], [item({ value: '' })], [item({ kind: 'sticker', value: 'virus' })], [item({ kind: 'image', asset: { url: 'javascript:x' } })], [item({ desktop: { ...place, size: 5000 } })], Array.from({ length: 25 }, (_, i) => item({ id: `n${i}` }))]) expect(accepts({ items })).toBe(false);
+    expect(accepts({ moment: { ...sceneMoment('santa'), seconds: 60 } })).toBe(false); expect(accepts({ moment: { ...sceneMoment('custom'), source: { kind: 'image', asset: { url: 'data:x' } } } })).toBe(false); expect(accepts({ moment: { ...sceneMoment('custom'), source: { kind: 'emoji', value: '🚀' } } })).toBe(true);
+  });
+});
+describe('schedules', () => {
+  test('start is inclusive, end is exclusive, and the next change is known', () => {
+    const list = [theme('a', 0, 24)];
+    expect(resolveTheme(list, null, now - 1)).toMatchObject({ id: null, config: null, nextChangeAt: iso(0) });
+    expect(resolveTheme(list, null, now)).toMatchObject({ id: 'a', source: 'schedule', nextChangeAt: iso(24) });
+    expect(resolveTheme(list, null, now + 24 * hour)).toMatchObject({ id: null, nextChangeAt: null });
+  });
+  test('priority, then the latest start, decides overlaps', () => {
+    expect(resolveTheme([theme('a', -2, 5), theme('b', -1, 5)], null, now).id).toBe('b');
+    expect(resolveTheme([theme('a', -2, 5, { priority: 3 }), theme('b', -1, 5)], null, now).id).toBe('a');
+  });
+  test('a manual choice wins now but later schedules still start on their own', () => {
+    const list = [theme('hand'), theme('running', -5, 5), theme('later', 2, 4)];
+    expect(resolveTheme(list, 'hand', now, iso(-1)).id).toBe('hand');
+    expect(resolveTheme(list, 'hand', now + 3 * hour, iso(-1)).id).toBe('later');
+    expect(resolveTheme(list, 'hand', now + 4 * hour, iso(-1)).id).toBe('hand');
+    expect(resolveTheme(list, 'default', now, iso(-1))).toMatchObject({ id: null, source: 'default', nextChangeAt: iso(2) });
+    expect(resolveTheme(list, 'default', now + 3 * hour, iso(-1)).id).toBe('later');
+  });
+  test('a theme applied early still ends with its own schedule, and re-saving dates that cover today restarts it', () => {
+    const list = [theme('a', 1, 5)];
+    expect(resolveTheme(list, 'a', now, iso(-1)).id).toBe('a');
+    expect(resolveTheme(list, 'a', now + 5 * hour, iso(-1)).id).toBeNull();
+    const again = [theme('a', -5, 5, { publishedAt: iso(0) })];
+    expect(resolveTheme(again, 'default', now, iso(-1)).id).toBe('a');
+  });
+  test('old designs, archived and deleted themes never show', () => {
+    expect(resolveTheme([theme('a', -1, 1, { published: { colors: {} } }), theme('b', -1, 1, { archived: true })], 'gone', now).id).toBeNull();
+  });
+  test('India time fields and status labels', () => {
+    expect(indiaUTC('2026-11-08T00:00')).toBe('2026-11-07T18:30:00.000Z'); expect(indiaInput('2026-11-07T18:30:00.000Z')).toBe('2026-11-08T00:00');
+    expect(indiaUTC('')).toBeNull(); expect(indiaInput(null)).toBe('');
+    const saved = theme('a', 1, 2); saved.publishedSchedule = saved.schedule;
+    expect(themeStatus(saved, null, now).key).toBe('scheduled'); expect(themeStatus(saved, { id: 'a' }, now).key).toBe('live'); expect(themeStatus(saved, null, now + 3 * hour).key).toBe('ended');
+    expect(themeStatus({ _id: 'x' }, null).key).toBe('draft'); expect(themeStatus({ _id: 'x', published: {} }, null).key).toBe('old');
+  });
 });

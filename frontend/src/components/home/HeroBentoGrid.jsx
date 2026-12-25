@@ -65,7 +65,7 @@ function BannerTile({ images = [], section, transition = 'fade', rotationSeconds
 }
 export default function HeroBentoGrid({ grid, loading = false }) {
   const sections = grid?.configured ? visibleBannerSections(grid.sections) : [];
-  return <section className="hero-bento-grid storefront-container" aria-label="Featured collections" aria-busy={loading}>
+  return <section data-season-spot="hero" className="hero-bento-grid storefront-container" aria-label="Featured collections" aria-busy={loading}>
     {Array.from({ length: BENTO_SECTION_COUNT }, (_, section) => { const images = (sections?.[section]?.images || []).slice(0, BENTO_IMAGE_LIMIT); return <BannerTile key={`${section}:${images.map(i => `${i._id}:${i.url}`).join('|')}`} section={section} images={images} transition={sections?.[section]?.transition || 'fade'} rotationSeconds={sections?.[section]?.rotationSeconds} />; })}
   </section>;
 }

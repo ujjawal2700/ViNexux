@@ -72,18 +72,18 @@ export const HomePage = () => {
       <HeroBentoGrid grid={bannerGrid} loading={!bannerReady} />
 
       {/* 2. ALL BRANDS WITH LOGOS SLIDING LEFT TO RIGHT */}
-      <section className="w-full">
+      <section className="w-full" data-season-spot="brands">
         <BrandCarousel />
       </section>
 
       {isLoading && <div className="storefront-container px-3 sm:px-6 lg:px-8" role="status" aria-label="Loading products"><div className="home-product-grid gap-3 sm:gap-4">{Array.from({ length: 4 }, (_, index) => <ProductCardSkeleton key={index} />)}</div></div>}
-      <TrendingProducts products={trendingProducts} />
+      <TrendingProducts products={trendingProducts} spot="trending" />
 
-      <TrendingProducts products={newArrivals} title="New Arrivals" direction="right" eyebrow="Selected for you" label="New arrival products" viewAll="/products?isNewArrival=true" renderProduct={product => <ProductCard product={product} />} />
+      <TrendingProducts products={newArrivals} spot="newest" title="New Arrivals" direction="right" eyebrow="Selected for you" label="New arrival products" viewAll="/products?isNewArrival=true" renderProduct={product => <ProductCard product={product} />} />
 
       {/* 5. ALL PRODUCTS SECTION (2 horizontal rows of products + Show All button in front) */}
       {allProducts.length > 0 && (
-        <section className="storefront-container px-3 sm:px-6 lg:px-8 2xl:px-12 space-y-3 pt-2 sm:pt-4">
+        <section data-season-spot="products" className="storefront-container px-3 sm:px-6 lg:px-8 2xl:px-12 space-y-3 pt-2 sm:pt-4">
           <div className="flex items-center justify-between border-b border-[var(--store-border)] pb-2">
             <h2 className="text-lg sm:text-xl font-bold text-[var(--store-text)] tracking-tight text-left">
               All Products

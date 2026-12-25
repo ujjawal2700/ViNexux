@@ -1,7 +1,6 @@
 import HeaderCategoryIcon from '../components/navigation/HeaderCategoryIcon';
 import StorefrontBrowseNav from '../components/navigation/StorefrontBrowseNav';
 import BrowseIcon, { browseIconKind } from '../components/navigation/BrowseIcon';
-import StorefrontSnowfall from '../components/ui/StorefrontSnowfall';
 import ThemeToggle from '../components/ui/ThemeToggle';
 import '../styles/storefront-header.css';
 import '../components/checkout/checkout.css';
@@ -40,9 +39,11 @@ import { buildCategoryPath, buildProductPath } from '../utils/categoryUrls';
 import useCatalogBrands from '../hooks/useCatalogBrands';
 import { openStorageChoices } from '../utils/storageConsent';
 import WhatsAppIcon from '../components/ui/WhatsAppIcon';
-import { ThemeDecorations } from '../context/SeasonalThemeContext';
 import { useSeasonalTheme } from '../hooks/useSeasonalTheme';
-import { themeVariables, themeStyleAttributes } from '../../../shared/seasonalThemes';
+import SeasonEffect from '../components/ui/SeasonEffect';
+import SeasonDecorations from '../components/ui/SeasonDecorations';
+import SeasonMoment from '../components/ui/SeasonMoment';
+import { themeArtwork } from '../../../shared/seasonalThemes';
 import { StorefrontScopeContext } from '../context/seasonalThemeStore';
 import {
   Search,
@@ -769,16 +770,15 @@ const PublicLayout = () => {
     return null;
   };
 
-  const seasonalPreview = location.pathname === '/theme-preview';
+  const seasonBottom = theme.config ? themeArtwork(theme.config).bottom : null;
 
   return (
-    <StorefrontScopeContext.Provider value={true}><div className="storefront-theme min-h-screen w-full max-w-full bg-[var(--store-background)] text-[var(--store-text)] flex flex-col font-sans overflow-x-clip" style={seasonalPreview ? themeVariables(theme.config) : undefined} {...(seasonalPreview ? themeStyleAttributes(theme.config) : {})} data-theme={seasonalPreview ? theme.id || 'preview' : undefined} data-decoration={seasonalPreview ? theme.config.decoration : undefined} data-custom-background={seasonalPreview && Boolean(theme.config.assets?.background?.url)}>
-      <StorefrontSnowfall />
+    <StorefrontScopeContext.Provider value={true}><div className="storefront-theme relative min-h-screen w-full max-w-full bg-[var(--store-background)] text-[var(--store-text)] flex flex-col font-sans overflow-x-clip">
+      <SeasonEffect />
+      <SeasonDecorations />
+      <SeasonMoment />
       {/* The billboard scrolls with the page; only navigation stays pinned. */}
       <div className="storefront-billboard-row">
-        {seasonalPreview && theme.config.announcement && <div className="theme-announcement"><span className="announcement-sparkles" aria-hidden="true"><i /></span><span className="announcement-message">{theme.config.announcement}</span><span className="announcement-sparkles" aria-hidden="true"><i /></span></div>}
-        {seasonalPreview && <ThemeDecorations config={theme.config} placement="header" />}
-
         {/* Top Announcement Bar */}
         <div className="storefront-utility"><div className="storefront-utility-inner storefront-container">
           <TopLineAnnouncement config={websiteSettingsLoading ? websiteSettings.topLine : topLineFor(websiteSettings.topLine, isAuthenticated ? user : null)} />
@@ -786,7 +786,7 @@ const PublicLayout = () => {
         <TopLineAnimation config={websiteSettings.topLine?.lottie} />
 
       </div>
-      <header className="storefront-header sticky top-0 z-50 w-full max-w-full bg-[var(--store-surface)]">
+      <header data-season-spot="header" className="storefront-header sticky top-0 z-50 w-full max-w-full bg-[var(--store-surface)]">
         <DealerKycNotice />
 
         {/* MOBILE & COMPACT HEADER (< 1024px: covers mobile + 175% zoom + 250% zoom, matching Mega Jaipur) */}
@@ -1064,7 +1064,7 @@ const PublicLayout = () => {
       {/* MOBILE NAVIGATION DRAWER */}
       <Drawer
         overlayClassName="storefront-theme"
-        overlayStyle={{ ...(seasonalPreview ? themeVariables(theme.config) : {}), backgroundColor: 'rgba(0, 0, 0, 0.4)' }}
+        overlayStyle={{ backgroundColor: 'rgba(0, 0, 0, 0.4)' }}
         isOpen={isMobileMenuOpen}
         onClose={() => setIsMobileMenuOpen(false)}
         position="left"
@@ -1161,13 +1161,13 @@ const PublicLayout = () => {
         <Suspense fallback={<RouteFallback />}>
           <Outlet />
         </Suspense>
+        {seasonBottom && <div className="season-bottom" aria-hidden="true" data-season-bottom>{theme.config.design.bottomFit === 'full' && <img src={seasonBottom} alt="" loading="lazy" decoding="async" />}</div>}
       </main>
       {!['/cart', '/account/checkout-enquiry'].includes(location.pathname) && <QuickQuoteTab />}
 
 
-      {seasonalPreview && <ThemeDecorations config={theme.config} placement="footer" />}
 
-      {footerData && <footer className="store-footer w-full bg-[#111111] px-5 sm:px-6 pt-9 text-left text-white/90 border-t border-[#2b2b2b]">
+      {footerData && <footer data-season-spot="footer" className="store-footer w-full bg-[#111111] px-5 sm:px-6 pt-9 text-left text-white/90 border-t border-[#2b2b2b]">
         <div className={`store-footer-grid storefront-container grid grid-cols-1 sm:grid-cols-2 ${hasBankDetails && whatsappList.length > 0 ? 'xl:grid-cols-5' : hasBankDetails || whatsappList.length > 0 ? 'xl:grid-cols-4' : 'xl:grid-cols-3'} gap-x-8 gap-y-9 pb-9`}>
           <div className="footer-contact space-y-3 text-[15px]" style={footerSectionPosition('contact')}>
             <div className="mb-4">

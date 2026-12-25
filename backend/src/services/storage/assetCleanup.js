@@ -10,7 +10,7 @@ const referenceFields = {
   Product: ['images', 'variants.images', 'variantImageAssets'], DealerProfile: ['kycDocuments'], User: ['installerDocuments'],
   Brand: ['logo'], Banner: ['image'], PromotionalBanner: ['image'], TrustBadge: ['icon'],
   WebsiteSettings: ['favicon', 'logo', 'ogImage'], BannerGrid: ['sections.images'],
-  SeasonalTheme: ['draft.assets.header', 'draft.assets.background', 'draft.assets.footer', 'published.assets.header', 'published.assets.background', 'published.assets.footer', 'history.config.assets.header', 'history.config.assets.background', 'history.config.assets.footer'],
+  SeasonalTheme: ['draft', 'published', 'history.config'].flatMap(version => ['assets.header', 'assets.background', 'assets.footer', 'items.asset', 'moment.source.asset'].map(field => `${version}.${field}`)),
 };
 export async function isAssetReferenced(asset, { excludeProductId } = {}) {
   const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

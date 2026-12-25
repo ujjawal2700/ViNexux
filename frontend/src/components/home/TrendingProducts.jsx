@@ -14,7 +14,7 @@ function TrendingBrandLogo({ brand }) {
   return <img {...logoImage(source)} width={160} height={80} alt={`${brand.name || 'Brand'} logo`} className="trending-brand" loading="lazy" decoding="async" onError={() => setFailedSource(source)} />;
 }
 
-export default function TrendingProducts({ products = [], title = 'Trending Products', eyebrow = 'In the spotlight', label = 'Trending products', viewAll = '/trending', direction = 'left', renderProduct }) {
+export default function TrendingProducts({ products = [], title = 'Trending Products', eyebrow = 'In the spotlight', label = 'Trending products', viewAll = '/trending', direction = 'left', renderProduct, spot }) {
   const track = useRef(null);
   const group = useRef(null);
   const [paused, setPaused] = useState(false);
@@ -71,7 +71,7 @@ export default function TrendingProducts({ products = [], title = 'Trending Prod
   };
 
   if (!products.length) return null;
-  return <section className="home-merchandising space-y-4" aria-label={label}>
+  return <section data-season-spot={spot} className="home-merchandising space-y-4" aria-label={label}>
     <div className="home-merchandising-heading flex items-center justify-between gap-4">
       <div><p className="text-[10px] sm:text-xs font-semibold uppercase tracking-[.18em] text-[var(--store-primary)]">{eyebrow}</p>
         <h2 className="mt-1 text-lg sm:text-xl font-bold tracking-tight text-[var(--store-text)]">{title}</h2></div>

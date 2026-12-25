@@ -1,0 +1,4 @@
+import React from 'react';
+export const Choice = ({ label, value, options, onChange }) => <fieldset className="season-choice"><legend>{label}</legend><div>{options.map(([key, text]) => <button type="button" key={key} aria-pressed={value === key} onClick={() => onChange(key)}>{text}</button>)}</div></fieldset>;
+export const Slider = ({ label, name, unit, range, value, onChange }) => <label className="season-slider"><span>{label}<output>{Math.round(value)}{unit}</output></span><input type="range" aria-label={label} min={range[0]} max={range[1]} value={value} onChange={event => onChange({ [name]: Number(event.target.value) })} /></label>;
+export const Toggle = ({ label, hint, checked, onChange }) => <label className="season-toggle"><input type="checkbox" aria-label={label} checked={checked} onChange={event => onChange(event.target.checked)} /><span><strong>{label}</strong>{hint && <small>{hint}</small>}</span></label>;

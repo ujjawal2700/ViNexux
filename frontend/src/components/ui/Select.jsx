@@ -26,7 +26,7 @@ export const Select = React.forwardRef(({
   inputRef,
   ...props
 }, ref) => {
-  const { inStorefront, themeStyle } = useThemeScope();
+  const { inStorefront } = useThemeScope();
   const effectiveDisabled = Boolean(isDisabled || disabled);
   const selectId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
 
@@ -122,7 +122,7 @@ export const Select = React.forwardRef(({
             align="start"
             sideOffset={6}
             className={cn(inStorefront && 'storefront-theme', 'z-50 min-w-[12rem] max-h-64 overflow-y-auto rounded-2xl border border-[var(--store-primary,#800020)]/25 bg-white p-1.5 shadow-xl data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95')}
-            style={{ ...themeStyle, width: 'var(--radix-dropdown-menu-trigger-width)' }}
+            style={{ width: 'var(--radix-dropdown-menu-trigger-width)' }}
           >
             {parsedOptions.length === 0 ? (
               <div className="px-3 py-2 text-xs text-gray-400 font-medium text-center">

@@ -1,6 +1,6 @@
 import { brandNameReplacer } from './brandName.js';
 import { bannerImage } from './responsiveImage.js';
-import { themeAssetUrl } from './seasonalThemes.js';
+import { isCurrentTheme, normalizeThemeConfig, themeArtwork } from './seasonalThemes.js';
 import { visibleBannerSections } from './bannerGrid.js';
 const pick = (object, keys) => Object.fromEntries(keys.filter(key => object?.[key] !== undefined).map(key => [key, object[key]]));
 const attr = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -23,7 +23,7 @@ export function renderStorefrontStartup(html, page) {
     if (!safeImage(image.src)) return '';
     return `<link rel="preload" as="image" href="${attr(image.src)}"${image.srcSet ? ` imagesrcset="${attr(image.srcSet)}" imagesizes="${attr(image.sizes)}"` : ''} fetchpriority="high">`;
   });
-  const background = themeAssetUrl(startup.theme?.config?.assets?.background?.url);
+  const background = isCurrentTheme(startup.theme?.config) ? themeArtwork(normalizeThemeConfig(startup.theme.config)).background : null;
   if (safeImage(background)) hints.push(`<link rel="preload" as="image" href="${attr(background)}">`);
   const json = JSON.stringify(startup, brandNameReplacer).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   // Preloads go ahead of Vite's scripts/styles so the HTML scanner discovers

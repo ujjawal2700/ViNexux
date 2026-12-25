@@ -1,143 +1,217 @@
-import { inverseHexColor } from './colorContrast.js';
-export const DEFAULT_THEME = {
-  primary: '#800020', primaryHover: '#660019', background: '#f9fafb', surface: '#ffffff', text: '#1f2937', muted: '#6b7280', border: '#e5e7eb', footer: '#111111', footerText: '#ffffff', accent: '#f59e0b',
+// Seasonal themes: one small saved design (four colours, artwork, an effect)
+// expands into a complete, readable light and dark palette for the storefront.
+export const THEME_VERSION = 2;
+export const THEME_COLORS = {
+  main: { label: 'Main colour', hint: 'Category bar, buttons, links and prices' },
+  highlight: { label: 'Festive highlight', hint: 'Badges, small details and moving effects' },
+  page: { label: 'Page tint', hint: 'The soft colour behind your products' },
+  footer: { label: 'Footer', hint: 'Footer and the ground of the bottom line' },
 };
 // Local font stacks keep typography available without external font downloads.
 export const THEME_FONTS = {
-  system: { label: 'System default', stack: 'ui-sans-serif, system-ui, sans-serif' },
+  store: { label: 'Store font', stack: null },
   serif: { label: 'Georgia', stack: 'Georgia, Cambria, serif' },
   rounded: { label: 'Trebuchet MS', stack: '"Trebuchet MS", Verdana, sans-serif' },
-  arial: { label: 'Arial', stack: 'Arial, Helvetica, sans-serif' },
   verdana: { label: 'Verdana', stack: 'Verdana, Geneva, sans-serif' },
   palatino: { label: 'Palatino', stack: '"Palatino Linotype", "Book Antiqua", Palatino, serif' },
-  times: { label: 'Times New Roman', stack: '"Times New Roman", Times, serif' },
-  mono: { label: 'Monospace', stack: 'ui-monospace, "Courier New", monospace' },
 };
-export const DEFAULT_THEME_STYLES = {
-  font: 'system', headingFont: 'inherit', headingWeight: 'default', headingSpacing: 'default', heading: 'plain', buttons: 'default', cardRadius: 'default', cardShadow: 'default', cardBorder: 'default', spacing: 'default',
-  pattern: 'auto', patternSize: 32, backgroundFit: 'tile', backgroundSize: 600,
-  navigation: 'solid', announcement: 'solid', footer: 'solid',
-  decorationPlacement: 'both', decorationSize: 24, decorationCount: 16, headerHeight: 24, footerHeight: 36, headerImageHeight: 96, footerImageHeight: 160,
+export const THEME_EFFECTS = {
+  none: 'No movement', snow: 'Falling snow', sparks: 'Rising sparks', petals: 'Falling petals', confetti: 'Confetti',
+  stars: 'Twinkling stars', powder: 'Colour clouds', lanterns: 'Floating lanterns',
 };
-const STYLE_CHOICES = {
-  font: Object.keys(THEME_FONTS), headingFont: ['inherit', ...Object.keys(THEME_FONTS)], headingWeight: ['default', 'normal', 'medium', 'bold'], headingSpacing: ['default', 'tight', 'wide'], heading: ['plain', 'accent', 'underline'], buttons: ['default', 'square', 'rounded', 'pill'],
-  cardRadius: ['default', 'square', 'soft', 'round'], cardShadow: ['default', 'none', 'subtle', 'lifted'], cardBorder: ['default', 'none', 'accent'], spacing: ['default', 'compact', 'airy'],
-  pattern: ['auto', 'none', 'dots', 'stars', 'diagonal', 'grid'], backgroundFit: ['tile', 'cover', 'contain'], navigation: ['solid', 'gradient'], announcement: ['solid', 'soft', 'outline'], footer: ['solid', 'tinted'], decorationPlacement: ['both', 'header', 'footer', 'off'],
+export const THEME_CHOICES = {
+  font: Object.keys(THEME_FONTS), headingFont: Object.keys(THEME_FONTS), effect: Object.keys(THEME_EFFECTS),
+  effectAmount: ['light', 'normal', 'rich'], navigation: ['full', 'soft'], corners: ['store', 'square', 'soft', 'round'],
+  backgroundFit: ['tile', 'wide'], bottomFit: ['repeat', 'full'],
 };
-const STYLE_RANGES = { patternSize: [16, 120], backgroundSize: [120, 1200], decorationSize: [12, 40], decorationCount: [6, 24], headerHeight: [16, 96], footerHeight: [24, 160], headerImageHeight: [24, 200], footerImageHeight: [24, 320] };
-export const THEME_STYLE_LOOKS = {
-  original: { label: 'Store original', styles: DEFAULT_THEME_STYLES },
-  minimal: { label: 'Clean minimal', styles: { ...DEFAULT_THEME_STYLES, buttons: 'square', cardRadius: 'square', cardShadow: 'none', pattern: 'none', spacing: 'compact' } },
-  elegant: { label: 'Elegant festive', styles: { ...DEFAULT_THEME_STYLES, font: 'serif', heading: 'accent', buttons: 'rounded', cardRadius: 'soft', cardShadow: 'subtle', navigation: 'gradient', pattern: 'stars', spacing: 'airy' } },
-  playful: { label: 'Playful celebration', styles: { ...DEFAULT_THEME_STYLES, font: 'rounded', heading: 'accent', buttons: 'pill', cardRadius: 'round', cardShadow: 'lifted', cardBorder: 'accent', pattern: 'dots', decorationSize: 32, headerHeight: 40, footerHeight: 56 } },
+export const THEME_RANGES = { backgroundStrength: [5, 100], backgroundSize: [160, 1200], bottomHeight: [48, 280] };
+// --- Decorations -----------------------------------------------------------
+// Anything the admin places on the storefront. A position belongs to a section
+// of the page (x and y in percent of it), so it lands correctly on every screen.
+export const THEME_ITEM_LIMIT = 24;
+export const THEME_SPOTS = {
+  header: 'Header', hero: 'Banners', brands: 'Brands', trending: 'Trending products', newest: 'New arrivals', products: 'All products', footer: 'Footer',
 };
-export const themeStyles = config => ({ ...DEFAULT_THEME_STYLES, ...config?.styles });
-// The Diwali PNGs include large cream margins. Frame their artwork instead
-// of scaling that empty canvas into the website header/footer.
-export function themeAssetUrl(url) {
-  return /^\/theme-assets\/diwali\/(header-marigold|footer-diyas|section-background)\.png$/.test(url || '') ? url.replace('.png', '-v1.webp') : url;
-}
-export function themeArtworkFrame(url) {
-  const path = typeof url === 'string' ? url.split(/[?#]/)[0] : '';
-  if (path.endsWith('/theme-assets/diwali/header-marigold.png')) return { width: 2172, top: 240, bottom: 452 };
-  if (path.endsWith('/theme-assets/diwali/footer-diyas.png')) return { width: 2172, top: 200, bottom: 472 };
-  return null;
-}
-export function themeStyleAttributes(config) {
-  return Object.fromEntries(Object.entries(themeStyles(config)).map(([key, value]) => [`data-style-${key.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`, value]));
-}
-const festiveStyles = { ...DEFAULT_THEME_STYLES, heading: 'accent', buttons: 'rounded', cardRadius: 'soft', cardShadow: 'subtle', pattern: 'none', navigation: 'gradient', announcement: 'soft' };
-const bundledAssets = (key, files = { header: 'header.svg', background: 'background.svg', footer: 'footer.svg' }) => Object.fromEntries(Object.entries(files).map(([slot, file]) => [slot, { url: `/theme-assets/${key}/${file}` }]));
+export const THEME_MOTIONS = { still: 'Still', float: 'Float', swing: 'Swing', bounce: 'Bounce', pulse: 'Pulse', twinkle: 'Twinkle', spin: 'Spin', sway: 'Drift' };
+export const THEME_STICKERS = {
+  diya: 'Diya', rangoli: 'Rangoli', marigold: 'Marigold', firework: 'Firework', skylantern: 'Sky lantern', santa: 'Santa’s sleigh', reindeer: 'Reindeer', pine: 'Christmas tree', snowman: 'Snowman',
+  gift: 'Gift', bells: 'Bells', candycane: 'Candy cane', snowflake: 'Snowflake', crescent: 'Crescent moon', lantern: 'Lantern', star: 'Star', gulal: 'Gulal heap', splashpink: 'Pink splash', splashblue: 'Blue splash',
+  kite: 'Kite', flag: 'Tricolour ribbon', lotus: 'Lotus', rakhi: 'Rakhi', balloons: 'Balloons',
+};
+export const THEME_PLACE = { x: [0, 100], y: [-150, 250], size: [16, 900], rotate: [-180, 180] };
+// A phone without its own position keeps the same spot at a smaller size.
+export const itemPlace = (item, phone) => !phone ? item.desktop : item.phone || { ...item.desktop, size: Math.max(20, Math.round(item.desktop.size * .55)) };
+// --- The big festive moment ------------------------------------------------
+export const THEME_SCENES = {
+  none: { label: 'Nothing', hint: 'No big moment' },
+  santa: { label: 'Santa’s sleigh', hint: 'Santa and his reindeer rush across the screen', type: 'cross', seconds: 3 },
+  fireworks: { label: 'Fireworks', hint: 'Rockets burst over the whole store', type: 'canvas', seconds: 5 },
+  gulal: { label: 'Gulal burst', hint: 'Clouds of colour thrown from both sides', type: 'canvas', seconds: 4 },
+  lanterns: { label: 'Rising lanterns', hint: 'Glowing lanterns float up the screen', type: 'rise', seconds: 5 },
+  kites: { label: 'Kite flight', hint: 'Three bright kites sail past', type: 'cross', seconds: 4 },
+  flypast: { label: 'Tricolour flypast', hint: 'Jets leave saffron, white and green trails', type: 'cross', seconds: 3 },
+  rakhi: { label: 'Rolling rakhi', hint: 'A golden rakhi rolls by on its thread', type: 'cross', seconds: 4 },
+  custom: { label: 'Your own', hint: 'Send your own picture, animation or emoji across', type: 'cross', seconds: 3 },
+};
+export const THEME_MOMENT_CHOICES = { scene: Object.keys(THEME_SCENES), often: ['visit', 'home', 'minutes'], direction: ['right', 'left'], size: ['small', 'normal', 'large'] };
+export const THEME_MOMENT_RANGES = { seconds: [2, 10], height: [5, 85] };
+export const sceneMoment = (scene = 'none', current = {}) => ({ often: 'visit', direction: 'right', size: 'normal', height: 35, source: null, ...current, scene, seconds: THEME_SCENES[scene].seconds || 3 });
+
+const DEFAULT_DESIGN = {
+  font: 'store', headingFont: 'store', effect: 'none', effectAmount: 'normal', navigation: 'full', corners: 'soft',
+  backgroundFit: 'tile', backgroundStrength: 35, backgroundSize: 480, bottomFit: 'repeat', bottomHeight: 170,
+};
+const preset = (name, tagline, colors, design = {}, scene = 'none') => ({ name, tagline, colors, scene, design: { ...DEFAULT_DESIGN, ...design } });
 export const THEME_PRESETS = {
-  default: { name: 'Store default', colors: DEFAULT_THEME, decoration: 'none' },
-  diwali: { name: 'Diwali', colors: { ...DEFAULT_THEME, background: '#fff4df', surface: '#fffaf0', border: '#e9c987', footer: '#fff4df', footerText: '#632a25', accent: '#d99a18' }, decoration: 'diyas', styles: festiveStyles, announcement: 'Wishing you a bright and joyful Diwali!', assets: bundledAssets('diwali', { header: 'header-marigold.png', background: 'section-background.png', footer: 'footer-diyas.png' }) },
-  holi: { name: 'Holi', colors: { ...DEFAULT_THEME, primary: '#86198f', primaryHover: '#701a75', background: '#fff7fc', surface: '#ffffff', border: '#f0cce8', footer: '#fff7fc', footerText: '#422047', muted: '#74536f', accent: '#db2777' }, decoration: 'confetti', styles: { ...festiveStyles, font: 'rounded', buttons: 'pill', cardRadius: 'round', backgroundSize: 720 }, announcement: 'Celebrate the colors of Holi with us!', assets: bundledAssets('holi') },
-  eid: { name: 'Eid', colors: { ...DEFAULT_THEME, primary: '#166534', primaryHover: '#14532d', background: '#f3faf5', surface: '#ffffff', border: '#c9decf', footer: '#f3faf5', footerText: '#18432c', muted: '#526b5b', accent: '#b58a21' }, decoration: 'lanterns', styles: festiveStyles, announcement: 'Eid Mubarak! Wishing you peace and joy.', assets: bundledAssets('eid') },
-  christmas: { name: 'Christmas', colors: { ...DEFAULT_THEME, primary: '#a51d2d', primaryHover: '#861827', background: '#f5faf7', surface: '#ffffff', border: '#cbded2', footer: '#f5faf7', footerText: '#234334', muted: '#536b5d', accent: '#ad852f' }, decoration: 'snowflakes', styles: { ...festiveStyles, backgroundSize: 720 }, announcement: 'Merry Christmas and warm holiday wishes!', assets: bundledAssets('christmas') },
-  independence: { name: 'Independence Day', colors: { ...DEFAULT_THEME, primary: '#166534', primaryHover: '#14532d', background: '#fffaf2', surface: '#ffffff', border: '#ecdac1', footer: '#fffaf2', footerText: '#243b36', muted: '#5f6b63', accent: '#df7420' }, decoration: 'confetti', styles: festiveStyles, announcement: 'Celebrating the spirit of Independence Day.', assets: bundledAssets('independence') },
-  republic: { name: 'Republic Day', colors: { ...DEFAULT_THEME, primary: '#173c73', primaryHover: '#112d57', background: '#f7faff', surface: '#ffffff', border: '#d3deeb', footer: '#f7faff', footerText: '#233951', muted: '#586b82', accent: '#d87020' }, decoration: 'stars', styles: festiveStyles, announcement: 'Celebrating unity on Republic Day.', assets: bundledAssets('republic') },
-  raksha: { name: 'Raksha Bandhan', colors: { ...DEFAULT_THEME, primary: '#9b2447', primaryHover: '#7b1d38', background: '#fff5f3', surface: '#fffcfa', border: '#ebcbbd', footer: '#fff5f3', footerText: '#542c34', muted: '#79565e', accent: '#b58031' }, decoration: 'flowers', styles: festiveStyles, announcement: 'Celebrating the beautiful bond of Raksha Bandhan.', assets: bundledAssets('raksha') },
+  diwali: preset('Diwali', 'Rows of glowing diyas and rangoli at dusk', { main: '#8a1c4a', highlight: '#e8a317', page: '#fff6e6', footer: '#2b0f2e' }, { effect: 'sparks', headingFont: 'palatino' }, 'fireworks'),
+  holi: preset('Holi', 'Heaps of gulal and bursts of bright colour', { main: '#c2185b', highlight: '#00a7a0', page: '#fdf4ff', footer: '#3a1561' }, { effect: 'powder', corners: 'round' }, 'gulal'),
+  eid: preset('Eid', 'A calm mosque skyline under a crescent moon', { main: '#0f5c4d', highlight: '#c99a2e', page: '#f0f8f4', footer: '#08332f' }, { effect: 'stars', headingFont: 'palatino' }, 'lanterns'),
+  christmas: preset('Christmas', 'A snowy pine village with warm windows', { main: '#b3202c', highlight: '#1f7a4d', page: '#f2f8f7', footer: '#12382b' }, { effect: 'snow', headingFont: 'serif' }, 'santa'),
+  newyear: preset('New Year', 'Fireworks over a midnight city', { main: '#343a94', highlight: '#d9a93a', page: '#f4f5fd', footer: '#11122e' }, { effect: 'confetti' }, 'fireworks'),
+  independence: preset('Independence Day', 'Kites above the old fort walls', { main: '#bd4b0b', highlight: '#128047', page: '#fff9f0', footer: '#12284c' }, { effect: 'confetti' }, 'kites'),
+  republic: preset('Republic Day', 'Tricolour ribbons around a grand arch', { main: '#1b3f8b', highlight: '#ef7d22', page: '#f5f8ff', footer: '#0e3b26' }, { effect: 'petals' }, 'flypast'),
+  raksha: preset('Raksha Bandhan', 'Rakhi threads, beads and lotus blooms', { main: '#a8325e', highlight: '#d9952b', page: '#fff4f3', footer: '#4a1230' }, { effect: 'petals', corners: 'round', headingFont: 'serif' }, 'rakhi'),
+  custom: preset('Your own theme', 'A clean start for your own colours and pictures', { main: '#800020', highlight: '#c98a1b', page: '#f8f6f7', footer: '#231a20' }),
 };
-export function presetConfig(key = 'default') {
-  const preset = Object.hasOwn(THEME_PRESETS, key) ? THEME_PRESETS[key] : THEME_PRESETS.default;
-  return { colors: { ...preset.colors }, styles: { ...DEFAULT_THEME_STYLES, ...preset.styles }, decoration: preset.decoration, announcement: preset.announcement || '', motion: false, assets: Object.fromEntries(Object.entries(preset.assets || {}).map(([slot, asset]) => [slot, { ...asset }])), bannerIds: [] };
+const has = (object, key) => typeof key === 'string' && Object.hasOwn(object, key);
+export function presetConfig(key = 'custom') {
+  const name = has(THEME_PRESETS, key) ? key : 'custom';
+  const { colors, design, scene } = THEME_PRESETS[name];
+  return { version: THEME_VERSION, preset: name, colors: { ...colors }, design: { ...design }, showBackground: true, showBottom: true, assets: {}, items: [], moment: sceneMoment(scene) };
 }
-// Older saved campaigns may predate image slots or styling controls. Fill
-// structural defaults without restoring artwork the admin removed.
-export function normalizeThemeConfig(config, key = 'default') {
-  const defaults = presetConfig(key);
+export const isCurrentTheme = config => config?.version === THEME_VERSION;
+const HEX = /^#[0-9a-f]{6}$/i;
+const cleanAsset = asset => typeof asset?.url === 'string' && asset.url.length <= 2000 && /^(https?:\/\/|\/(?!\/))/.test(asset.url)
+  ? { url: asset.url, ...(typeof asset.publicId === 'string' ? { publicId: asset.publicId } : {}) } : null;
+const clampTo = ([low, high], value) => Math.max(low, Math.min(high, value));
+const ANIMATION = /^[a-f0-9]{64}$/;
+const cleanValue = (kind, value) => typeof value === 'string' && (kind === 'emoji' ? value.trim().length > 0 && value.length <= 32 : kind === 'sticker' ? has(THEME_STICKERS, value) : ANIMATION.test(value));
+export function cleanPlace(place) {
+  if (!place || typeof place !== 'object' || !has(THEME_SPOTS, place.spot) || !Object.keys(THEME_PLACE).every(key => Number.isFinite(place[key]))) return null;
+  return { spot: place.spot, ...Object.fromEntries(Object.entries(THEME_PLACE).map(([key, range]) => [key, Math.round(clampTo(range, place[key]) * 10) / 10])) };
+}
+function cleanItem(item) {
+  const desktop = cleanPlace(item?.desktop), asset = item?.kind === 'image' ? cleanAsset(item.asset) : null;
+  if (!desktop || typeof item.id !== 'string' || !/^[\w-]{1,40}$/.test(item.id) || !(asset || (['emoji', 'sticker', 'lottie'].includes(item.kind) && cleanValue(item.kind, item.value)))) return null;
+  return { id: item.id, kind: item.kind, ...(asset ? { asset } : { value: item.value }), name: typeof item.name === 'string' ? item.name.slice(0, 60) : '',
+    area: item.area === 'screen' ? 'screen' : 'page', pages: item.pages === 'all' ? 'all' : 'home', motion: has(THEME_MOTIONS, item.motion) ? item.motion : 'still',
+    desktop, phone: cleanPlace(item.phone), showOnPhone: item.showOnPhone !== false };
+}
+function cleanMoment(source, fallback) {
+  if (!source || typeof source !== 'object' || !has(THEME_SCENES, source.scene)) return fallback;
+  const moment = sceneMoment(source.scene);
+  for (const [name, choices] of Object.entries(THEME_MOMENT_CHOICES)) if (choices.includes(source[name])) moment[name] = source[name];
+  for (const [name, range] of Object.entries(THEME_MOMENT_RANGES)) if (Number.isFinite(source[name])) moment[name] = clampTo(range, Math.round(source[name]));
+  const own = source.source, asset = own?.kind === 'image' ? cleanAsset(own.asset) : null;
+  if (asset) moment.source = { kind: 'image', asset };
+  else if (['emoji', 'lottie'].includes(own?.kind) && cleanValue(own.kind, own.value)) moment.source = { kind: own.kind, value: own.value };
+  return moment;
+}
+// Every uploaded animation a design uses, so its files are checked and kept.
+export const themeAnimations = config => [...(config?.items || []), config?.moment?.source].filter(entry => entry?.kind === 'lottie').map(entry => entry.value);
+// Repairs incomplete saved designs. Themes from before version 2 keep only the
+// admin's own background and bottom pictures; the retired artwork is dropped.
+export function normalizeThemeConfig(config, key) {
   const source = config && typeof config === 'object' && !Array.isArray(config) ? config : {};
-  const colors = Object.fromEntries(Object.entries(defaults.colors).map(([name, value]) =>
-    [name, typeof source.colors?.[name] === 'string' && /^#[0-9a-f]{6}$/i.test(source.colors[name]) ? source.colors[name] : value]));
-  const styles = Object.fromEntries(Object.entries(defaults.styles).map(([name, value]) => {
-    const candidate = source.styles?.[name];
-    if (STYLE_RANGES[name]) {
-      const [min, max] = STYLE_RANGES[name];
-      return [name, Number.isFinite(candidate) ? Math.max(min, Math.min(max, Math.round(candidate))) : value];
-    }
-    return [name, STYLE_CHOICES[name]?.includes(candidate) ? candidate : value];
-  }));
-  const assets = Object.fromEntries(['header', 'background', 'footer'].flatMap(slot => {
-    const asset = source.assets?.[slot];
-    return typeof asset?.url === 'string' && asset.url.length <= 2000 && /^(https?:\/\/|\/(?!\/))/.test(asset.url)
-      ? [[slot, { url: asset.url, ...(typeof asset.publicId === 'string' ? { publicId: asset.publicId } : {}) }]] : [];
-  }));
-  return { colors, styles, assets,
-    decoration: ['none', 'diyas', 'stars', 'confetti', 'garland', 'flowers', 'snowflakes', 'lanterns'].includes(source.decoration) ? source.decoration : defaults.decoration,
-    announcement: typeof source.announcement === 'string' ? source.announcement.slice(0, 200) : defaults.announcement,
-    motion: typeof source.motion === 'boolean' ? source.motion : false,
-    bannerIds: Array.isArray(source.bannerIds) ? source.bannerIds.filter(id => typeof id === 'string' && /^[a-f\d]{24}$/i.test(id)).slice(0, 20) : [],
-  };
+  const current = isCurrentTheme(source);
+  const base = presetConfig(current ? source.preset : key);
+  const pick = slot => { const asset = cleanAsset(source.assets?.[slot]); return asset && !/^\/theme-assets\//.test(asset.url) ? asset : null; };
+  base.assets = Object.fromEntries(['background', 'footer'].flatMap(slot => { const asset = pick(slot); return asset ? [[slot, asset]] : []; }));
+  if (!current) return base;
+  for (const name of Object.keys(base.colors)) if (typeof source.colors?.[name] === 'string' && HEX.test(source.colors[name])) base.colors[name] = source.colors[name];
+  for (const name of Object.keys(base.design)) {
+    const value = source.design?.[name];
+    if (THEME_RANGES[name]) { if (Number.isFinite(value)) base.design[name] = Math.max(THEME_RANGES[name][0], Math.min(THEME_RANGES[name][1], Math.round(value))); }
+    else if (THEME_CHOICES[name].includes(value)) base.design[name] = value;
+  }
+  for (const name of ['showBackground', 'showBottom']) if (typeof source[name] === 'boolean') base[name] = source[name];
+  const seen = new Set();
+  base.items = (Array.isArray(source.items) ? source.items : []).map(cleanItem).filter(item => item && !seen.has(item.id) && seen.add(item.id)).slice(0, THEME_ITEM_LIMIT);
+  base.moment = cleanMoment(source.moment, base.moment);
+  return base;
 }
-// Preset artwork changes with the festival; admin-uploaded overrides survive.
-// Removing a preset image remains intentional until another preset is selected.
+// Choosing another festival changes the whole look but never the admin's uploads or decorations.
 export function applyThemePreset(current, key) {
-  const config = presetConfig(key);
-  const bundledUrls = new Set(Object.values(THEME_PRESETS).flatMap(p => Object.values(p.assets || {}).map(a => a.url)));
-  const overrides = Object.fromEntries(Object.entries(current?.assets || {}).filter(([, asset]) => !bundledUrls.has(asset.url)));
-  const presetAnnouncements = new Set(Object.values(THEME_PRESETS).map(p => p.announcement || ''));
-  return { ...config, assets: { ...config.assets, ...overrides }, announcement: presetAnnouncements.has(current?.announcement || '') ? config.announcement : current.announcement, bannerIds: [...(current?.bannerIds || [])] };
+  const next = presetConfig(key);
+  return { ...next, assets: { ...current?.assets }, items: current?.items || [], moment: current?.moment?.source ? { ...next.moment, source: current.moment.source, ...(current.moment.scene === 'custom' ? { scene: 'custom', seconds: current.moment.seconds } : {}) } : next.moment };
 }
-// All schedule comparisons are absolute UTC instants; end is exclusive.
-export function resolveTheme(campaigns, manualId, now = Date.now()) {
-  if (manualId === 'default') return { id: null, name: 'Store default', config: presetConfig(), nextChangeAt: null };
-  const eligible = campaigns.filter(c => c.published && !c.archived);
-  const manual = eligible.find(c => String(c._id) === String(manualId));
-  const scheduled = eligible.filter(c => c.schedule?.enabled && c.schedule.startAt && c.schedule.endAt && +new Date(c.schedule.startAt) <= now && +new Date(c.schedule.endAt) > now)
-    .sort((a, b) => (b.schedule.priority || 0) - (a.schedule.priority || 0) || +new Date(b.publishedAt) - +new Date(a.publishedAt) || String(a._id).localeCompare(String(b._id)));
-  const selected = manual || scheduled[0];
-  const boundaries = eligible.filter(c => c.schedule?.enabled).flatMap(c => [c.schedule.startAt, c.schedule.endAt]).map(d => +new Date(d)).filter(t => Number.isFinite(t) && t > now);
-  return { id: selected ? String(selected._id) : null, name: selected?.name || 'Store default', config: selected?.published || presetConfig(), nextChangeAt: manual || !boundaries.length ? null : new Date(Math.min(...boundaries)).toISOString() };
-}
-export function themeVariables(config) {
-  const colors = { ...DEFAULT_THEME, ...config?.colors };
-  const variables = Object.fromEntries(Object.entries(colors).map(([key, value]) => [`--store-${key.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`, value]));
-  if (config?.assets?.background?.url) variables['--store-background-image'] = `url(${JSON.stringify(themeAssetUrl(config.assets.background.url))})`;
-  variables['--store-footer-icon'] = inverseHexColor(colors.footer);
-  const styles = themeStyles(config);
-  const pattern = styles.pattern === 'auto' ? (config?.decoration === 'diyas' ? 'dots' : 'none') : styles.pattern;
-  const ink = 'color-mix(in srgb, var(--store-accent) 20%, transparent)';
-  const patterns = {
-    none: 'none', dots: `radial-gradient(circle, ${ink} 1px, transparent 2px)`,
-    stars: `radial-gradient(ellipse 1px 5px at center, ${ink} 95%, transparent), radial-gradient(ellipse 5px 1px at center, ${ink} 95%, transparent)`,
-    diagonal: `repeating-linear-gradient(45deg, transparent 0 10px, ${ink} 10px 11px, transparent 11px 22px)`,
-    grid: `linear-gradient(${ink} 1px, transparent 1px), linear-gradient(90deg, ${ink} 1px, transparent 1px)`,
+// The pictures actually shown: an upload wins over the festival's own artwork.
+export function themeArtwork(config) {
+  const own = slot => config.preset === 'custom' ? null : `/season/${config.preset}/${slot}.svg`;
+  return {
+    background: config.showBackground ? config.assets?.background?.url || own('background') : null,
+    bottom: config.showBottom ? config.assets?.footer?.url || own('bottom') : null,
+    motif: own('motif'),
   };
-  const fonts = Object.fromEntries(Object.entries(THEME_FONTS).map(([key, font]) => [key, font.stack]));
-  Object.assign(variables, {
-    '--store-font': fonts[styles.font] || THEME_FONTS.system.stack, '--store-heading-font': styles.headingFont === 'inherit' ? 'inherit' : fonts[styles.headingFont] || 'inherit', '--store-pattern-size': `${styles.patternSize}px`,
-    '--store-background-size': styles.backgroundFit === 'tile' ? `${styles.backgroundSize}px` : styles.backgroundFit,
-    '--store-decoration-size': `${styles.decorationSize}px`, '--store-header-height': `${styles.headerHeight}px`, '--store-footer-height': `${styles.footerHeight}px`,
-    '--store-pattern-image': patterns[pattern],
-    '--store-header-image-height': `${styles.headerImageHeight}px`, '--store-footer-image-height': `${styles.footerImageHeight}px`,
-  });
-  return variables;
 }
+
+// --- Schedules -------------------------------------------------------------
+// All comparisons are absolute UTC instants; the end is exclusive. A manual
+// choice (a theme, or "default" for switched off) stays until the next
+// scheduled theme starts, so schedules never need to be resumed by hand. A theme
+// that was applied early still switches off when its own schedule ends.
+export function resolveTheme(campaigns, manualId, now = Date.now(), manualSince = null) {
+  const eligible = campaigns.filter(c => isCurrentTheme(c.published) && !c.archived);
+  const windows = eligible.filter(c => c.schedule?.enabled && c.schedule.startAt && c.schedule.endAt)
+    .map(theme => ({ theme, start: +new Date(theme.schedule.startAt), end: +new Date(theme.schedule.endAt) })).filter(w => w.end > w.start);
+  const picked = eligible.find(c => String(c._id) === String(manualId));
+  const since = (picked || manualId === 'default') && manualSince ? +new Date(manualSince) : 0;
+  const finished = windows.some(w => w.theme === picked && w.end <= now && w.end > since);
+  const manual = finished ? null : picked;
+  // Saving a schedule whose dates already include today counts as starting now.
+  const running = windows.filter(w => w.start <= now && w.end > now && Math.max(w.start, +new Date(w.theme.publishedAt || 0)) > since)
+    .sort((a, b) => (b.theme.schedule.priority || 0) - (a.theme.schedule.priority || 0) || b.start - a.start || String(a.theme._id).localeCompare(String(b.theme._id)));
+  const selected = running[0]?.theme || manual || null;
+  const boundaries = windows.flatMap(w => [w.start, w.end]).filter(t => t > now);
+  return { id: selected ? String(selected._id) : null, name: selected?.name || 'Store default', config: selected ? normalizeThemeConfig(selected.published) : null,
+    source: running[0] ? 'schedule' : manual ? 'manual' : 'default', nextChangeAt: boundaries.length ? new Date(Math.min(...boundaries)).toISOString() : null };
+}
+
+// --- Colour ----------------------------------------------------------------
+const channels = hex => [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16));
+export const mixColors = (a, b, amount) => { const x = channels(a), y = channels(b); return `#${x.map((v, i) => Math.round(v + (y[i] - v) * amount).toString(16).padStart(2, '0')).join('')}`; };
+const luminance = hex => { const [r, g, b] = channels(hex).map(v => v / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return r * .2126 + g * .7152 + b * .0722; };
 export function contrastRatio(a, b) {
-  const luminance = hex => {
-    const channels = [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16) / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
-    return channels[0] * .2126 + channels[1] * .7152 + channels[2] * .0722;
-  };
   const x = luminance(a), y = luminance(b);
   return (Math.max(x, y) + .05) / (Math.min(x, y) + .05);
+}
+// Moves a colour towards black or white only as far as readability needs.
+const readable = (color, surfaces, target, ratio) => {
+  for (let step = 0; step <= 50; step++) { const next = mixColors(color, target, step / 50); if (surfaces.every(s => contrastRatio(next, s) >= ratio)) return next; }
+  return target;
+};
+const WHITE = '#ffffff', BLACK = '#000000', INK = '#1b2130', NIGHT = '#0d1119';
+export function themePalette({ main, highlight, page, footer }, dark = false) {
+  const footerColor = readable(footer, [WHITE], BLACK, 9);
+  const shared = { footer: footerColor, 'footer-text': mixColors(WHITE, highlight, .06), 'footer-icon': readable(highlight, [footerColor], WHITE, 4.5), action: readable(main, [WHITE], BLACK, 5) };
+  if (dark) {
+    const background = readable(mixColors(footerColor, NIGHT, .68), [WHITE], BLACK, 15.5);
+    const surface = mixColors(background, WHITE, .06);
+    const primary = readable(main, [surface, background], WHITE, 6.5);
+    return { ...shared, primary, 'primary-hover': mixColors(primary, WHITE, .3), background, surface, text: '#f1f2f7', muted: readable(mixColors('#a9b1c2', main, .08), [surface, background], WHITE, 6.5), border: mixColors(surface, WHITE, .16), accent: readable(highlight, [surface], WHITE, 4.5) };
+  }
+  const background = readable(page, [INK], WHITE, 13.5);
+  const surface = mixColors(background, WHITE, .82);
+  const primary = readable(main, [surface, background], BLACK, 5);
+  return { ...shared, primary, 'primary-hover': mixColors(primary, BLACK, .22), background, surface, text: mixColors(INK, main, .08), muted: readable(mixColors('#5c6473', main, .12), [surface, background], BLACK, 5), border: mixColors(background, main, .16), accent: readable(highlight, [surface], BLACK, 3) };
+}
+export function themeVariables(value, dark = false) {
+  const config = normalizeThemeConfig(value);
+  const { design, colors } = config, art = themeArtwork(config);
+  const url = path => path ? `url(${JSON.stringify(path).replace(/</g, '%3C')})` : 'none';
+  return {
+    ...Object.fromEntries(Object.entries(themePalette(colors, dark)).map(([key, color]) => [`--store-${key}`, color])),
+    ...(THEME_FONTS[design.font].stack ? { '--store-font': THEME_FONTS[design.font].stack } : {}),
+    ...(THEME_FONTS[design.headingFont].stack ? { '--store-heading-font': THEME_FONTS[design.headingFont].stack } : {}),
+    '--season-main': colors.main, '--season-highlight': colors.highlight,
+    '--season-background': url(art.background), '--season-background-size': design.backgroundFit === 'wide' ? 'max(100%, 900px) auto' : `${design.backgroundSize}px auto`,
+    '--season-background-repeat': design.backgroundFit === 'wide' ? 'repeat-y' : 'repeat',
+    '--season-veil': `${100 - design.backgroundStrength}%`,
+    '--season-bottom': url(art.bottom), '--season-bottom-height': `${design.bottomHeight}px`, '--season-motif': url(art.motif),
+  };
+}
+// Values come only from validated colours, numbers, choices and escaped URLs.
+export function themeStylesheet(config) {
+  const block = (selector, dark) => `${selector}{${Object.entries(themeVariables(config, dark)).map(([key, value]) => `${key}:${value}`).join(';')}}`;
+  return `${block('html[data-season]', false)}\n${block('html.dark[data-season]', true)}`;
 }

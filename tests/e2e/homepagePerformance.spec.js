@@ -28,19 +28,19 @@ test('mobile uses responsive banner images, shares public requests and keeps ina
   await expect.poll(() => requests.some(url => url.includes('/second.webp'))).toBe(true);
 });
 
-test('storefront ignores saved festive decorations and preserves banner mounting while products load', async ({ page }, testInfo) => {
+test('a live festival theme loads only its own artwork and preserves banner mounting while products load', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await mockApi(page);
-  await page.route('**/api/content/theme', route => route.fulfill({ json: { success: true, data: { theme: { name: 'Diwali', config: presetConfig('diwali') } } } }));
+  await page.route('**/api/content/theme', route => route.fulfill({ json: { success: true, data: { theme: { id: 'festival', name: 'Diwali', config: presetConfig('diwali') } } } }));
   await page.route('**/api/products?**', async route => { await new Promise(resolve => setTimeout(resolve, 700)); await route.fallback(); });
   const requests = []; page.on('request', request => requests.push(request.url()));
   await page.goto('/');
   const banner = await page.locator('.hero-bento-grid').elementHandle();
   await expect(page.getByRole('heading', { name: 'All Products', exact: true })).toBeVisible();
   expect(await banner.evaluate(element => element.isConnected)).toBe(true);
-  expect(requests.some(url => url.includes('/theme-assets/diwali/') && url.endsWith('.png'))).toBe(false);
+  await expect(page.locator('html')).toHaveAttribute('data-season', 'diwali');
+  expect(requests.filter(url => url.includes('/season/')).every(url => url.includes('/season/diwali/'))).toBe(true);
   expect(requests.some(url => url.includes('/theme-assets/'))).toBe(false);
-  await expect(page.locator('.theme-announcement,.theme-decoration')).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath('optimized-home-mobile.png') });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.screenshot({ path: testInfo.outputPath('optimized-home-desktop.png') });

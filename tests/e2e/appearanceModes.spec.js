@@ -1,11 +1,9 @@
 import {test,expect} from '@playwright/test';
 import {mockApi,seedBrowserSession} from './mockApi.js';
-import {presetConfig} from '../../shared/seasonalThemes.js';
 const toggle=page=>page.getByRole('switch',{name:'Dark mode',exact:true}).filter({visible:true}).first();
 async function setup(page){await mockApi(page);await seedBrowserSession(page,'storefront');await page.emulateMedia({colorScheme:'light'});}
 for(const width of [320,390,1440])test(`storefront appearance is accessible and persists at ${width}px`,async({page})=>{
  await page.setViewportSize({width,height:1000});await setup(page);
- await page.route('**/api/content/theme',route=>route.fulfill({json:{success:true,data:{theme:{id:'festival',config:presetConfig('diwali')}}}}));
  await page.goto('/products');await expect(toggle(page)).toBeVisible();await expect(toggle(page)).toHaveAttribute('aria-checked','false');
  await expect(page.locator('.theme-announcement,.theme-decoration,[data-temporary-snowfall]')).toHaveCount(0);
  await toggle(page).click();await expect(page.locator('html')).toHaveClass(/dark/);await expect(toggle(page)).toHaveAttribute('aria-checked','true');

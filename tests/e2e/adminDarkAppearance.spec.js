@@ -5,7 +5,7 @@ import {frontendRouteCases} from '../helpers/frontendRouteInventory.js';
 import {auditDarkAppearance} from '../helpers/darkAudit.js';
 
 // Previews that deliberately render the light storefront or an email as recipients see it.
-const exempt=['[data-testid="bento-artwork-preview"]','.campaign-preview-panel iframe','.theme-preview-canvas','.theme-preset','.theme-look'];
+const exempt=['[data-testid="bento-artwork-preview"]','.campaign-preview-panel iframe','.season-canvas','.season-thumb'];
 async function darkAdmin(page){
  await mockApi(page);await mockPopulatedAdmin(page);await seedBrowserSession(page,'admin');
  await page.addInitScript(()=>localStorage.setItem('vinexus-color-mode','dark'));await page.emulateMedia({colorScheme:'dark'});

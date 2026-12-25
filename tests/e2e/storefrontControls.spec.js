@@ -113,7 +113,7 @@ for (const width of [390, 1440]) test(`storefront header stays at the top at ${w
   await expect(page.getByRole('link', { name: 'Low Stock', exact: true })).toHaveCount(0);
   const header = page.locator('header').first();
   await expect(header).toHaveCSS('position', 'sticky');
-  await page.locator('main').evaluate(element => { element.style.minHeight = '2000px'; });
+  await page.locator('main').first().evaluate(element => { element.style.minHeight = '2000px'; });
   await page.evaluate(() => window.scrollTo(0, 600));
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
   await expect.poll(async () => Math.round((await header.boundingBox()).y)).toBe(0);

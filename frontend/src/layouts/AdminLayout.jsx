@@ -41,6 +41,8 @@ const AdminLayoutContent = () => {
     return () => { active = false; clearInterval(timer); window.removeEventListener('focus', refresh); setAdminAccessState(null); };
   }, [currentAdmin]);
   const location = useLocation();
+  // Each screen starts fresh, but a new theme's first save must not reopen its editor.
+  const screenKey = location.pathname.replace(/^\/admin\/cms\/themes\/.+/, '/admin/cms/themes/editor');
   const navigate = useNavigate();
   useEffect(() => {
     const openPos = event => {
@@ -230,14 +232,14 @@ const AdminLayoutContent = () => {
 
         <main className={`flex-1 px-4 pb-4 sm:px-6 sm:pb-6 lg:px-8 lg:pb-8 overflow-y-auto bg-background ${(location.pathname === "/admin/pos" || location.pathname.startsWith("/admin/cms/themes")) ? "" : "pt-4 sm:pt-6 lg:pt-8"}`}>
           <Suspense fallback={<RouteFallback />}>
-            <ErrorBoundary key={location.pathname} pathname={location.pathname} embedded onBack={() => {
+            <ErrorBoundary key={screenKey} pathname={location.pathname} embedded onBack={() => {
               if (window.history.length > 1) navigate(-1);
               else navigate('/admin/dashboard', { replace: true });
             }}>
               <AdminLocationNotice />
               {isPausedOperationsPath(location.pathname) ? <Navigate replace to={canVisitAdmin(access,'/admin/orders')?'/admin/orders':'/admin/bill-setup'} /> : canVisitAdmin(access, location.pathname) ? <>
                 {access?.isEmployee && !canAdmin(access, sectionForAdminPath(location.pathname), 'write') && <p className="mb-4 rounded-lg bg-primary/5 p-3 text-sm text-primary">Read-only access · your role can view this section. Changes are disabled.</p>}
-                {access?.isEmployee && !canAdmin(access, sectionForAdminPath(location.pathname), 'read') ? <div className="rounded-xl border bg-card p-6"><h2 className="font-bold">Write-only access</h2><p className="mt-2 text-sm text-muted-foreground">Your role can submit changes through authorized actions, but cannot browse existing records. Ask your super admin for read access to use this section’s management screens.</p></div> : <Outlet key={location.pathname} context={{ adminAccess: access }} />}
+                {access?.isEmployee && !canAdmin(access, sectionForAdminPath(location.pathname), 'read') ? <div className="rounded-xl border bg-card p-6"><h2 className="font-bold">Write-only access</h2><p className="mt-2 text-sm text-muted-foreground">Your role can submit changes through authorized actions, but cannot browse existing records. Ask your super admin for read access to use this section’s management screens.</p></div> : <Outlet key={screenKey} context={{ adminAccess: access }} />}
               </> : location.pathname === '/admin/dashboard' && availableNav.some(item => canVisitAdmin(access, item.path) && item.path !== '/admin/dashboard') ? <Navigate replace to={availableNav.find(item => canVisitAdmin(access, item.path) && item.path !== '/admin/dashboard').path} /> : <div className="rounded-xl border bg-card p-6"><h2 className="text-lg font-bold">This section is outside your role</h2><p className="mt-2 text-sm text-muted-foreground">Choose an available section in the sidebar or ask your super admin to update your access.</p><Link to="/admin/profile" className="mt-4 inline-block font-semibold text-primary">Open my profile</Link></div>}
             </ErrorBoundary>
           </Suspense>

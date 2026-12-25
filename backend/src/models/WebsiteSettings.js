@@ -50,6 +50,7 @@ const websiteSettingsSchema = new mongoose.Schema(
     maintenanceEnabled: { type: Boolean, default: false },
     maintenanceMessage: { type: String, trim: true, maxlength: 1000, default: 'Our website is under maintenance. Please check back soon.' },
     activeThemeId: { type: String, default: null },
+    activeThemeSince: { type: Date, default: null },
     websiteName: { type: String, trim: true, required: true, default: 'VI Nexus', maxlength: 150 },
     metaTitle: {
       type: String,
