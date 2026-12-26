@@ -181,9 +181,15 @@ const readable = (color, surfaces, target, ratio) => {
   return target;
 };
 const WHITE = '#ffffff', BLACK = '#000000', INK = '#1b2130', NIGHT = '#0d1119';
+// The category bar wears the theme's own colour; its text and icons take the
+// opposite tone. A literal inverse would vanish on mid tones (grey stays grey).
+export function barColors(main) {
+  const light = contrastRatio(WHITE, main) >= 4.5;
+  return { bar: main, 'bar-text': light ? WHITE : readable(INK, [main], BLACK, 4.5), 'bar-hover': mixColors(main, light ? BLACK : WHITE, .2) };
+}
 export function themePalette({ main, highlight, page, footer }, dark = false) {
   const footerColor = readable(footer, [WHITE], BLACK, 9);
-  const shared = { footer: footerColor, 'footer-text': mixColors(WHITE, highlight, .06), 'footer-icon': readable(highlight, [footerColor], WHITE, 4.5), action: readable(main, [WHITE], BLACK, 5) };
+  const shared = { footer: footerColor, 'footer-text': mixColors(WHITE, highlight, .06), 'footer-icon': readable(highlight, [footerColor], WHITE, 4.5), action: readable(main, [WHITE], BLACK, 5), ...barColors(main) };
   if (dark) {
     const background = readable(mixColors(footerColor, NIGHT, .68), [WHITE], BLACK, 15.5);
     const surface = mixColors(background, WHITE, .06);

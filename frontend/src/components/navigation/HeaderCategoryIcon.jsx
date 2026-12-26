@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import BrowseIcon, { browseIconKind } from './BrowseIcon';
+import { cachedIcon, loadIcon } from '../../utils/iconCutout';
 
 // Bold category pictograms, based on the supplied router, CCTV, cable and drive references.
 const drawings = {
@@ -14,9 +15,22 @@ const drawings = {
   accessories: <><ellipse cx="9" cy="5" rx="7" ry="3"/><path d="M2 5v13c0 3 7 4 10 2M2 11q5 4 10 1"/><circle cx="17" cy="16" r="4"/><path d="M17 10v2m0 8v2m-6-6h2m8 0h2m-10-4 1.5 1.5m5 5L22 21m0-10-2.5 2.5m-5 5L12 21"/></>,
   all: <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>,
 };
-export default function HeaderCategoryIcon({ name, icon, size = 21, fallback }) {
+
+// Uploaded icons sit directly on the page like the drawings above, with no tile.
+// `tint` gives even multi-colour artwork the text colour, for the themed category bar.
+function UploadedIcon({ icon, size, tint, onError }) {
+  const [loaded, setLoaded] = useState(null);
+  useEffect(() => { let current = true; loadIcon(icon).then(art => { if (current) setLoaded({ icon, art }); }); return () => { current = false; }; }, [icon]);
+  const art = cachedIcon(icon) || (loaded?.icon === icon ? loaded.art : null);
+  const masked = Boolean(art?.mask && (art.mono || tint));
+  const state = !art ? 'is-loading' : masked ? 'is-mono' : '';
+  const mask = masked ? { WebkitMaskImage: `url("${art.mask}")`, maskImage: `url("${art.mask}")` } : undefined;
+  return <img className={`header-category-icon header-category-icon-upload ${state}`} src={art?.src && !masked ? art.src : icon} data-icon={icon} style={mask} alt="" width={size} height={size} onError={onError} />;
+}
+
+export default function HeaderCategoryIcon({ name, icon, size = 21, fallback, tint = false }) {
   const [failedUrl, setFailedUrl] = useState(null);
-  if (icon && failedUrl !== icon) return <img className="header-category-icon header-category-icon-upload" src={icon} alt="" width={size} height={size} onError={() => setFailedUrl(icon)} />;
+  if (icon && failedUrl !== icon) return <UploadedIcon icon={icon} size={size} tint={tint} onError={() => setFailedUrl(icon)} />;
   // Main and sub categories pass their own default artwork.
   if (fallback !== undefined) return fallback;
   const kind = browseIconKind(name);

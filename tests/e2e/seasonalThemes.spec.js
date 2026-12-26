@@ -36,7 +36,7 @@ for (const key of Object.keys(THEME_PRESETS)) test(`${key} dresses the live stor
     const palette = themePalette(THEME_PRESETS[key].colors, scheme === 'dark');
     await expect(page.locator('html')).toHaveAttribute('data-season', key);
     await expect(page.locator('.storefront-theme > main')).toHaveCSS('background-color', rgb(palette.background));
-    if (width === 1440) await expect(page.locator('nav.catalog-navigation')).toHaveCSS('background-color', rgb(palette.action));
+    if (width === 1440) await expect(page.locator('nav.catalog-navigation')).toHaveCSS('background-color', rgb(palette.bar));
     await expect(page.locator('.store-footer')).toHaveCSS('background-color', rgb(palette.footer));
     await expect(page.locator('.storefront-billboard-row .season-bottom, .storefront-header .season-bottom, .theme-announcement')).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath(`${key}-${scheme}-${width}-top.png`) });
@@ -84,7 +84,7 @@ test('admin designs a theme with live preview, saves, applies, sees it on the st
   await expect(preview.locator('html')).toHaveAttribute('data-season', 'diwali');
   await page.getByRole('button', { name: 'Use Christmas' }).click(); await expect(preview.locator('html')).toHaveAttribute('data-season', 'christmas'); await expect(page.getByLabel('Theme name')).toHaveValue('Christmas theme');
   await page.getByLabel('Main colour').fill('#224488'); await expect(preview.locator('nav.catalog-navigation')).toHaveCSS('background-color', 'rgb(34, 68, 136)');
-  await page.getByRole('button', { name: 'Reset colours' }).click(); await expect(preview.locator('nav.catalog-navigation')).toHaveCSS('background-color', rgb(themePalette(THEME_PRESETS.christmas.colors).action));
+  await page.getByRole('button', { name: 'Reset colours' }).click(); await expect(preview.locator('nav.catalog-navigation')).toHaveCSS('background-color', rgb(themePalette(THEME_PRESETS.christmas.colors).bar));
   await page.getByRole('button', { name: 'Soft tint' }).click(); await expect(preview.locator('html')).toHaveAttribute('data-season-navigation', 'soft');
   await page.getByRole('button', { name: 'Round', exact: true }).click(); await expect(preview.locator('.theme-product-card').first()).toHaveCSS('border-radius', '24px');
   await page.getByLabel('Text font').selectOption('verdana'); await expect(preview.locator('.storefront-theme').first()).toHaveCSS('font-family', /Verdana/);

@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {auditDarkAppearance} from '../helpers/darkAudit.js';
+import {presetConfig,themePalette} from '../../shared/seasonalThemes.js';
 import {mockApi,seedBrowserSession} from './mockApi.js';
 
 test('admin previews an icon locally, saves it, and restores the default',async({page})=>{
@@ -39,7 +40,7 @@ for(const [level,path,add,name,create,edit] of [['Main','main',/Add Main/,/Main 
  await dialog.getByLabel(name).or(dialog.locator('input[type=text]').first()).first().fill('PoE Switch');
  await dialog.getByLabel(`${level} category icon`,{exact:true}).setInputFiles({name:'poe.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>')});expect(uploads).toBe(0);
  await dialog.getByRole('button',{name:create}).click();await expect.poll(()=>saved.length).toBe(1);expect(saved[0]).toMatchObject({name:'PoE Switch',icon:'/icon-test/new.svg'});
- const row=page.locator('tbody tr').filter({hasText:'PoE Switch'});await expect(row.locator('img.header-category-icon')).toHaveAttribute('src','/icon-test/new.svg');
+ const row=page.locator('tbody tr').filter({hasText:'PoE Switch'});await expect(row.locator('img.header-category-icon')).toHaveAttribute('data-icon','/icon-test/new.svg');
  await row.getByTitle(edit).click();await dialog.getByRole('button',{name:'Restore default icon',exact:true}).click();await dialog.getByRole('button',{name:/^Save/}).click();
  await expect.poll(()=>saved.length).toBe(2);expect(saved[1].icon).toBe('');expect(uploads).toBe(1);
 });
@@ -71,4 +72,32 @@ test('phone menu shows the category icons beside aligned names',async({page})=>{
  await store(page,'dark',360);await page.getByRole('button',{name:/menu/i}).first().click();const drawer=page.locator('body');await drawer.locator('summary').filter({hasText:'Networking'}).click();
  const link=drawer.getByRole('link',{name:'PoE Switches',exact:true});await expect(link.locator('img')).toBeVisible();const xs=await drawer.locator('a:has(.catalog-mark) > span:last-child').evaluateAll(els=>els.map(el=>el.getBoundingClientRect()).map(box=>[Math.round(box.left),box.right<=innerWidth]));
  expect(xs.every(([,fits])=>fits)).toBe(true);expect(new Set(xs.map(([x])=>x)).size).toBe(2);if(process.env.AUDIT_OUT)await page.screenshot({path:`${process.env.AUDIT_OUT}/pop_phone.png`});
+});
+
+// An icon drawn on white must look like the built-in ones: no tile, same colour as its name.
+for(const scheme of ['light','dark'])test(`uploaded icons have no background and match the text colour in ${scheme}`,async({page},info)=>{
+ await store(page,scheme,1440);
+ await page.route('**/icon-test/*',route=>route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="#fff"/><path d="M20 20h56v56H20z" fill="none" stroke="#000" stroke-width="10"/></svg>'}));
+ await page.reload();const link=page.getByRole('navigation',{name:'Product categories'}).getByRole('link',{name:'Storage',exact:true}),icon=link.locator('img');
+ await expect(icon).toHaveClass(/is-mono/);await page.mouse.move(0,800);
+ await expect.poll(()=>icon.evaluate(el=>getComputedStyle(el).backgroundColor===getComputedStyle(el.closest('a')).color)).toBe(true);
+ const shot=(await icon.screenshot({path:info.outputPath('icon.png')})).toString('base64');
+ const [corner,centre,line]=await page.evaluate(async data=>{const image=new Image();image.src=`data:image/png;base64,${data}`;await image.decode();const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;const context=canvas.getContext('2d');context.drawImage(image,0,0);const at=(x,y)=>[...context.getImageData(Math.floor(image.width*x),Math.floor(image.height*y),1,1).data].slice(0,3);return [at(.03,.03),at(.5,.5),at(.5,.16)];},shot);
+ const apart=(a,b)=>Math.hypot(...a.map((value,i)=>value-b[i]));
+ expect(apart(corner,centre)).toBeLessThan(12);expect(apart(line,centre)).toBeGreaterThan(100);
+ if(scheme==='dark')expect(Math.max(...centre)).toBeLessThan(120);
+ await page.locator('.catalog-bar').screenshot({path:info.outputPath('bar.png')});
+});
+
+const art={mono:'<rect width="96" height="96" fill="#fff"/><path d="M20 20h56v56H20z" fill="none" stroke="#000" stroke-width="10"/>',colour:'<path d="M10 10h38v76H10z" fill="#d11"/><path d="M48 10h38v76H48z" fill="#ffd400"/>'};
+for(const [label,main] of [['dark red','#7a1020'],['yellow','#ffd400'],['mid grey','#808080']])for(const scheme of ['light','dark'])test(`category names and icons stay visible on a ${label} theme in ${scheme}`,async({page},info)=>{
+ await store(page,scheme,1440);const config=presetConfig('custom');config.colors.main=main;const colours=themePalette(config.colors,scheme==='dark');
+ await page.route('**/api/content/theme',route=>route.fulfill({json:{success:true,data:{theme:{id:'t',name:'x',config}}}}));
+ await page.route('**/icon-test/*',route=>route.fulfill({contentType:'image/svg+xml',body:`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96">${art[main==='#808080'?'mono':'colour']}</svg>`}));
+ await page.reload();const css=hex=>`rgb(${[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)).join(', ')})`;
+ const nav=page.getByRole('navigation',{name:'Product categories'}),link=nav.getByRole('link',{name:'Storage',exact:true});await expect(nav).toHaveCSS('background-color',css(main));
+ for(const item of ['.catalog-category','.catalog-trending','.catalog-trending>svg','.catalog-brand-trigger','.catalog-brand-trigger>svg'])for(const element of await nav.locator(item).all())await expect(element).toHaveCSS('color',css(colours['bar-text']));
+ await expect(link.locator('img')).toHaveClass(/is-mono/);await expect(link.locator('img')).toHaveCSS('background-color',css(colours['bar-text']));
+ await page.locator('.catalog-bar').screenshot({path:info.outputPath('themed.png')});
+ await link.hover();await expect(link).toHaveCSS('color',css(colours['bar-text']));await expect(link).toHaveCSS('background-color',css(colours['bar-hover']));
 });

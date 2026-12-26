@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import { existsSync, readFileSync } from 'node:fs';
-import { THEME_PRESETS, applyThemePreset, contrastRatio, normalizeThemeConfig, THEME_ITEM_LIMIT, THEME_SCENES, THEME_STICKERS, itemPlace, presetConfig, resolveTheme, sceneMoment, themeAnimations, themeArtwork, themePalette, themeStylesheet, themeVariables } from '../../shared/seasonalThemes.js';
+import { barColors, THEME_PRESETS, applyThemePreset, contrastRatio, normalizeThemeConfig, THEME_ITEM_LIMIT, THEME_SCENES, THEME_STICKERS, itemPlace, presetConfig, resolveTheme, sceneMoment, themeAnimations, themeArtwork, themePalette, themeStylesheet, themeVariables } from '../../shared/seasonalThemes.js';
 import { themeInputSchema } from '../../backend/src/validators/theme.validator.js';
 import { indiaInput, indiaUTC, themeStatus } from '../../frontend/src/utils/seasonSchedule.js';
 const festivals = Object.keys(THEME_PRESETS).filter(key => key !== 'custom');
@@ -127,4 +127,13 @@ describe('schedules', () => {
     expect(themeStatus(saved, null, now).key).toBe('scheduled'); expect(themeStatus(saved, { id: 'a' }, now).key).toBe('live'); expect(themeStatus(saved, null, now + 3 * hour).key).toBe('ended');
     expect(themeStatus({ _id: 'x' }, null).key).toBe('draft'); expect(themeStatus({ _id: 'x', published: {} }, null).key).toBe('old');
   });
+});
+
+test('category bar text is always the readable opposite of the bar, at rest and on hover', () => {
+  const steps = ['00', '33', '66', '77', '99', 'cc', 'ff'], shades = steps.flatMap(r => steps.flatMap(g => steps.map(b => `#${r}${g}${b}`)));
+  for (const main of [...shades, ...Object.values(THEME_PRESETS).map(p => p.colors.main)]) {
+    const bar = barColors(main); expect(bar.bar).toBe(main);
+    for (const surface of [bar.bar, bar['bar-hover']]) expect(contrastRatio(bar['bar-text'], surface)).toBeGreaterThanOrEqual(4.5);
+  }
+  expect(barColors('#8a1c4a')['bar-text']).toBe('#ffffff'); expect(barColors('#ffd400')['bar-text']).toBe('#1b2130');
 });

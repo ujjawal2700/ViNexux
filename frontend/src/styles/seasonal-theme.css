@@ -88,15 +88,15 @@ html[data-season] .storefront-theme .store-footer { border-top-width: 0; backgro
 @media (max-width: 767px) { .season-bottom { height: calc(var(--season-bottom-height) * .62); } }
 
 /* Category bar, buttons and cards. */
-html[data-season-navigation="full"] .storefront-header nav.catalog-navigation { background: var(--store-action); border-color: var(--store-action); }
-html[data-season-navigation="full"] .catalog-bar :is(.catalog-category, .catalog-trending, .catalog-brand-trigger, .catalog-rail > span, .catalog-rail > button) { color: #fff; }
-html[data-season-navigation="full"] .catalog-bar .browse-icon .tone { stroke: color-mix(in srgb, var(--tone) 45%, #fff); }
-html[data-season-navigation="full"] .catalog-bar :is(.catalog-trending, .catalog-brand-trigger) > svg { color: #fff; }
-html[data-season-navigation="full"] .catalog-bar .catalog-brand-trigger { background: transparent; border-color: rgb(255 255 255 / .4); }
-html[data-season-navigation="full"] .catalog-bar :is(.catalog-rail-wrap, .catalog-trending) { border-color: rgb(255 255 255 / .28); }
-html[data-season-navigation="full"] .catalog-bar :is(.catalog-category, .catalog-brand-trigger):is(:hover, .is-open, [aria-current=page], [aria-expanded=true]) { color: #fff; background: rgb(255 255 255 / .16); border-color: rgb(255 255 255 / .75); }
-html[data-season-navigation="full"] .catalog-bar :is(.catalog-category, .catalog-trending, .catalog-brand-trigger):focus-visible { outline-color: #fff; }
-html[data-season-navigation="full"] .catalog-bar .catalog-scroll { box-shadow: 0 0 10px var(--store-action); }
+html[data-season-navigation="full"] .storefront-header nav.catalog-navigation { background: var(--store-bar); border-color: var(--store-bar); }
+html[data-season-navigation="full"] .catalog-bar :is(.catalog-category, .catalog-trending, .catalog-brand-trigger, .catalog-rail > span, .catalog-rail > button) { color: var(--store-bar-text); }
+html[data-season-navigation="full"] .catalog-bar .browse-icon .tone { stroke: currentColor; fill: color-mix(in srgb, currentColor 25%, transparent); }
+html[data-season-navigation="full"] .catalog-bar :is(.catalog-trending, .catalog-brand-trigger) > svg { color: inherit; }
+html[data-season-navigation="full"] .catalog-bar .catalog-brand-trigger { background: transparent; border-color: color-mix(in srgb, var(--store-bar-text) 45%, transparent); }
+html[data-season-navigation="full"] .catalog-bar :is(.catalog-rail-wrap, .catalog-trending) { border-color: color-mix(in srgb, var(--store-bar-text) 30%, transparent); }
+html[data-season-navigation="full"] .catalog-bar :is(.catalog-category, .catalog-brand-trigger):is(:hover, .is-open, [aria-current=page], [aria-expanded=true]) { color: var(--store-bar-text); background: var(--store-bar-hover); border-color: color-mix(in srgb, var(--store-bar-text) 75%, transparent); }
+html[data-season-navigation="full"] .catalog-bar :is(.catalog-category, .catalog-trending, .catalog-brand-trigger):focus-visible { outline-color: var(--store-bar-text); }
+html[data-season-navigation="full"] .catalog-bar .catalog-scroll { box-shadow: 0 0 10px var(--store-bar); }
 html[data-season-navigation="soft"] .storefront-header nav.catalog-navigation { background: color-mix(in srgb, var(--store-primary) 7%, var(--store-surface)); }
 html[data-season] .storefront-theme .trending-caption { background: linear-gradient(110deg, var(--store-action), color-mix(in srgb, var(--store-action) 62%, var(--store-footer))); color: #fff; }
 html[data-season-corners="square"] .storefront-theme :is(.theme-product-card, .trending-card) { border-radius: 2px; }

@@ -65,9 +65,11 @@
 @media(prefers-reduced-motion:reduce){.catalog-popup{animation:none}.catalog-navigation *{transition:none!important;scroll-behavior:auto!important}}
 
 /* Root category pictograms stay legible in both colour modes. Uploaded artwork
-   keeps its original colours on a small white backing, including black icons. */
+   has no backing: one-colour icons are masked with the text colour, and the picture
+   itself is moved out of its box so only that colour shows. */
 .header-category-icon{flex-shrink:0;display:block;object-fit:contain}
-.header-category-icon-upload{background:#fff;border-radius:4px;padding:2px;box-sizing:content-box}
+.header-category-icon-upload.is-loading{opacity:0}
+.header-category-icon-upload.is-mono{background-color:currentColor;object-position:-9999px 0;overflow:clip;-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat}
 
 /* Popup icons: one fixed box per row, whether the artwork is uploaded or built in. */
 .catalog-mark{display:grid;place-items:center;width:28px;height:28px;flex-shrink:0;border-radius:8px;background:var(--store-surface);overflow:hidden}
@@ -75,5 +77,5 @@
 .catalog-group :is(.catalog-group-title,li>a)>span:not(.catalog-mark){flex:1;min-width:0;overflow-wrap:anywhere}
 .catalog-group li>a:has(.catalog-mark){justify-content:flex-start;gap:10px}
 :is(.catalog-mark,.catalog-title-icon,.catalog-tile-icon){position:relative;overflow:hidden}
-:is(.catalog-mark,.catalog-title-icon,.catalog-tile-icon) .header-category-icon-upload{position:absolute;inset:0;width:100%;height:100%;padding:3px;box-sizing:border-box;border-radius:inherit}
-:is(.catalog-title-icon,.catalog-tile-icon) .header-category-icon-upload{padding:6px}
+:is(.catalog-mark,.catalog-title-icon,.catalog-tile-icon) .header-category-icon-upload{position:absolute;inset:0;margin:auto;width:calc(100% - 8px);height:calc(100% - 8px)}
+:is(.catalog-title-icon,.catalog-tile-icon) .header-category-icon-upload{width:calc(100% - 14px);height:calc(100% - 14px)}

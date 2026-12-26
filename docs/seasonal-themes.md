@@ -10,7 +10,7 @@ A seasonal theme dresses the whole storefront for a festival, in light and dark 
 
 | Tab | What it does |
 | --- | --- |
-| Design | Festival, four colours, fonts, category bar, card corners. Shades are adjusted so text stays readable. |
+| Design | Festival, four colours, fonts, category bar, card corners. Shades are adjusted so text stays readable. The full-colour category bar uses the exact main colour; its text and icons switch to white or dark automatically. |
 | Background | The picture behind the products: upload, tile or full width, strength, size. |
 | Bottom line | The strip standing on the footer: upload, repeat or one wide picture, height. |
 | Decorations | Stickers, emoji, pictures and Lottie animations placed anywhere by dragging. |
