@@ -1,6 +1,7 @@
 import { posDocumentDate } from '../../../../shared/posDates.js';
 import { posDocumentLabel } from '../../../../shared/posDocumentLabels.js';
 import PosReturnHistory from '../../components/invoices/PosReturnHistory';
+import { STORE_LOGIN_OTP_REQUIRED } from '../../../../shared/storeLogin.js';
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Receipt, Download, ExternalLink, Phone, ArrowRight } from 'lucide-react';
@@ -51,6 +52,11 @@ export default function InvoicesPage({ embedded = false }) {
     try {
       const result = await sendOtp(digits, 'customer', 'login');
       if (!result.success) throw new Error(result.message || 'Could not send verification code.');
+      if (result.data?.accessToken) return; // Signed in: this page now lists the invoices.
+      if (result.data?.sessionConflict) {
+        navigate('/login', { state: { identifier: digits, from: { pathname: location.pathname }, sessionConflict: true } });
+        return;
+      }
       navigate('/verify-otp', { state: { identifier: digits, portal: 'customer', from: location.pathname,
         mockOtpEnabled: result.data?.mockOtpEnabled, mockOtp: result.data?.mockOtp,
         resendAvailableInSeconds: result.data?.resendAvailableInSeconds } });
@@ -81,7 +87,7 @@ export default function InvoicesPage({ embedded = false }) {
     <header className="flex flex-wrap items-start justify-between gap-4">
       <div><p className="mb-2 text-xs font-bold tracking-wide text-primary">VI Nexus · Customer records</p>
         <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">{isAuthenticated ? 'My invoices' : 'Find your invoices'}</h1>
-        <p className="mt-2 text-sm text-gray-500">{isAuthenticated ? `Purchase history for ${user?.name || 'your account'}. View invoices, returned products and refund history.` : 'Enter the mobile number used at the store. Verify the SMS code to access your invoices.'}</p></div>
+        <p className="mt-2 text-sm text-gray-500">{isAuthenticated ? `Purchase history for ${user?.name || 'your account'}. View invoices, returned products and refund history.` : STORE_LOGIN_OTP_REQUIRED ? 'Enter the mobile number used at the store. Verify the SMS code to access your invoices.' : 'Enter the mobile number used at the store to access your invoices.'}</p></div>
       {isAuthenticated && !embedded && <div className="flex flex-wrap gap-2"><Link className={button} to="/account/profile">My account <ArrowRight size={16} /></Link>
         <button className={button} disabled={busy} onClick={async () => { if (!await confirmLogout()) return; setPage(1); setData({ invoices: [], pages: 0, total: 0 }); setError(''); }}>Use another number</button></div>}
     </header>
@@ -92,8 +98,8 @@ export default function InvoicesPage({ embedded = false }) {
       <div className="mt-2 flex items-center rounded-lg border border-gray-300"><span className="border-r px-4 text-sm text-gray-500">+91</span>
         <input id="invoice-phone" type="tel" inputMode="tel" autoComplete="tel-national" required maxLength={16} value={phone} disabled={busy}
           onChange={e => setPhone(e.target.value)} placeholder="10-digit mobile number" className="min-w-0 flex-1 rounded-r-lg px-4 py-3 text-base outline-none focus:ring-2 focus:ring-primary" /></div>
-      <button disabled={busy} className={`${button} mt-5 w-full border-primary bg-primary text-white`}>{busy ? 'Sending code…' : 'Send verification code'}</button>
-      <p className="mt-4 text-xs leading-5 text-gray-500">Your invoices are private. We verify your number before showing purchase details.</p>
+      <button disabled={busy} className={`${button} mt-5 w-full border-primary bg-primary text-white`}>{STORE_LOGIN_OTP_REQUIRED ? (busy ? 'Sending code…' : 'Send verification code') : (busy ? 'Signing in…' : 'View my invoices')}</button>
+      {STORE_LOGIN_OTP_REQUIRED && <p className="mt-4 text-xs leading-5 text-gray-500">Your invoices are private. We verify your number before showing purchase details.</p>}
       <Link to="/login" state={{ from: { pathname: location.pathname } }} className="mt-4 inline-block text-sm font-semibold text-primary">Sign in to your account</Link>
     </form> : loading ? <p role="status" className="py-10 text-gray-500">Loading invoices…</p> : <>
       {validReference && !data.selected && <p className="rounded-lg bg-amber-50 p-4 text-sm text-amber-900">The shared invoice is not associated with this account. Sign in with the mobile number used for that purchase.</p>}

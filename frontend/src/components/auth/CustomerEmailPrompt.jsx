@@ -68,5 +68,7 @@ export default function CustomerEmailPrompt() {
   const { user, accessToken, isLoading } = useAuth();
   const { pathname } = useLocation();
   if (isLoading || !accessToken || user?.role !== 'customer' || user.email?.trim() || pathname.startsWith('/admin')) return null;
+  // Linking an email needs a proven number; without one this window could not be completed.
+  if (user.isPhoneVerified === false) return null;
   return <EmailForm key={user._id || user.id} />;
 }

@@ -133,7 +133,7 @@ export const sendOtp = asyncHandler(async (req, res) => {
 
   return ApiResponse.success(
     res,
-    result.accessToken ? 'Signed in successfully' : 'OTP sent successfully',
+    result.sessionConflict ? 'Active session conflict detected' : result.accessToken ? 'Signed in successfully' : 'OTP sent successfully',
     result,
     HTTP_STATUS.OK
   );

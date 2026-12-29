@@ -1,5 +1,6 @@
 import dotenv from 'dotenv';
 import { BRAND_NAME, brandName } from '../../../shared/brandName.js';
+import { STORE_LOGIN_OTP_REQUIRED } from '../../../shared/storeLogin.js';
 import { parseFirebaseServiceAccount } from './firebaseCredentials.js';
 
 dotenv.config();
@@ -49,6 +50,8 @@ export const config = {
     process.env.MOCK_OTP !== undefined
       ? process.env.MOCK_OTP === 'true'
       : process.env.DEMO_MODE === 'true',
+  // Store sign-in by mobile number only. Never affects admins, email sign-in or signup.
+  storeLoginOtpRequired: process.env.STORE_LOGIN_OTP ? process.env.STORE_LOGIN_OTP === 'true' : STORE_LOGIN_OTP_REQUIRED,
   otpResendCooldownSeconds: Number(process.env.OTP_RESEND_COOLDOWN_SECONDS) || 60,
   jwtSecret: process.env.JWT_SECRET || 'vinexus_jwt_secret_key_development_mode_12345',
   jwtSecretFallback: process.env.NODE_ENV !== 'production' ? 'vinexus_jwt_secret_key_development_mode_12345' : null,
@@ -111,6 +114,9 @@ export const validateProductionConfig = () => {
       throw new Error(
         'FATAL: MONGODB_URI environment variable must be explicitly configured in production mode.'
       );
+    }
+    if (!config.storeLoginOtpRequired) {
+      console.warn('[SECURITY WARNING] Store customers can sign in with a mobile number and no OTP. Set STORE_LOGIN_OTP=true to require codes.');
     }
     if (config.mockOtpEnabled) {
       console.warn(

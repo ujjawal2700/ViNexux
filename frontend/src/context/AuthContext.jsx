@@ -303,7 +303,15 @@ export const AuthProvider = ({ children }) => {
   const sendOtp = async (identifier, portal, purpose, password, email) => {
     const response = await authService.sendOtp(identifier, portal, purpose, password, email);
     // Team members are signed in by their password alone; no code follows.
-    if (portal === 'admin' && response.success && response.data?.accessToken) await handleAuthSuccess(response.data, 'admin');
+    // Store customers can also be signed in straight away (shared/storeLogin.js).
+    if (response.data?.sessionConflict) {
+      setSessionConflict(true);
+      setConflictTicket(response.data.conflictTicket);
+    } else if (response.success && response.data?.accessToken) {
+      setSessionConflict(false);
+      setConflictTicket(null);
+      await handleAuthSuccess(response.data, portal === 'admin' ? 'admin' : 'customer');
+    }
     return response;
   };
 

@@ -30,6 +30,43 @@ for (const portal of ['customer', 'admin']) test(`${portal} OTP submits automati
   expect(attempts).toHaveLength(2);
 });
 
+const session = role => ({ accessToken: 'e2e-access', refreshToken: 'customer-refresh', user: { _id: id, role, phone: '9876543210', email: 'customer@example.test', dealerStatus: 'approved' }, session: { expiresAt: new Date(Date.now() + 86400000).toISOString() } });
+const submitPhone = async page => { await page.getByLabel('Email ID or mobile number', { exact: true }).fill('9876543210'); await page.locator('.auth-scene form button[type="submit"]').click(); };
+
+for (const role of ['customer', 'dealer']) test(`${role} signs in to the store with only a mobile number`, async ({ page }) => {
+  await mockApi(page); await seedBrowserSession(page, 'storefront');
+  let sent; const verified = [];
+  await page.route('**/api/auth/verify-otp', route => { verified.push(1); return route.fulfill({ status: 400, json: { success: false } }); });
+  await page.route('**/api/auth/send-otp', route => { sent = route.request().postDataJSON(); return route.fulfill({ json: { success: true, data: session(role) } }); });
+  await page.goto('/login');
+  await expect(page.getByText('Send your verification code via')).toHaveCount(0);
+  await submitPhone(page);
+  await expect(page).toHaveURL('/');
+  expect(sent).toEqual({ identifier: '9876543210' }); expect(verified).toHaveLength(0);
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).toContain('customer-refresh');
+});
+
+test('phone sign-in on a second device asks before signing the first one out', async ({ page }) => {
+  await mockApi(page); await seedBrowserSession(page, 'storefront');
+  await page.route('**/api/auth/send-otp', route => route.fulfill({ json: { success: true, data: { sessionConflict: true, conflictTicket: 'ticket-1' } } }));
+  let ticket;
+  await page.route('**/api/auth/force-login', route => { ticket = route.request().postDataJSON().conflictTicket; return route.fulfill({ json: { success: true, data: session('customer') } }); });
+  await page.goto('/login'); await submitPhone(page);
+  await expect(page.getByText('Already signed in on another device')).toBeVisible();
+  await page.getByRole('button', { name: 'Use a different number', exact: true }).click();
+  await expect(page.getByLabel('Email ID or mobile number', { exact: true })).toHaveValue('9876543210');
+  await submitPhone(page);
+  await page.getByRole('button', { name: 'Sign out other device & continue', exact: true }).click();
+  await expect(page).toHaveURL('/'); expect(ticket).toBe('ticket-1');
+});
+
+test('an unregistered mobile number is refused with a clear message', async ({ page }) => {
+  await mockApi(page); await seedBrowserSession(page, 'storefront');
+  await page.route('**/api/auth/send-otp', route => route.fulfill({ status: 404, json: { success: false, message: 'No registered user account found with this email or phone number. Please signup first.' } }));
+  await page.goto('/login'); await submitPhone(page);
+  await expect(page.getByRole('alert')).toContainText('Please signup first'); await expect(page).toHaveURL('/login');
+});
+
 test('team members sign in with their password and never see the OTP page', async ({ page }) => {
   await mockApi(page); await seedBrowserSession(page, 'storefront');
   let sent; const verified = [];
@@ -48,7 +85,7 @@ test('customer OTP accepts operating-system autofill without clicking Verify', a
   await page.route('**/api/auth/send-otp', route => route.fulfill({ json: { success: true, data: { mockOtpEnabled: true } } }));
   await page.route('**/api/auth/verify-otp', route => route.fulfill({ json: { success: true, data: { accessToken: 'e2e-access', refreshToken: 'customer-refresh', user: { _id: id, role: 'customer', phone: '9876543210', email: 'customer@example.test' } } } }));
   await page.goto('/login'); await page.getByPlaceholder('Email ID Or 9876543210').fill('9876543210');
-  await page.getByRole('button', { name: 'Get OTP' }).click();
+  await page.locator('.auth-scene form button[type="submit"]').click();
   await page.getByLabel('OTP digit 1', { exact: true }).fill('123456');
   await expect(page).toHaveURL('/');
 });

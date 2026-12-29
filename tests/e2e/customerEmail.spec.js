@@ -29,10 +29,22 @@ async function setup(page, { email, conflict = false } = {}) {
 async function login(page, conflict = false) {
   await page.goto('/login');
   await page.getByPlaceholder('Email ID Or 9876543210').fill('9876543210');
-  await page.getByRole('button', { name: 'Get OTP' }).click();
+  await page.locator('.auth-scene form button[type="submit"]').click();
   await page.getByLabel('OTP digit 1', { exact: true }).fill('123456');
   if (conflict) await page.getByRole('button', { name: 'Disconnect other device & continue' }).click();
 }
+
+test('phone-only sign-in with an unproven number is not trapped by the email prompt', async ({ page }) => {
+  await setup(page);
+  const user = { _id: id, fullName: 'Counter Customer', role: 'customer', phone: '9876543210', isPhoneVerified: false };
+  for (const path of ['send-otp', 'refresh-token']) await page.route(`**/api/auth/${path}`, route => route.fulfill({ json: { success: true, data: tokens(user) } }));
+  await page.route('**/api/auth/me', route => route.fulfill({ json: { success: true, data: { user } } }));
+  await page.goto('/login');
+  await page.getByPlaceholder('Email ID Or 9876543210').fill('9876543210');
+  await page.locator('.auth-scene form button[type="submit"]').click();
+  await expect(page).toHaveURL('/');
+  await expect(page.getByText('Add and verify your email')).toHaveCount(0);
+});
 
 test('admin customer creation accepts a blank email while self-registration requires one', async ({ page }) => {
   await mockApi(page); await seedBrowserSession(page, 'admin');

@@ -12,9 +12,8 @@ for(const width of [1440,390]) {
     await page.route('**/api/auth/verify-otp',route=>{requests.push(route.request().postDataJSON());return route.fulfill({status:400,json:{success:false,message:'Invalid or expired verification code'}});});
     await page.goto(`/login?role=${role}`);await expect(page.getByRole('heading',{name:'Sign in.',exact:true})).toBeVisible();
     await expect(page.getByLabel('Email ID or mobile number',{exact:true})).toHaveCSS('font-size','16px');
-    await expect(page.getByRole('button',{name:'Get OTP & Login',exact:true})).toHaveCSS('font-size','16px');
     await page.getByLabel('Email ID or mobile number',{exact:true}).fill(`${role}@example.test`);
-    await page.getByRole('button',{name:'Email',exact:true}).click();await expect(page.getByRole('button',{name:'Email',exact:true})).toHaveAttribute('aria-pressed','true');
+    await expect(page.getByRole('button',{name:'Get OTP & Login',exact:true})).toHaveCSS('font-size','16px');
     await noOverflow(page);await page.locator('.auth-scene').screenshot({path:test.info().outputPath('login.png')});
     await page.getByRole('button',{name:'Get OTP & Login',exact:true}).click();await expect(page).toHaveURL('/verify-otp');await expect(page.locator('[data-quotation-float]')).toHaveCount(0);
     await expect(page.getByRole('heading',{name:'Enter your code.',exact:true})).toBeVisible();await expect(page.getByText(`${role}@example.test`,{exact:true})).toBeVisible();

@@ -2,9 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
 import AuthShell from '../../components/auth/AuthShell';
-import { Mail, User, MessageSquare, Check, ArrowRight } from 'lucide-react';
+import { Mail, User, MessageSquare, Check, ArrowRight, ShieldAlert } from 'lucide-react';
 import SignupWizard from './SignupWizard';
-import { getLastCustomerPhone } from '../../utils/tokenStorage';
+import { clearLastCustomerPhone, getLastCustomerPhone, setLastCustomerPhone } from '../../utils/tokenStorage';
+import { ROLES } from '../../constants';
+import { STORE_LOGIN_OTP_REQUIRED } from '../../../../shared/storeLogin.js';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^[6-9]\d{9}$/;
@@ -31,7 +33,35 @@ export const LoginPage = ({ initialTab = 'login' }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  const { sendOtp } = useAuth();
+  const { sendOtp, forceLogin, sessionConflict, conflictTicket, clearConflictState } = useAuth();
+  const codeRequired = STORE_LOGIN_OTP_REQUIRED || identifier.includes('@');
+
+  const finishSignIn = (response) => {
+    const phone = identifier.trim();
+    if (response.data?.user?.role === ROLES.CUSTOMER && PHONE_REGEX.test(phone)) {
+      if (rememberMe) setLastCustomerPhone(phone);
+      else clearLastCustomerPhone();
+    }
+    navigate(location.state?.from?.pathname || '/', { replace: true });
+  };
+
+  const handleForceLogin = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await forceLogin(conflictTicket);
+      if (response.data?.accessToken) finishSignIn(response);
+      else setError(response.message || 'Could not sign you in. Please try again.');
+    } catch (err) {
+      // A ticket is single use and short lived, so go back to the number.
+      clearConflictState();
+      setError(err.response?.data?.message || 'Could not sign you in. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+  // A conflict left over from another sign-in must not block this form.
+  useEffect(() => { if (!location.state?.sessionConflict) clearConflictState(); }, []);
   useEffect(() => {
     if (queryMode === 'signup' || queryMode === 'register') {
       setActiveTab('signup');
@@ -60,11 +90,11 @@ export const LoginPage = ({ initialTab = 'login' }) => {
       setError(isEmail ? 'Please enter a valid email address.' : 'Please enter a valid 10-digit Indian mobile number.');
       return;
     }
-    if (otpChannel === 'sms' && isEmail) {
+    if (STORE_LOGIN_OTP_REQUIRED && otpChannel === 'sms' && isEmail) {
       setError('Enter your registered mobile number to receive the OTP by SMS.');
       return;
     }
-    if (otpChannel === 'email' && !isEmail) {
+    if (STORE_LOGIN_OTP_REQUIRED && otpChannel === 'email' && !isEmail) {
       setError('Enter your registered email address to receive the OTP by email.');
       return;
     }
@@ -74,7 +104,10 @@ export const LoginPage = ({ initialTab = 'login' }) => {
 
     try {
       const response = await sendOtp(normalizedIdentifier);
-      if (response.success) {
+      if (response.data?.sessionConflict) return;
+      if (response.data?.accessToken) {
+        finishSignIn(response);
+      } else if (response.success) {
         navigate('/verify-otp', {
           state: {
             identifier: normalizedIdentifier,
@@ -104,7 +137,14 @@ export const LoginPage = ({ initialTab = 'login' }) => {
         <button type="button" aria-pressed={false} onClick={() => handleTabSwitch('signup')}>Register</button>
       </div>
       {error && <div role="alert" className="auth-alert">{error}</div>}
-      <form onSubmit={handleLoginSubmit} className="space-y-5">
+      {sessionConflict ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+          <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-amber-900"><ShieldAlert size={18} />Already signed in on another device</div>
+          <p className="mb-4 text-xs leading-relaxed text-amber-900">Continuing here will sign that device out.</p>
+          <button type="button" onClick={handleForceLogin} disabled={loading} className="w-full rounded-lg bg-[#800020] px-4 py-3 text-xs font-semibold text-white disabled:opacity-50">{loading ? 'Signing in…' : 'Sign out other device & continue'}</button>
+          <button type="button" onClick={clearConflictState} disabled={loading} className="mt-3 w-full text-xs font-semibold text-amber-900 hover:underline">Use a different number</button>
+        </div>
+      ) : <form onSubmit={handleLoginSubmit} className="space-y-5">
         <div className="space-y-2">
           <label htmlFor="login-identifier" className="block">Email ID or mobile number</label>
           <div className="relative">
@@ -113,13 +153,13 @@ export const LoginPage = ({ initialTab = 'login' }) => {
           </div>
           <p id="login-identifier-help" className="text-[11px] leading-relaxed text-gray-500">{savedPhone && identifier === savedPhone ? 'Your previously used mobile number has been filled in.' : 'Use the details registered with your account.'}</p>
         </div>
-        <fieldset className="space-y-2"><legend className="mb-2 text-[11px] font-semibold text-gray-500">Send your verification code via</legend>
+        {STORE_LOGIN_OTP_REQUIRED && <fieldset className="space-y-2"><legend className="mb-2 text-[11px] font-semibold text-gray-500">Send your verification code via</legend>
           <div className="auth-channel-grid">{[['sms', MessageSquare, 'SMS', 'On your mobile'], ['email', Mail, 'Email', 'In your inbox']].map(([channel, Icon, label, detail]) => <button key={channel} type="button" aria-label={label} disabled={loading} aria-pressed={otpChannel === channel} onClick={() => setOtpChannel(channel)} className="auth-channel"><Icon size={18} strokeWidth={1.7} /><span><strong>{label}</strong><small>{detail}</small></span>{otpChannel === channel && <Check size={14} className="auth-channel-check" />}</button>)}</div>
-        </fieldset>
+        </fieldset>}
         <label className="flex cursor-pointer items-center gap-2.5"><input type="checkbox" checked={rememberMe} onChange={event => setRememberMe(event.target.checked)} className="h-4 w-4 rounded" /><span className="font-normal">Remember this mobile number</span></label>
-        <button type="submit" disabled={loading} className="flex w-full items-center justify-center gap-2 px-4 py-3 font-semibold disabled:opacity-50"><span>{loading ? 'Sending code…' : 'Get OTP & Login'}</span><ArrowRight size={15} /></button>
-        <p className="text-center text-[10px] text-gray-400">No password to remember. Just a verification code.</p>
-      </form>
+        <button type="submit" disabled={loading} className="flex w-full items-center justify-center gap-2 px-4 py-3 font-semibold disabled:opacity-50"><span>{codeRequired ? (loading ? 'Sending code…' : 'Get OTP & Login') : (loading ? 'Signing in…' : 'Login')}</span><ArrowRight size={15} /></button>
+        <p className="text-center text-[10px] text-gray-400">{codeRequired ? 'No password to remember. Just a verification code.' : 'No password or code needed. Just your registered mobile number.'}</p>
+      </form>}
       <div className="auth-account-footer">New here? <button type="button" onClick={() => handleTabSwitch('signup')} className="font-semibold text-[#800020] hover:underline">Create account</button></div>
     </AuthShell>
   );

@@ -11,7 +11,20 @@ const history = async (page, selected = invoice) => {
   });
 };
 
-test('shared invoice asks for the purchase phone and verifies OTP before showing history', async ({ page, baseURL }) => {
+for (const conflict of [false, true]) test(`shared invoice opens with only the purchase phone${conflict ? ' after leaving another device' : ''}`, async ({ page }) => {
+  await history(page); await seedBrowserSession(page, 'storefront');
+  const data = { accessToken: 'e2e-access', refreshToken: 'customer-refresh', user: { _id: '507f1f77bcf86cd799439011', name: 'Invoice Customer', role: 'customer', phone: '9876543210', email: 'invoice@example.test' }, session: { expiresAt: new Date(Date.now() + 86400000).toISOString() } };
+  await page.route('**/api/auth/send-otp', route => route.fulfill({ json: { success: true, data: conflict ? { sessionConflict: true, conflictTicket: 'ticket-1' } : data } }));
+  await page.route('**/api/auth/force-login', route => route.fulfill({ json: { success: true, data } }));
+  await page.goto(`/invoices/${token}`);
+  await page.getByLabel('Mobile number', { exact: true }).fill('9876543210');
+  await page.getByRole('button', { name: 'View my invoices' }).click();
+  if (conflict) await page.getByRole('button', { name: 'Sign out other device & continue', exact: true }).click();
+  await expect(page).toHaveURL(`/invoices/${token}`);
+  await expect(page.getByRole('heading', { name: invoice.invoiceNumber })).toBeVisible();
+});
+
+test('shared invoice asks for the purchase phone and verifies OTP when a code is required', async ({ page, baseURL }) => {
   await history(page); await seedBrowserSession(page, 'storefront');
   let otpPhone;
   await page.route('**/api/auth/send-otp', route => {
@@ -28,7 +41,7 @@ test('shared invoice asks for the purchase phone and verifies OTP before showing
   await expect(page.getByRole('heading', { name: 'Find your invoices' })).toBeVisible();
   await expect(page.getByText(invoice.invoiceNumber, { exact: true })).toHaveCount(0);
   await page.getByLabel('Mobile number', { exact: true }).fill('9876543210');
-  await page.getByRole('button', { name: 'Send verification code' }).click();
+  await page.getByRole('button', { name: 'View my invoices' }).click();
   expect(otpPhone).toBe('9876543210');
   await expect(page).toHaveURL(/verify-otp/);
   const digits = page.getByRole('textbox', { name: /^OTP digit/ });

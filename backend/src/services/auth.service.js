@@ -403,6 +403,11 @@ export const authService = {
               ERROR_CODES.FORBIDDEN
             );
           }
+          // TEMPORARY (shared/storeLogin.js): a registered mobile number is enough.
+          // The number is not proven, so it is never marked verified here.
+          if (!config.storeLoginOtpRequired && !isEmail && user.accountStatus !== 'pending') {
+            return this.startStoreSession(user, reqInfo);
+          }
         }
       }
       // Keep the original identifier for verification, but deliver admin codes
@@ -585,6 +590,13 @@ export const authService = {
       return await this.createSessionAndIssueTokens(user, reqInfo);
     }
 
+    return this.startStoreSession(user, reqInfo);
+  },
+
+  /**
+   * Signs a store account in, or reports the device it is already active on.
+   */
+  async startStoreSession(user, reqInfo) {
     // Check for existing active session (Single Active Session Enforcement)
     const existingSession = await Session.findOne({ userId: user._id, isActive: true });
 
