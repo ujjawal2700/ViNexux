@@ -9,7 +9,7 @@ const request = { identifier: '9876543210', otp: '123456', purpose: 'login' };
 function configure(t) {
   const original = { ...config };
   Object.assign(config, {
-    smsApiKey: 'test-api-key', smsSenderId: 'VNXSMS',
+    smsApiKey: 'test-api-key', smsSenderId: 'BGADPL',
     smsBaseUrl: '', smsTemplateId: '', smsRouteId: '', smsPeId: '',
   });
   t.after(() => Object.assign(config, original));
@@ -25,8 +25,8 @@ test('sends using API-key authentication and documented transactional parameters
     assert.equal(url.origin + url.pathname, 'https://cloud.smsindiahub.in/api/mt/SendSMS');
     assert.equal(options.method, 'GET');
     assert.deepEqual(Object.fromEntries(url.searchParams), {
-      APIKey: 'test-api-key', number: '919876543210', senderid: 'VNXSMS',
-      text: 'Dear customer 123456 is your mobile OTP verification code .do not share it with anyone.SCHTRD',
+      APIKey: 'test-api-key', number: '919876543210', senderid: 'BGADPL',
+      text: 'Welcome to VI Nexus Store, powered by VI Nexus. Your OTP for registration 123456. This OTP is valid for 10 minutes. Please do not share it with anyone.BGADPL',
       channel: 'Trans', DCS: '0', flashsms: '0', DLTTemplateId: 'test-template-id',
       route: '02', PEId: '10000000000000001',
     });

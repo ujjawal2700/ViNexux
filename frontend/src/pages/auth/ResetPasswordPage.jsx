@@ -10,7 +10,7 @@ import { getResetFlow, startResetFlow, clearResetFlow } from '../../utils/resetF
 
 // Must stay in sync with the backend's OTP/reset-ticket lifetimes
 // (see backend config.otpExpiryMinutes and generatePasswordResetTicket).
-const OTP_STEP_SECONDS = 5 * 60; // 5 minutes - matches OTP_EXPIRY_MINUTES default
+const OTP_STEP_SECONDS = 10 * 60; // 10 minutes - matches OTP_EXPIRY_MINUTES default
 const PASSWORD_STEP_SECONDS = 9 * 60; // stays under the 10-minute reset ticket expiry
 
 const formatTime = (totalSeconds) => {

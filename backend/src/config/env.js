@@ -37,7 +37,7 @@ export const config = {
   corsOrigin: process.env.CORS_ORIGIN
     ? process.env.CORS_ORIGIN.split(',').map((origin) => origin.trim())
     : ['http://localhost:3000', 'http://localhost:5173', 'https://vi-nexux.vercel.app'],
-  otpExpiryMinutes: Number(process.env.OTP_EXPIRY_MINUTES) || 5,
+  otpExpiryMinutes: Number(process.env.OTP_EXPIRY_MINUTES) || 10,
   otpMaxAttempts: Number(process.env.OTP_MAX_ATTEMPTS) || 3,
   // Required environment values; no fallback or silent rounding/clamping.
   // Sending quota is separate from incorrect-code verification attempts.

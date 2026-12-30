@@ -2,6 +2,7 @@ import { getEmailProvider } from '../../integrations/email/index.js';
 import { AppError } from '../../utils/AppError.js';
 import { HTTP_STATUS } from '../../constants/httpStatusCodes.js';
 import { ERROR_CODES } from '../../constants/errorCodes.js';
+import { config } from '../../config/env.js';
 
 /**
  * Centralized Email Service facade.
@@ -55,7 +56,7 @@ export const emailService = {
 
     const subject = subjectMap[purpose] || 'VI Nexus Verification Code';
 
-    const text = `Your VI Nexus verification code is: ${otp}. This code is valid for 5 minutes. Do not share this code with anyone.`;
+    const text = `Your VI Nexus verification code is: ${otp}. This code is valid for ${config.otpExpiryMinutes} minutes. Do not share this code with anyone.`;
 
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px;">
@@ -65,7 +66,7 @@ export const emailService = {
         <div style="background-color: #f3e8ff; border-radius: 6px; padding: 15px; text-align: center; margin: 20px 0;">
           <span style="font-size: 28px; font-weight: bold; letter-spacing: 5px; color: #581c87;">${otp}</span>
         </div>
-        <p style="font-size: 13px; color: #666;">This code is valid for 5 minutes. Please do not share this code with anyone for security reasons.</p>
+        <p style="font-size: 13px; color: #666;">This code is valid for ${config.otpExpiryMinutes} minutes. Please do not share this code with anyone for security reasons.</p>
         <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
         <p style="font-size: 11px; color: #999; text-align: center;">&copy; ${new Date().getFullYear()} VI Nexus Inc. All rights reserved.</p>
       </div>

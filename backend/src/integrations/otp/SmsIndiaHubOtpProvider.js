@@ -4,6 +4,7 @@ import { AppError } from '../../utils/AppError.js';
 import { HTTP_STATUS } from '../../constants/httpStatusCodes.js';
 import { ERROR_CODES } from '../../constants/errorCodes.js';
 import { formatWithCountryCode } from '../../utils/phone.util.js';
+import { BRAND_NAME } from '../../../../shared/brandName.js';
 
 /**
  * SMSIndiaHub OTP Provider implementation for Indian transactional SMS.
@@ -23,13 +24,14 @@ export class SmsIndiaHubOtpProvider extends OtpProvider {
 
     const mobile = formatWithCountryCode(identifier);
     const baseUrl = config.smsBaseUrl || 'https://cloud.smsindiahub.in/api/mt/SendSMS';
-    // Match the approved template exactly; only ##var## is replaced by the OTP.
-    const message = `Dear customer ${otp} is your mobile OTP verification code .do not share it with anyone.SCHTRD`;
+    // Match the DLT-approved "App Login" template exactly; only its three ##var##
+    // parts may change. It belongs to sender ID BGADPL, SMS_TEMPLATE_ID and SMS_PE_ID.
+    const message = `Welcome to ${BRAND_NAME} Store, powered by ${BRAND_NAME}. Your OTP for registration ${otp}. This OTP is valid for 10 minutes. Please do not share it with anyone.BGADPL`;
 
     const params = new URLSearchParams({
       APIKey: config.smsApiKey,
       number: mobile,
-      senderid: config.smsSenderId || 'VNXSMS',
+      senderid: config.smsSenderId || 'BGADPL',
       text: message,
       channel: 'Trans',
       DCS: '0',
