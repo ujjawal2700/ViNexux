@@ -33,13 +33,13 @@ for (const portal of ['customer', 'admin']) test(`${portal} OTP submits automati
 const session = role => ({ accessToken: 'e2e-access', refreshToken: 'customer-refresh', user: { _id: id, role, phone: '9876543210', email: 'customer@example.test', dealerStatus: 'approved' }, session: { expiresAt: new Date(Date.now() + 86400000).toISOString() } });
 const submitPhone = async page => { await page.getByLabel('Email ID or mobile number', { exact: true }).fill('9876543210'); await page.locator('.auth-scene form button[type="submit"]').click(); };
 
-for (const role of ['customer', 'dealer']) test(`${role} signs in to the store with only a mobile number`, async ({ page }) => {
+for (const role of ['customer', 'dealer']) test(`${role} signs in with only a mobile number when the server skips codes`, async ({ page }) => {
   await mockApi(page); await seedBrowserSession(page, 'storefront');
   let sent; const verified = [];
   await page.route('**/api/auth/verify-otp', route => { verified.push(1); return route.fulfill({ status: 400, json: { success: false } }); });
   await page.route('**/api/auth/send-otp', route => { sent = route.request().postDataJSON(); return route.fulfill({ json: { success: true, data: session(role) } }); });
   await page.goto('/login');
-  await expect(page.getByText('Send your verification code via')).toHaveCount(0);
+  await expect(page.getByText('Send your verification code via')).toBeVisible();
   await submitPhone(page);
   await expect(page).toHaveURL('/');
   expect(sent).toEqual({ identifier: '9876543210' }); expect(verified).toHaveLength(0);

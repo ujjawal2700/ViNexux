@@ -8,7 +8,7 @@ import { User } from '../src/models/User.js';
 import { OtpVerification } from '../src/models/OtpVerification.js';
 import { Session } from '../src/models/Session.js';
 
-// Temporary phone-only store sign-in. Everything else must still need a code.
+// Phone-only store sign-in (STORE_LOGIN_OTP=false). Everything else must still need a code.
 await mongoose.connect(config.mongodbUri);
 const request = supertest(app);
 const send = body => request.post('/api/auth/send-otp').send(body);
@@ -22,6 +22,7 @@ const people = await User.create([
   { fullName: 'Admin', email: 'phone-admin@example.test', phone: '9876500006', role: 'admin', accountStatus: 'active', status: 'active', passwordHash: await bcrypt.hash('Admin-password-1', 4) },
 ]);
 try {
+  assert.equal(required, true, 'store sign-in needs a code by default');
   config.storeLoginOtpRequired = false;
   for (const user of people.slice(0, 3)) {
     const { status, body } = await send({ identifier: user.phone });

@@ -403,7 +403,7 @@ export const authService = {
               ERROR_CODES.FORBIDDEN
             );
           }
-          // TEMPORARY (shared/storeLogin.js): a registered mobile number is enough.
+          // STORE_LOGIN_OTP=false (shared/storeLogin.js): a registered mobile number is enough.
           // The number is not proven, so it is never marked verified here.
           if (!config.storeLoginOtpRequired && !isEmail && user.accountStatus !== 'pending') {
             return this.startStoreSession(user, reqInfo);
