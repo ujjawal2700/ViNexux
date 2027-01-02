@@ -1,3 +1,4 @@
+import ColumnTable, { ColumnRow } from '../../components/ui/ColumnTable';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ExternalLink, FileSpreadsheet, RefreshCw } from 'lucide-react';
@@ -81,7 +82,7 @@ export default function AdminProductSheetPage() {
       <h2 className="text-base font-bold">Last sync results</h2>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">{[['Exported', result.exported], ['Created', result.created], ['Updated', result.updated], ['Unchanged', result.unchanged], ['Added from catalogue', result.appended], ['Rows to fix', result.failed]].filter(([, count]) => count !== undefined).map(([label, count]) => <div key={label} className="rounded-lg border border-border p-3"><p className="text-2xl font-bold">{count}</p><p className="text-xs text-muted-foreground">{label}</p></div>)}</div>
       {result.errorsTruncated && <p className="text-xs text-muted-foreground">Showing the first 500 errors. Every row’s error is also in the sheet’s Sync Result column.</p>}
-      {result.errors?.length > 0 && <div className="max-h-96 overflow-auto"><table className="w-full text-left text-sm"><thead><tr><th className="p-2">Sheet row</th><th className="p-2">SKU</th><th className="p-2">What to fix</th></tr></thead><tbody>{result.errors.map(item => <tr key={item.row} className="border-t border-border"><td className="p-2 align-top">{item.row}</td><td className="p-2 align-top">{item.sku || 'Not set'}</td><td className="p-2">{item.message}</td></tr>)}</tbody></table></div>}
+      {result.errors?.length > 0 && <ColumnTable wrapperClassName="max-h-96 overflow-auto" className="w-full text-left text-sm"><thead><ColumnRow><th className="p-2">Sheet row</th><th className="p-2">SKU</th><th className="p-2">What to fix</th></ColumnRow></thead><tbody>{result.errors.map(item => <ColumnRow key={item.row} className="border-t border-border"><td className="p-2 align-top">{item.row}</td><td className="p-2 align-top">{item.sku || 'Not set'}</td><td className="p-2">{item.message}</td></ColumnRow>)}</tbody></ColumnTable>}
     </section>}
   </div>;
 }

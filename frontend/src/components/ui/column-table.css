@@ -1,0 +1,54 @@
+.admin-columns{min-width:0;width:100%}
+.column-tools{display:flex;justify-content:flex-end;padding:0 4px 8px}
+.column-tools-button{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 12px;border:1px solid var(--border);border-radius:9px;background:var(--card);color:var(--foreground);font-size:12px;font-weight:600;cursor:pointer}
+.column-tools-button:hover,.column-tools-button[aria-expanded=true]{border-color:var(--primary);color:var(--primary)}
+/* Tables that fill a card edge to edge need room around the button. */
+:is(.overflow-hidden,.campaign-card,.offer-directory)>:is(.admin-columns,div>.admin-columns)>.column-tools{padding:10px 12px}
+
+/* Headings: drag the name to move, the right edge to resize. */
+.admin-columns th[data-column]{position:relative;cursor:grab;user-select:none;-webkit-user-select:none}
+.column-resize{position:absolute;inset:0 0 0 auto;width:12px;cursor:col-resize;touch-action:none}
+.column-resize::after{content:"";position:absolute;inset:25% 0 25% auto;width:2px;border-radius:2px;background:color-mix(in srgb,var(--muted-foreground) 35%,transparent)}
+.column-resize:hover::after{inset:0 0 0 auto;width:3px;background:var(--primary)}
+@media(pointer:coarse){.column-resize{width:24px}.column-tools-button{min-height:44px}}
+
+/* Once a width is chosen the table follows the widths, not the content. */
+.admin-columns table[data-sized]{table-layout:fixed;width:max(100%,var(--columns-width));min-width:0}
+.admin-columns table[data-sized]>*>tr>:is(th,td){min-width:0;max-width:none;overflow-x:clip;overflow-wrap:anywhere}
+.admin-columns table[data-sized]>*>tr>th{overflow-wrap:normal}
+.admin-columns table[data-sized]>*>tr>:is(th,td),.admin-columns table[data-sized] td .whitespace-nowrap:not(.truncate){white-space:normal}
+.admin-columns table[data-sized] td>.flex{flex-wrap:wrap}
+.admin-columns table[data-sized] td [class*="max-w-"]{max-width:100%}
+.admin-columns table[data-sized] td [class*="min-w-"]{min-width:0}
+/* One pass with every cell on a single line, to read how wide the content really is. */
+.admin-columns table[data-measure]{table-layout:auto;width:max-content;min-width:0}
+.admin-columns table[data-measure] :is(th,td){width:auto;max-width:none}
+.admin-columns table[data-measure] :is(th,td),.admin-columns table[data-measure] :is(th,td) *{white-space:nowrap}
+.admin-columns table[data-measure] td :is([class*="max-w-"],.admin-product-name){max-width:none}
+
+/* Product Catalog: the name shows in full and the photo grows with its column. */
+.admin-product-photo{width:48px;height:48px}
+.admin-product-name{min-width:13rem;max-width:20rem;overflow-wrap:anywhere}
+.admin-columns table[data-sized] .admin-product-name{min-width:0;max-width:none}
+.admin-columns table[data-sized] .admin-product-photo{width:min(100%,220px);min-width:32px;height:auto;aspect-ratio:1}
+@container admin-table (max-width:789.98px){.admin-product-name{min-width:0;max-width:none}}
+
+.column-panel{position:fixed;inset:auto;margin:0;width:min(400px,calc(100vw - 16px));flex-direction:column;padding:0;border:1px solid var(--border);border-radius:14px;background:var(--card);color:var(--foreground);box-shadow:0 18px 50px rgb(20 24 36 / .22);font-size:13px;overflow:hidden}
+.column-panel:popover-open{display:flex}
+.column-panel-hint{padding:12px 14px;border-bottom:1px solid var(--border);color:var(--muted-foreground);font-size:12px;line-height:1.5}
+.column-panel ul{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 8px}
+.column-panel li{display:flex;align-items:center;gap:4px;min-height:40px;padding:2px 0 2px 6px}
+.column-panel li>span{flex:1;min-width:0;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.column-panel button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:34px;min-height:34px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--foreground);cursor:pointer}
+.column-panel button:hover:not(:disabled){border-color:var(--primary);color:var(--primary)}
+.column-panel button:disabled{opacity:.4;cursor:not-allowed}
+:is(.column-panel button,.column-tools-button):focus-visible{outline:2px solid var(--primary);outline-offset:1px}
+.column-panel-footer{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--border)}
+.column-panel-footer button{flex:1;font-size:12px;font-weight:600}
+
+.column-drop-line{position:fixed;z-index:9999;width:3px;margin-left:-1px;border-radius:3px;background:var(--primary);pointer-events:none}
+.column-drag-label{position:fixed;z-index:9999;max-width:240px;transform:translate(12px,10px);padding:6px 12px;border-radius:8px;background:var(--primary);color:var(--primary-foreground);font-size:12px;font-weight:600;box-shadow:0 8px 24px rgb(20 24 36 / .25);pointer-events:none}
+:root[data-column-drag],:root[data-column-drag] *{user-select:none!important;-webkit-user-select:none!important}
+:root[data-column-drag=move],:root[data-column-drag=move] *{cursor:grabbing!important}
+:root[data-column-drag=resize],:root[data-column-drag=resize] *{cursor:col-resize!important}
+@media print{.column-tools,.column-resize{display:none}}

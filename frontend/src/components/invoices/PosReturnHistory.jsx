@@ -1,3 +1,4 @@
+import ColumnTable, { ColumnRow } from '../ui/ColumnTable';
 import { productLineKey } from '../../../../shared/productVariants.js';
 import { refundMethodLabel } from '../../../../shared/posReturns.js';
 const money = amount => Number(amount || 0).toLocaleString('en-IN', { style: 'currency', currency: 'INR' });
@@ -15,8 +16,8 @@ export default function PosReturnHistory({ invoice, showItems = true }) {
       <p>Refunded <strong className="block text-emerald-700">{money(refunds.reduce((sum, entry) => sum + entry.amount, 0))}</strong></p>
       <p>Refund pending <strong className={`block ${invoice.refundDue > 0 ? 'text-amber-700' : 'text-emerald-700'}`}>{money(invoice.refundDue)}</strong></p>
     </div>
-    {showItems && <div className="overflow-x-auto"><table className="w-full text-left text-xs"><thead><tr>{['Product', 'Purchased', 'Returned', 'Kept'].map(label => <th key={label} className="px-2 py-2">{label}</th>)}</tr></thead>
-      <tbody>{items.map((item, index) => <tr key={productLineKey(item.productId, item.variantId) || index} className="border-t border-slate-200"><td className="px-2 py-2"><strong>{item.productName}</strong><p className="mt-1 text-slate-500">{[item.variantName, item.modelNumber, item.sku].filter(Boolean).join(' · ')}</p></td><td className="px-2">{item.quantity}</td><td className="px-2 font-semibold">{item.returnedQuantity || 0}</td><td className="px-2">{item.quantity - (item.returnedQuantity || 0)}</td></tr>)}</tbody></table></div>}
+    {showItems && <ColumnTable wrapperClassName="overflow-x-auto" className="w-full text-left text-xs"><thead><ColumnRow>{['Product', 'Purchased', 'Returned', 'Kept'].map(label => <th key={label} className="px-2 py-2">{label}</th>)}</ColumnRow></thead>
+      <tbody>{items.map((item, index) => <ColumnRow key={productLineKey(item.productId, item.variantId) || index} className="border-t border-slate-200"><td className="px-2 py-2"><strong>{item.productName}</strong><p className="mt-1 text-slate-500">{[item.variantName, item.modelNumber, item.sku].filter(Boolean).join(' · ')}</p></td><td className="px-2">{item.quantity}</td><td className="px-2 font-semibold">{item.returnedQuantity || 0}</td><td className="px-2">{item.quantity - (item.returnedQuantity || 0)}</td></ColumnRow>)}</tbody></ColumnTable>}
     <ol className="space-y-2">{events.map((entry, index) => <li key={`${entry.type}:${entry.creditNoteNumber || entry.createdAt}:${index}`} className="rounded-lg border border-slate-200 bg-white p-3 text-xs">
       <div className="flex flex-wrap justify-between gap-2"><strong>{entry.type === 'return' ? `Return · ${entry.creditNoteNumber}` : `Refund paid · ${refundMethodLabel(entry.method)}`}</strong><strong>{money(entry.amount)}</strong></div>
       <p className="mt-1 text-slate-500">{date(entry.createdAt)}</p>

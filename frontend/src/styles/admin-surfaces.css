@@ -1,7 +1,8 @@
 /* Admin-only light surfaces: preserve storefront and dark-mode palettes. */
-html:not(.dark) .admin-panel{--background:#f1f3f6}
+html:not(.dark) .admin-panel{--background:#e8ebf0;--muted-foreground:#5f6673}
 html:not(.dark) .admin-panel main .bg-card.border{box-shadow:0 2px 4px rgb(24 34 50 / .025),0 6px 20px rgb(24 34 50 / .045)}
-html:not(.dark) .admin-panel>aside{box-shadow:3px 0 18px rgb(24 34 50 / .035)}
+html:not(.dark) .admin-panel>aside{background:var(--background);box-shadow:3px 0 18px rgb(24 34 50 / .035)}
+html:not(.dark) .admin-sidebar[data-collapsed=true]:not(:hover):not(:focus-within) .admin-sidebar-section{background:transparent}
 html:not(.dark) .admin-panel header{box-shadow:0 1px 5px rgb(24 34 50 / .04)}
 
 /* Hierarchy accents must not retain pale light-theme fills in dark mode. */

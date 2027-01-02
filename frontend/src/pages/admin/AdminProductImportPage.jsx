@@ -1,3 +1,4 @@
+import ColumnTable, { ColumnRow } from '../../components/ui/ColumnTable';
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -242,10 +243,9 @@ export default function AdminProductImportPage() {
               </div>
             </div>
           )}
-          <div className="w-full overflow-x-auto rounded-lg border border-slate-300">
-            <table className="w-full min-w-[1000px] border-collapse text-left text-sm">
+          <ColumnTable wrapperClassName="w-full overflow-x-auto rounded-lg border border-slate-300" className="w-full min-w-[1000px] border-collapse text-left text-sm">
               <thead className="bg-slate-100 text-slate-900">
-                <tr>
+                <ColumnRow>
                   {[
                     "Row",
                     "Model Number",
@@ -261,11 +261,11 @@ export default function AdminProductImportPage() {
                       {heading}
                     </th>
                   ))}
-                </tr>
+                </ColumnRow>
               </thead>
               <tbody>
                 {preview.rows.map((row) => (
-                  <tr
+                  <ColumnRow
                     key={row.rowNumber}
                     className="align-top even:bg-slate-50">
                     <td className="border-b border-r border-slate-200 px-3 py-2 font-semibold">
@@ -299,11 +299,10 @@ export default function AdminProductImportPage() {
                         </span>
                       )}
                     </td>
-                  </tr>
+                  </ColumnRow>
                 ))}
               </tbody>
-            </table>
-          </div>
+          </ColumnTable>
         </section>
       )}
 

@@ -1,10 +1,12 @@
 import React from 'react';
+import ColumnTable, { ColumnRow } from './ColumnTable';
 import { useTableCardLabels } from './TableCards';
 import { SkeletonTable } from './Skeleton';
 
 const wrapperClass = (className = '', scrollable = true, cards = scrollable) =>
   `admin-table-scroll ${cards ? 'admin-table-cards' : ''} w-full ${scrollable ? 'overflow-auto' : 'overflow-visible'} rounded-2xl border border-border bg-card relative shadow-xs ${className}`;
 
+const tableClass = 'w-full text-left text-sm text-foreground border-collapse';
 const theadClass = 'bg-muted text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border';
 const tbodyClass = 'divide-y divide-border font-medium';
 const rowClass = 'hover:bg-muted/40 transition-colors';
@@ -20,31 +22,31 @@ export const Table = ({ columns, data, isLoading = false, emptyMessage = 'No dat
   if (columns) {
     const rows = data || [];
     return (
-      <div ref={wrapper} className={wrapperClass(className, scrollable, cards)}>
-        <table className="w-full text-left text-sm text-foreground border-collapse">
-          <thead className={theadClass}><tr>{columns.map((col, idx) => (
+      <ColumnTable wrapperRef={wrapper} wrapperClassName={wrapperClass(className, scrollable, cards)} className={tableClass}>
+          <thead className={theadClass}><ColumnRow>{columns.map((col, idx) => (
             <th key={col.key || idx} className={`px-5 py-3.5 ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left'} ${col.className || ''}`}>{col.header}</th>
-          ))}</tr></thead>
+          ))}</ColumnRow></thead>
           <tbody className={tbodyClass}>
             {rows.length ? rows.map((row, rowIdx) => (
-              <tr key={row._id || row.id || rowIdx} className={rowClass}>
+              <ColumnRow key={row._id || row.id || rowIdx} className={rowClass}>
                 {columns.map((col, colIdx) => <td key={col.key || colIdx} className={`px-5 py-4 text-sm ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left'} ${col.className || ''}`}>{col.render ? col.render(row[col.key], row, rowIdx) : row[col.key]}</td>)}
-              </tr>
+              </ColumnRow>
             )) : <tr><td colSpan={columns.length} className="px-6 py-12 text-center text-xs text-muted-foreground">{emptyMessage}</td></tr>}
           </tbody>
-        </table>
-      </div>
+      </ColumnTable>
     );
   }
 
-  return <div ref={wrapper} className={wrapperClass(className, scrollable, cards)}><table className="w-full text-left text-sm text-foreground border-collapse">{children}</table></div>;
+  return <ColumnTable wrapperRef={wrapper} wrapperClassName={wrapperClass(className, scrollable, cards)} className={tableClass}>{children}</ColumnTable>;
 };
 
 const TableHeader = ({ children, className = '' }) => <thead className={`${theadClass} ${className}`}>{children}</thead>;
 const TableBody = ({ children, className = '' }) => <tbody className={`${tbodyClass} ${className}`}>{children}</tbody>;
-const TableRow = ({ children, className = '', ...props }) => <tr className={`${rowClass} ${className}`} {...props}>{children}</tr>;
-const TableHead = ({ children, className = '' }) => <th className={headCellClass(className)}>{children}</th>;
-const TableCell = ({ children, className = '', colSpan, onClick }) => <td className={bodyCellClass(className)} colSpan={colSpan} onClick={onClick}>{children}</td>;
+const TableRow = ({ children, className = '', ...props }) => <ColumnRow className={`${rowClass} ${className}`} {...props}>{children}</ColumnRow>;
+const TableHead = ({ children, className = '', ...props }) => <th className={headCellClass(className)} {...props}>{children}</th>;
+const TableCell = ({ children, className = '', ...props }) => <td className={bodyCellClass(className)} {...props}>{children}</td>;
+
+TableHead.isHeading = true;
 
 Table.Header = TableHeader;
 Table.Body = TableBody;

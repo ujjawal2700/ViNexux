@@ -1,3 +1,4 @@
+import ColumnTable, { ColumnRow } from '../../components/ui/ColumnTable';
 import { getProductImageMimeType } from '../../../../shared/productImageTypes.js';
 import React, { useState, useEffect } from 'react';
 import adminService from '../../services/adminService';
@@ -231,22 +232,21 @@ const AdminCmsBadgesPage = () => {
         />
       ) : (
         <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+          <ColumnTable wrapperClassName="overflow-x-auto" className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-gray-200 bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                <ColumnRow className="border-b border-gray-200 bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                   <th className="py-3 px-4">Icon</th>
                   <th className="py-3 px-4">Title & Description</th>
                   <th className="py-3 px-4">Sort Order</th>
                   <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
+                </ColumnRow>
               </thead>
               <tbody className="divide-y divide-gray-200 text-sm">
                 {badges.map((badge) => {
                   const iconUrl = badge.iconUrl || badge.icon || badge.imageUrl || badge.image;
                   return (
-                    <tr key={badge._id} className="hover:bg-gray-50/50 transition-colors">
+                    <ColumnRow key={badge._id} className="hover:bg-gray-50/50 transition-colors">
                       <td className="py-3 px-4 whitespace-nowrap">
                         <div className="w-12 h-12 rounded-lg bg-gray-100 border border-gray-200 flex items-center justify-center overflow-hidden relative group">
                           {iconUrl ? (
@@ -304,12 +304,11 @@ const AdminCmsBadgesPage = () => {
                           Delete
                         </Button>
                       </td>
-                    </tr>
+                    </ColumnRow>
                   );
                 })}
               </tbody>
-            </table>
-          </div>
+          </ColumnTable>
         </Card>
       )}
 

@@ -52,13 +52,16 @@ body:has(.admin-panel) .admin-table-cards>table>:is(thead,tbody)>tr>:is(th,td){p
 /* Products: the photo sits in the card's corner; on laptops the actions stay in view. */
 @container admin-table (max-width:789.98px){
 body:has(.admin-panel) .admin-product-table>table>tbody>tr{position:relative}
-body:has(.admin-panel) .admin-product-table>table>tbody>tr>td:first-child{position:absolute;top:16px;right:16px}
-body:has(.admin-panel) .admin-product-table>table>tbody>tr>td:first-child::before{display:none}
-body:has(.admin-panel) .admin-product-table>table>tbody>tr>td:nth-child(2){grid-column:1/-1;padding-right:56px}
+body:has(.admin-panel) .admin-product-table>table>tbody>tr>td[data-column="0"]{position:absolute;top:16px;right:16px}
+body:has(.admin-panel) .admin-product-table>table>tbody>tr>td[data-column="0"]::before{display:none}
+body:has(.admin-panel) .admin-product-table>table>tbody>tr>td[data-column="1"]{grid-column:1/-1}
+/* Whichever cell comes first leaves room for the photo. */
+body:has(.admin-panel) .admin-product-table>table>tbody>tr>td:is(:first-child:not([data-column="0"]),[data-column="0"]:first-child+td){padding-right:60px}
 }
 @container admin-table (min-width:790px){
-body:has(.admin-panel) .admin-product-table>table>:is(thead,tbody)>tr>:is(th,td):last-child{position:sticky;right:0;background:var(--card);box-shadow:-1px 0 0 var(--border)}
-body:has(.admin-panel) .admin-product-table>table>thead>tr>th:last-child{background:var(--muted)}
+body:has(.admin-panel) .admin-product-table>table>:is(thead,tbody)>tr>.admin-product-actions:last-child{position:sticky;right:0;background:var(--card);box-shadow:-1px 0 0 var(--border)}
+body:has(.admin-panel) .admin-product-table>table>thead>tr>.admin-product-actions:last-child{background:var(--muted)}
+body:has(.admin-panel) .admin-product-table>table>tbody>tr:is(:hover,:focus-within)>.admin-product-actions:last-child{background:color-mix(in srgb,var(--primary) 7%,var(--card))}
 }
 
 /* Dialogs: room for content on phones, and buttons that wrap instead of squeezing. */

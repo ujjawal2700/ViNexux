@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import ColumnTable from './ColumnTable';
 
 // On narrow admin screens each row is shown as a card (admin-responsive.css),
 // so every cell needs the text of its column heading.
@@ -15,6 +16,6 @@ export function useTableCardLabels(enabled = true) {
   return wrapper;
 }
 
-export default function TableCards({ className = '', children }) {
-  return <div ref={useTableCardLabels()} className={`admin-table-cards ${className}`}>{children}</div>;
+export default function TableCards({ className = '', tableClassName = '', children }) {
+  return <ColumnTable wrapperRef={useTableCardLabels()} wrapperClassName={`admin-table-cards ${className}`} className={tableClassName}>{children}</ColumnTable>;
 }

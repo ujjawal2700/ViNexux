@@ -431,7 +431,7 @@ const AdminProductsPage = () => {
                 <Table.Head>On Demand</Table.Head>
                 <Table.Head>Stock</Table.Head>
                 <Table.Head>Status</Table.Head>
-                <Table.Head className="text-right">Actions</Table.Head>
+                <Table.Head className="admin-product-actions text-right">Actions</Table.Head>
               </Table.Row>
             </Table.Header>
             <Table.Body>
@@ -447,7 +447,7 @@ const AdminProductsPage = () => {
                     onClick={() => navigate(`/admin/products/${prod._id}?returnPage=${page}`, { state: { returnPage: page } })}
                   >
                     <Table.Cell onClick={(e) => e.stopPropagation()}>
-                      <button type="button" aria-label={`View images for ${prod.name || 'Untitled product'}`} disabled={!primaryImage} onClick={() => setImageTarget(prod)} className="w-9 h-9 rounded-lg overflow-hidden border border-border bg-muted flex items-center justify-center cursor-zoom-in disabled:cursor-default focus-visible:outline-2 focus-visible:outline-primary">
+                      <button type="button" aria-label={`View images for ${prod.name || 'Untitled product'}`} disabled={!primaryImage} onClick={() => setImageTarget(prod)} className="admin-product-photo rounded-lg overflow-hidden border border-border bg-muted flex items-center justify-center cursor-zoom-in disabled:cursor-default focus-visible:outline-2 focus-visible:outline-primary">
                         {primaryImage ? (
                           <Image src={primaryImage} alt={prod.name} className="w-full h-full object-cover" />
                         ) : (
@@ -459,7 +459,7 @@ const AdminProductsPage = () => {
                       <div className="font-mono text-[11px] text-primary font-bold">{editableProductIdentifier(prod.sku) || 'SKU not set'}</div>
                       <div className="text-[10px] font-semibold text-muted-foreground">Model Number: {editableProductIdentifier(prod.modelNumber) || 'Not set'}</div>
                       <div className="text-[10px] text-muted-foreground">Model Name: {prod.model || 'Not set'}</div>
-                      <div className="text-xs font-bold text-foreground max-w-xs truncate">{prod.name || 'Untitled product'}</div>
+                      <div className="admin-product-name text-xs font-bold text-foreground">{prod.name || 'Untitled product'}</div>
                     </Table.Cell>
                     <Table.Cell className="text-xs text-muted-foreground" onClick={(event) => event.stopPropagation()}>
                       {canReadCategories && headerCategories.length > 0 ? <select value={headerId} disabled={Boolean(categoryBusy[prod._id]) || headerCategories.length === 0}
@@ -505,7 +505,7 @@ const AdminProductsPage = () => {
                     <Table.Cell>
                       <StatusBadge status={prod.isActive ? 'active' : 'draft'} />
                     </Table.Cell>
-                    <Table.Cell className="text-right" onClick={(e) => e.stopPropagation()}>
+                    <Table.Cell className="admin-product-actions text-right" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center justify-end gap-1">
                         <Button
                           variant="ghost"

@@ -21,6 +21,7 @@ import useLogoutConfirmation from '../hooks/useLogoutConfirmation';
 import Logo from '../components/ui/Logo';
 import ErrorBoundary from '../components/ui/ErrorBoundary';
 import { AdminNumberInputContext } from '../context/AdminNumberInputContext';
+import { TableColumnsProvider } from '../context/TableColumnsContext';
 import { LogOut, Menu, X, RefreshCw, PanelLeftClose, PanelLeftOpen, LayoutDashboard, LockKeyhole, MoreVertical } from 'lucide-react';
 
 const AdminLayoutContent = () => {
@@ -132,6 +133,7 @@ const AdminLayoutContent = () => {
 
   return (
     <AdminNumberInputContext.Provider value={true}>
+    <TableColumnsProvider accountId={currentAdmin?._id || currentAdmin?.id || 'admin'}>
     <div className="admin-panel h-dvh overflow-hidden bg-background text-foreground flex flex-col lg:flex-row font-sans relative">
       {/* Mobile Backdrop */}
       {mobileOpen && (
@@ -250,6 +252,7 @@ const AdminLayoutContent = () => {
         footer={<button type="button" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground" onClick={() => setWriteDenied(false)}>Got it</button>}>
         <p className="text-sm text-muted-foreground">You can view the sections included in your role. Ask your super admin to grant write access before making changes here.</p>
       </Modal>
+    </TableColumnsProvider>
     </AdminNumberInputContext.Provider>
   );
 };
