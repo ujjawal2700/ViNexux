@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { DEFAULT_LOTTIE, LOTTIE_HEIGHTS, LOTTIE_LAYOUTS, LOTTIE_MAX_ANIMATIONS } from '../../../shared/topLineAnimation.js';
-import { TOP_LINE_MOTION_PRESETS, DEFAULT_TOP_LINE, TOP_LINE_MAX_LENGTH, TOP_LINE_EFFECTS, TOP_LINE_SPEEDS, TOP_LINE_DENSITIES, TOP_LINE_FONT_WEIGHTS, TOP_LINE_FONT_STYLES, TOP_LINE_FONT_FAMILIES } from '../../../shared/topLine.js';
+import { DEFAULT_TOP_LINE, TOP_LINE_MAX_LENGTH, TOP_LINE_SPEEDS, TOP_LINE_FONT_WEIGHTS, TOP_LINE_FONT_STYLES, TOP_LINE_FONT_FAMILIES, TOP_LINE_FONT_SIZES, TOP_LINE_LETTER_SPACINGS } from '../../../shared/topLine.js';
 import mongoose from 'mongoose';
 
 const isValidObjectId = (val) => mongoose.Types.ObjectId.isValid(val);
@@ -269,14 +269,6 @@ export const getPageBySlugSchema = {
   }),
 };
 
-const billboardGraphicSchema = z.object({
-  width: z.number().int().min(1).max(96), height: z.number().int().min(1).max(32),
-  palette: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).min(1).max(64),
-  pixels: z.string().max(6144).regex(/^(?:[0-9a-fA-F]{2})+$/),
-}).strict().refine(value => value.pixels.length === value.width * value.height * 2 &&
-  value.pixels.match(/../g).every(pixel => parseInt(pixel, 16) === 255 || parseInt(pixel, 16) < value.palette.length),
-  { message: 'Invalid billboard pixel dimensions or palette indices.' });
-
 const topLineLottieSchema = z.object({
   enabled: z.boolean().default(false),
   animations: z.array(z.object({ id: z.string().regex(/^[a-f0-9]{64}$/), name: z.string().trim().max(120).default('') }).strict()).max(LOTTIE_MAX_ANIMATIONS).default([]),
@@ -287,9 +279,6 @@ const topLineLottieSchema = z.object({
 
 export const topLineSchema = {
   body: z.object({
-    motionPreset: z.enum(TOP_LINE_MOTION_PRESETS.map(preset => preset.value)).default('none'),
-    graphic: billboardGraphicSchema.nullable().default(null),
-    graphicLabel: z.string().trim().max(120).default(''),
     lottie: topLineLottieSchema.default({ ...DEFAULT_LOTTIE, animations: [] }),
     enabled: z.boolean(), text: z.string().trim().max(TOP_LINE_MAX_LENGTH),
     animation: z.enum(['static', 'scroll']),
@@ -298,11 +287,10 @@ export const topLineSchema = {
     fontStyle: z.enum(TOP_LINE_FONT_STYLES).default('normal'),
     fontFamily: z.enum(TOP_LINE_FONT_FAMILIES.map(font => font.value)).default('theme'),
     underline: z.boolean().default(false),
-    fontSize: z.number().int().min(10).max(32).default(12),
+    uppercase: z.boolean().default(false),
+    letterSpacing: z.enum(TOP_LINE_LETTER_SPACINGS.map(spacing => spacing.value)).default('normal'),
+    fontSize: z.number().int().min(TOP_LINE_FONT_SIZES.min).max(TOP_LINE_FONT_SIZES.max).default(DEFAULT_TOP_LINE.fontSize),
     textIntensity: z.number().int().min(0).max(100).default(100),
     textSpeed: z.enum(TOP_LINE_SPEEDS).default('normal'),
-    effect: z.enum(TOP_LINE_EFFECTS.map(preset => preset.value)).default(DEFAULT_TOP_LINE.effect),
-    effectSpeed: z.enum(TOP_LINE_SPEEDS).default('normal'),
-    effectDensity: z.enum(TOP_LINE_DENSITIES).default('medium'),
-  }).strict().refine(value => !value.enabled || value.text.length > 0 || Boolean(value.graphic), { path: ['text'], message: 'Add text or pixel artwork before enabling the billboard.' }),
+  }).strict().refine(value => !value.enabled || value.text.length > 0, { path: ['text'], message: 'Write a message before turning on the custom top line.' }),
 };

@@ -23,64 +23,89 @@ async function setup(page, { saved = defaults, employee = null } = {}) {
 
 const openTab = (page, name) => page.getByRole('tab', { name, exact: true }).click();
 const board = page => page.getByRole('region', { name: 'Top line announcement', exact: true });
-const litPixels = locator => locator.evaluate(canvas => {
- const data = canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
- let count=0; for(let i=0;i<data.length;i+=4) if(data[i+3]>200) count++; // Resting dots are translucent; message dots are solid.
- return count;
+const message = page => board(page).locator('.top-line-text').first();
+const left = page => message(page).evaluate(node => node.getBoundingClientRect().x);
+const fits = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+
+test('admin writes a plain message, saves it and it shows on the website', async ({ page }, testInfo) => {
+  const state = await setup(page); await page.goto('/admin/cms/top-line');
+  await expect(page.getByRole('heading', { name: 'Top Line', exact: true })).toBeVisible();
+  // The preview tells the truth while the switch is off: customers see their welcome.
+  await expect(message(page)).toHaveText('Welcome Customer Name');
+  await expect(page.getByRole('tab', { name: 'Artwork' })).toHaveCount(0);
+  await page.getByRole('switch', { name: 'Use custom top-line text' }).check();
+  await expect(page.getByRole('button', { name: 'Save top line', exact: true })).toBeDisabled();
+  await page.getByLabel('Top-line text', { exact: true }).fill('New cameras ₹100 🎉');
+  await expect(message(page)).toHaveText('New cameras ₹100 🎉');
+  await openTab(page, 'Motion'); await page.getByRole('radio', { name: 'Scroll sideways' }).check();
+  await page.getByRole('radiogroup', { name: 'Text speed' }).getByRole('radio', { name: 'Slow' }).check();
+  await expect(board(page)).toHaveAttribute('data-scrolling', 'true');
+  await page.getByRole('button', { name: 'Save top line', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Top line saved.');
+  expect(state.saved).toMatchObject({ enabled: true, text: 'New cameras ₹100 🎉', animation: 'scroll', textSpeed: 'slow' });
+  await page.reload(); await expect(page.getByLabel('Top-line text', { exact: true })).toHaveValue(state.saved.text);
+  await openTab(page, 'Text style'); await page.getByLabel('Text size', { exact: true }).fill('30');
+  await expect(page.getByText('Unsaved changes')).toBeVisible(); await page.getByRole('button', { name: 'Discard', exact: true }).click();
+  await expect(page.getByLabel('Text size', { exact: true })).toHaveValue('16'); await expect(page.getByText('Unsaved changes')).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Text style', exact: true }).focus(); await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('tab', { name: 'Motion', exact: true })).toBeFocused();
+  await page.goto('/'); await expect(message(page)).toHaveText('New cameras ₹100 🎉');
+  await expect(board(page).locator('canvas, img, svg')).toHaveCount(0);
+  await board(page).screenshot({ path: testInfo.outputPath('message.png') });
 });
-test('admin saves a circular LED announcement and reloads its appearance settings', async ({page}, testInfo) => {
- const state=await setup(page); await page.goto('/admin/cms/top-line');
- await expect(page.getByRole('heading',{name:'Top Line',exact:true})).toBeVisible();
- await page.getByRole('switch',{name:'Use custom top-line text'}).check();
- await page.getByLabel('Top-line text',{exact:true}).fill('VI NEXUS · New cameras ₹100');
- await openTab(page,'Text style');await page.getByLabel('Text size',{exact:true}).fill('18');
- await openTab(page,'Motion');await page.getByRole('radio',{name:'Scroll sideways'}).check();
- await page.getByRole('radiogroup',{name:'Text speed'}).getByRole('radio',{name:'Slow'}).check();
- await expect(page.getByText('Unsaved changes')).toBeVisible();
- await expect.poll(()=>litPixels(board(page).locator('canvas'))).toBeGreaterThan(100);
- await expect(board(page).locator('canvas')).toHaveAttribute('data-scrolling','true');
- await board(page).screenshot({path:testInfo.outputPath('billboard-preview.png')});
- await page.getByRole('button',{name:'Save top line',exact:true}).click();
- await expect(page.getByRole('status')).toContainText('Top line saved.');
- expect(state.saved).toMatchObject({enabled:true,text:'VI NEXUS · New cameras ₹100',fontSize:18,textSpeed:'slow'});
- await page.reload(); await expect(page.getByLabel('Top-line text',{exact:true})).toHaveValue(state.saved.text);
- await openTab(page,'Text style');await expect(page.getByLabel('Text size',{exact:true})).toHaveValue('18');
- await page.getByLabel('Text size',{exact:true}).fill('30');await page.getByRole('button',{name:'Discard',exact:true}).click();await expect(page.getByLabel('Text size',{exact:true})).toHaveValue('18');await expect(page.getByText('Unsaved changes')).toHaveCount(0);
- // Tabs follow the arrow-key pattern.
- await page.getByRole('tab',{name:'Text style',exact:true}).focus();await page.keyboard.press('ArrowRight');await expect(page.getByRole('tab',{name:'Motion',exact:true})).toBeFocused();await expect(page.getByRole('tab',{name:'Motion',exact:true})).toHaveAttribute('aria-selected','true');
+
+for (const width of [390, 1440]) test(`the bar is plain, slim and follows light and dark mode at ${width}px`, async ({ page }, testInfo) => {
+  await setup(page, { saved: { ...defaults, enabled: true, text: 'Free delivery this week', textColor: '#000000' } });
+  await page.setViewportSize({ width, height: 900 }); await page.emulateMedia({ colorScheme: 'light' }); await page.goto('/');
+  await expect(message(page)).toHaveText('Free delivery this week');
+  await expect(board(page)).toHaveCSS('background-image', 'none'); await expect(board(page)).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(message(page)).toHaveCSS('color', 'rgb(0, 0, 0)'); await expect(board(page)).toHaveAttribute('data-scrolling', 'false');
+  const box = await board(page).boundingBox(); expect(box).toMatchObject({ x: 0, y: 0, width, height: width < 1024 ? 36 : 40 });
+  const text = await message(page).boundingBox(); expect(Math.abs(text.x + text.width / 2 - width / 2)).toBeLessThan(2);
+  await page.screenshot({ path: testInfo.outputPath('light.png') });
+  await page.getByRole('switch', { name: 'Dark mode' }).filter({ visible: true }).click(); await expect(page.locator('html')).toHaveClass(/dark/);
+  await expect(board(page)).toHaveCSS('background-color', 'rgb(28, 34, 48)');
+  // Black would vanish on the dark bar, so it is lifted until it is readable.
+  expect(await message(page).evaluate(node => Number(getComputedStyle(node).color.match(/\d+/)[0]))).toBeGreaterThan(110);
+  await page.screenshot({ path: testInfo.outputPath('dark.png') });
 });
-test('billboard replaces welcome for guests and accounts while preserving support actions',async({page})=>{
- await setup(page,{saved:{...defaults,enabled:true,text:'VI NEXUS · Cameras and more',animation:'scroll'}});
- await page.setViewportSize({width:1440,height:900});await page.goto('/');
- await expect(board(page)).toHaveText('VI NEXUS · Cameras and more');
- await expect.poll(()=>litPixels(board(page).locator('canvas'))).toBeGreaterThan(100);
- await expect(page.getByLabel('Login status',{exact:true})).toHaveCount(0);
- await page.getByText('Help',{exact:true}).click();
- const support=page.locator('.storefront-support');
- await expect(support.locator('a[href^="tel:"]')).toBeVisible();
- await expect(support.getByText('Visit our store')).toBeVisible();await expect(support.getByText('Chat with us')).toBeVisible();
- await expect(page.locator('.storefront-shopping').getByRole('switch',{name:'Dark mode'})).toBeVisible();
- await seedBrowserSession(page,'account');await page.reload();
- await expect(page.locator('.storefront-welcome')).toHaveCount(0);
- await expect(board(page)).toHaveText('VI NEXUS · Cameras and more');
+
+test('a message wider than the screen scrolls, pauses on hover and wraps without motion', async ({ page }, testInfo) => {
+  await setup(page, { saved: { ...defaults, enabled: true, text: 'Today’s offers ₹100 · '.repeat(15).trim() } });
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 }); await page.goto('/');
+    await expect(board(page)).toHaveAttribute('data-scrolling', 'true');
+    const start = await left(page); await expect.poll(() => left(page)).toBeLessThan(start - 5); expect(await fits(page)).toBe(true);
+    await board(page).hover(); const paused = await left(page); await page.waitForTimeout(250); expect(await left(page)).toBe(paused); await page.mouse.move(0, 500);
+  }
+  // The second copy follows directly behind the first, so the loop has no jump.
+  const [first, second] = await board(page).locator('.top-line-copy').evaluateAll(copies => copies.map(copy => copy.getBoundingClientRect()).map(({ x, width }) => ({ x, width })));
+  expect(Math.abs(first.x + first.width - second.x)).toBeLessThan(1); expect(Math.abs(first.width - second.width)).toBeLessThan(1);
+  await page.emulateMedia({ reducedMotion: 'reduce' }); const still = await left(page); await page.waitForTimeout(250); expect(await left(page)).toBe(still);
+  await expect(board(page).locator('.top-line-copy:visible')).toHaveCount(1); expect((await message(page).boundingBox()).width).toBeLessThanOrEqual(320); expect(await fits(page)).toBe(true);
+  await board(page).screenshot({ path: testInfo.outputPath('wrapped.png') });
 });
-test('long messages fit mobile and remain readable without motion; disabled board has no default greeting',async({page},testInfo)=>{
- const state=await setup(page,{saved:{...defaults,enabled:true,text:'Today’s offers ₹100 · '.repeat(15),animation:'scroll'}});
- for(const width of [1440,390,320]){
- await page.setViewportSize({width,height:844});await page.goto('/');
- await expect(board(page).locator('canvas')).toHaveAttribute('data-scrolling','true');
- expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
- await board(page).screenshot({path:testInfo.outputPath(`billboard-${width}.png`)});
- }
- await page.emulateMedia({reducedMotion:'reduce'});
- await expect(board(page).locator('.dot-billboard-message')).toBeVisible();
- await expect(board(page).locator('canvas')).toHaveAttribute('data-scrolling','false');
- state.saved={...defaults,enabled:false,text:'Hidden announcement'};await page.reload();
- await expect(board(page)).toHaveText('');expect(await litPixels(board(page).locator('canvas'))).toBe(0);
+
+test('visitors who are not signed in are welcomed to the store; a saved message replaces it', async ({ page }) => {
+  const state = await setup(page); await page.goto('/');
+  await expect(message(page)).toHaveText('Welcome to VI Nexus'); await expect(board(page)).not.toHaveAttribute('data-clarity-mask', 'true');
+  state.saved = { ...defaults, enabled: true, text: 'Festive sale' }; await page.reload(); await expect(message(page)).toHaveText('Festive sale');
+  await expect(page.getByLabel('Login status', { exact: true })).toHaveCount(0);
+  await page.getByText('Help', { exact: true }).click(); await expect(page.locator('.storefront-support a[href^="tel:"]')).toBeVisible();
 });
+
+test('settings saved by the old dot-grid line still show and can be saved again', async ({ page }) => {
+  const old = { enabled: true, text: 'Old message', animation: 'static', textSpeed: 'normal', textColor: '', textIntensity: 100, fontSize: 12, fontWeight: 'regular', fontStyle: 'normal', fontFamily: 'theme', underline: false,
+    effect: 'rain', effectSpeed: 'fast', effectDensity: 'dense', motionPreset: 'wave', graphicLabel: 'Art', graphic: { width: 1, height: 1, palette: ['#ff0000'], pixels: '00' }, lottie: defaults.lottie };
+  const state = await setup(page, { saved: old }); await page.goto('/');
+  await expect(message(page)).toHaveText('Old message'); await expect(message(page)).toHaveCSS('font-size', '16px');
+  await page.goto('/admin/cms/top-line'); await page.getByLabel('Top-line text', { exact: true }).fill('Updated'); await page.getByRole('button', { name: 'Save top line', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Top line saved.'); expect(Object.keys(state.writes[0]).sort()).toEqual(Object.keys(defaults).sort());
+});
+
 test('announcement input stays plain text and failed saves retain edits and permissions',async({page})=>{
  const state=await setup(page,{saved:{...defaults,enabled:true,text:'<img src=x onerror="window.topLineInjected=true">'}});await page.goto('/');
- await expect(board(page)).toHaveText(state.saved.text);await expect(board(page).locator('img')).toHaveCount(0);
+ await expect(message(page)).toHaveText(state.saved.text);await expect(board(page).locator('img')).toHaveCount(0);
  expect(await page.evaluate(()=>window.topLineInjected)).toBeUndefined();
  await page.goto('/admin/cms/top-line');await page.getByLabel('Top-line text',{exact:true}).fill('Keep my message');state.fail=true;
  await page.getByRole('button',{name:'Save top line',exact:true}).click();await expect(page.getByRole('alert')).toHaveText('Could not save announcement');
@@ -90,114 +115,24 @@ test('announcement input stays plain text and failed saves retain edits and perm
  await expect(page.getByLabel('Top-line text',{exact:true})).toBeDisabled();await expect(page.getByRole('button',{name:'Save top line',exact:true})).toBeDisabled();
 });
 
-for (const width of [390, 1440]) test(`legacy dark announcement colors stay illuminated in both themes at ${width}px`, async ({ page }, testInfo) => {
- const state = await setup(page, { saved: { ...defaults, enabled: true, text: 'Trueview IP Cameras (Ultra Series) Coming Soon...', textColor: '#000000', animation: 'scroll', fontWeight: 'bold' } });
- await page.setViewportSize({ width, height: 900 });
- await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
- await page.goto('/');
- const canvas = board(page).locator('canvas');
- await expect.poll(() => litPixels(canvas)).toBeGreaterThan(100);
- await expect(board(page)).toHaveCSS('border-radius', '0px');
- await expect(board(page)).toHaveCSS('margin-top', '0px');
- expect(Number(await canvas.getAttribute('data-dot-rows'))).toBeGreaterThanOrEqual(width < 1024 ? 14 : 16);
- await expect(page.locator('.storefront-utility')).toHaveCSS('background-color', 'rgb(246, 248, 251)');
- await board(page).screenshot({path: testInfo.outputPath('legacy-color-light.png')});
- await page.getByRole('switch', { name: 'Dark mode' }).filter({visible:true}).click();
- await expect(page.locator('html')).toHaveClass(/dark/);
- await expect(page.locator('.storefront-utility')).toHaveCSS('background-color', 'rgb(9, 14, 19)');
- await expect.poll(() => litPixels(canvas)).toBeGreaterThan(100);
- await board(page).screenshot({path: testInfo.outputPath('legacy-color-dark.png')});
- state.saved = { ...state.saved, textColor: '#123456' }; await page.reload();
- await expect.poll(() => litPixels(canvas)).toBeGreaterThan(100);
- await page.emulateMedia({ reducedMotion: 'reduce' });
- await expect(board(page).locator('.dot-billboard-message')).toBeVisible();
- await expect(board(page).locator('.dot-billboard-message')).not.toHaveCSS('color','rgb(18, 52, 86)');
- expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-});
-
-test('admin crops an image into saved dots without any image-host upload',async({page},testInfo)=>{
- const state=await setup(page);let uploads=0;
- await page.route('**/*cloudinary*/**',route=>{uploads++;return route.abort();});
- await page.goto('/admin/cms/top-line');await page.getByRole('switch',{name:'Use custom top-line text'}).check();
- const data=await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=120;canvas.height=60;const c=canvas.getContext('2d');c.fillStyle='#ff0000';c.fillRect(0,0,60,60);c.fillStyle='#00aaff';c.fillRect(60,0,60,60);return canvas.toDataURL('image/png').split(',')[1];});
- await openTab(page,'Artwork');await page.getByLabel('Upload billboard image',{exact:true}).setInputFiles({name:'local-art.png',mimeType:'image/png',buffer:Buffer.from(data,'base64')});
- const crop=page.getByRole('dialog',{name:'Crop billboard artwork'});await expect(crop).toBeVisible();
- await crop.getByLabel('Crop width',{exact:true}).fill('80');await crop.getByRole('button',{name:'Apply crop',exact:true}).click();
- await expect(crop).toHaveCount(0);await page.getByLabel('Artwork description',{exact:true}).fill('Red and blue campaign artwork');
- await openTab(page,'Motion');await page.getByRole('button',{name:'Gather & form',exact:true}).click();
- await expect(board(page)).toBeInViewport({ratio:1});
- await expect(board(page).locator('canvas')).toHaveAttribute('data-preset','assemble');
- await expect.poll(()=>litPixels(board(page).locator('canvas'))).toBeGreaterThan(100);
- await page.getByRole('button',{name:'Save top line',exact:true}).click();await expect(page.getByRole('status')).toContainText('Top line saved.');
- expect(state.saved.graphic.height).toBe(24);expect(state.saved.graphic.pixels.length).toBe(state.saved.graphic.width*24*2);
- expect(Object.keys(state.saved.graphic).sort()).toEqual(['height','palette','pixels','width']);expect(uploads).toBe(0);
- await page.reload();await openTab(page,'Artwork');await expect(page.getByLabel('Artwork description',{exact:true})).toHaveValue('Red and blue campaign artwork');
- await page.goto('/');await expect(board(page)).toHaveText('Red and blue campaign artwork');
- await expect.poll(()=>litPixels(board(page).locator('canvas'))).toBeGreaterThan(100);
- await page.waitForTimeout(1900);await board(page).hover();
- await board(page).screenshot({path:testInfo.outputPath('pixel-artwork.png')});
- await page.getByRole('switch',{name:'Dark mode'}).filter({visible:true}).click();
- await expect.poll(()=>litPixels(board(page).locator('canvas'))).toBeGreaterThan(100);
- await page.emulateMedia({reducedMotion:'reduce'});await expect(board(page).locator('canvas')).toBeVisible();
- await expect.poll(()=>litPixels(board(page).locator('canvas'))).toBeGreaterThan(100);
-});
-
-test('emojis retain colored dots, presets animate and reduced motion remains readable',async({page},testInfo)=>{
- const state=await setup(page,{saved:{...defaults,enabled:true,text:'New cameras 🎉 📷 ❤️',motionPreset:'wave'}});
- await page.goto('/');const canvas=board(page).locator('canvas');
- await expect(canvas).toHaveAttribute('data-preset','wave');
- const colored=()=>canvas.evaluate(el=>{const data=el.getContext('2d').getImageData(0,0,el.width,el.height).data;let colors=0;for(let i=0;i<data.length;i+=4)if(data[i+3]>150&&Math.max(data[i],data[i+1],data[i+2])-Math.min(data[i],data[i+1],data[i+2])>25)colors++;return colors;});
- await expect.poll(colored).toBeGreaterThan(20);
- const frame=()=>canvas.evaluate(el=>el.toDataURL());const first=await frame();await expect.poll(frame).not.toBe(first);
- await board(page).hover();await page.waitForTimeout(900);const paused=await frame();await page.waitForTimeout(150);expect(await frame()).toBe(paused);
- await board(page).screenshot({path:testInfo.outputPath('emoji-wave.png')});
- for(const preset of ['assemble','ripple','shimmer']){state.saved={...state.saved,motionPreset:preset};await page.reload();await expect(canvas).toHaveAttribute('data-preset',preset);}
- await page.emulateMedia({reducedMotion:'reduce'});await expect(board(page).locator('.dot-billboard-message')).toBeVisible();await expect(board(page)).toContainText('🎉 📷 ❤️');
- await expect(canvas).toBeHidden();
-});
-
-test('idle grid drifts between small and medium dots and typing grows dots into words',async({page},testInfo)=>{
- await setup(page);await page.goto('/admin/cms/top-line');const canvas=board(page).locator('canvas');
- const frame=()=>canvas.evaluate(el=>el.toDataURL());
- const visible=()=>canvas.evaluate(el=>{const d=el.getContext('2d').getImageData(0,0,el.width,el.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>20)n++;return n;});
- expect(await visible()).toBeGreaterThan(5000);expect(await litPixels(canvas)).toBe(0);
- const idle=await frame();await expect.poll(frame).not.toBe(idle);
- await board(page).screenshot({path:testInfo.outputPath('idle.png')});
- // The preview responds even before the message is published.
- await page.getByLabel('Top-line text',{exact:true}).pressSequentially('HELLO',{delay:40});
- await page.waitForTimeout(800);const word=await litPixels(canvas);expect(word).toBeGreaterThan(400);
- await board(page).screenshot({path:testInfo.outputPath('hello.png')});
- await page.getByLabel('Top-line text',{exact:true}).fill('HELLO WORLD');await page.waitForTimeout(800);
- expect(await litPixels(canvas)).toBeGreaterThan(word*1.5);
- await page.getByLabel('Top-line text',{exact:true}).fill('');
- await expect.poll(()=>litPixels(canvas)).toBe(0);
-});
-test('reduced motion shows a still dot grid when there is no message',async({page})=>{
- await setup(page);await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');
- const canvas=board(page).locator('canvas');await expect(canvas).toBeVisible();
- const frame=()=>canvas.evaluate(el=>el.toDataURL());const first=await frame();await page.waitForTimeout(300);expect(await frame()).toBe(first);
- expect((await board(page).boundingBox()).height).toBe(40);
-});
-
-test('every font setting visibly changes the dots and is saved',async({page},testInfo)=>{
- test.setTimeout(60_000);
- const state=await setup(page,{saved:{...defaults,enabled:true,text:'Merry Sale 2026'}});await page.emulateMedia({reducedMotion:'no-preference'});await page.goto('/admin/cms/top-line');
- const canvas=board(page).locator('canvas');
- // Compare only solid message dots; the resting dots always drift.
- const shape=()=>canvas.evaluate(el=>{const d=el.getContext('2d').getImageData(0,0,el.width,el.height).data;let s='';for(let i=3;i<d.length;i+=4)s+=d[i]>200?1:0;return s;});
- const settled=async()=>{await page.waitForTimeout(1100);return shape();};
- await openTab(page,'Text style');const seen=new Set();
- for(const font of TOP_LINE_FONT_FAMILIES){
-  await page.getByRole('group',{name:'Font family'}).getByRole('button',{name:font.label,exact:true}).click();
-  seen.add(await settled());await board(page).screenshot({path:testInfo.outputPath(`font-${font.value}.png`)});
-  if(font.value!=='theme')expect(await page.evaluate(css=>document.fonts.check(`500 20px ${css.split(',')[0]}`),font.css)).toBe(true);
- }
- expect(seen.size).toBe(TOP_LINE_FONT_FAMILIES.length);
- await page.getByRole('button',{name:'Modern',exact:true}).click();let previous=await settled();
- for(const label of ['Bold','Italic','Underline']){await page.getByRole('button',{name:label,exact:true}).click();const next=await settled();expect(next).not.toBe(previous);previous=next;}
- const lit=await litPixels(canvas);await page.getByLabel('Text size',{exact:true}).fill('32');await settled();expect(await litPixels(canvas)).toBeGreaterThan(lit*1.3);
- await page.getByRole('button',{name:'Save top line',exact:true}).click();await expect(page.getByRole('status')).toContainText('Top line saved.');
- expect(state.saved).toMatchObject({fontFamily:'sans',fontWeight:'bold',fontStyle:'italic',underline:true,fontSize:32});
+test('every typeface loads and every text style shows in the preview and is saved', async ({ page }, testInfo) => {
+  const state = await setup(page, { saved: { ...defaults, enabled: true, text: 'Merry Sale 2026' } }); await page.goto('/admin/cms/top-line'); await openTab(page, 'Text style');
+  await page.locator('#top-line-panel-style').screenshot({ path: testInfo.outputPath('fonts.png') });
+  for (const font of TOP_LINE_FONT_FAMILIES) {
+    await page.getByRole('group', { name: 'Font family' }).getByRole('button', { name: font.label, exact: true }).click();
+    if (font.value === 'theme') continue;
+    const family = font.css.split(',')[0]; await expect.poll(() => message(page).evaluate(node => getComputedStyle(node).fontFamily.replaceAll('"', ''))).toBe(font.css.replaceAll('"', ''));
+    for (const weight of [font.regular, font.bold]) expect(await page.evaluate(([face, sample]) => document.fonts.load(face, sample).then(loaded => loaded.length), [`${weight} 20px ${family}`, 'Sale']), font.label).toBeGreaterThan(0);
+  }
+  for (const family of ['Baloo 2', 'Tiro Devanagari Hindi']) expect(await page.evaluate(name => document.fonts.load(`500 20px "${name}"`, 'सेल').then(loaded => loaded.length), family)).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'Modern', exact: true }).click();
+  for (const label of ['Bold', 'Italic', 'Underline', 'Capital letters']) await page.getByRole('button', { name: label, exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Letter spacing' }).getByRole('radio', { name: 'Extra wide' }).check();
+  await page.getByLabel('Text size', { exact: true }).fill('20'); await page.getByLabel('Announcement text color', { exact: true }).fill('#1144aa');
+  for (const [property, value] of Object.entries({ 'font-weight': '800', 'font-style': 'italic', 'text-transform': 'uppercase', 'letter-spacing': '2.8px', 'text-decoration-line': 'underline', 'font-size': '20px', color: 'rgb(17, 68, 170)' })) await expect(message(page)).toHaveCSS(property, value);
+  await page.getByRole('button', { name: 'Save top line', exact: true }).click(); await expect(page.getByRole('status')).toContainText('Top line saved.');
+  expect(state.saved).toMatchObject({ fontFamily: 'sans', fontWeight: 'bold', fontStyle: 'italic', underline: true, uppercase: true, letterSpacing: 'wider', fontSize: 20, textColor: '#1144aa' });
+  for (const width of [1440, 390]) { await page.setViewportSize({ width, height: 900 }); expect(await fits(page)).toBe(true); await page.screenshot({ path: testInfo.outputPath(`editor-${width}.png`) }); }
 });
 
 const { zipSync, strToU8 } = createRequire(new URL('../../frontend/package.json', import.meta.url))('fflate');
@@ -225,9 +160,9 @@ test('admin uploads Lottie files that animate in a slim line on the website',asy
   state.saved={...state.saved,lottie:{...state.saved.lottie,layout}};await page.setViewportSize({width,height:800});await page.goto('/');
   await expect(strip(page)).toHaveAttribute('data-ready','2');await expect.poll(drawn).toBeGreaterThan(100);
   const first=await frame();await expect.poll(frame).not.toBe(first);
-  const row=await page.locator('.storefront-billboard-row').boundingBox();expect(row.height).toBeLessThanOrEqual(66);
+  const row=await page.locator('.storefront-top-line').boundingBox();expect(row.height).toBeLessThanOrEqual(66);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-  await page.locator('.storefront-billboard-row').screenshot({path:testInfo.outputPath(`strip-${layout}-${width}.png`)});
+  await page.locator('.storefront-top-line').screenshot({path:testInfo.outputPath(`strip-${layout}-${width}.png`)});
  }
  await page.emulateMedia({reducedMotion:'reduce'});await page.reload();await expect(strip(page)).toHaveAttribute('data-ready','2');await expect.poll(drawn).toBeGreaterThan(100);
  const still=await frame();await page.waitForTimeout(300);expect(await frame()).toBe(still);
@@ -247,12 +182,11 @@ for (const [role, extra, greeting] of [['customer', {}, 'Welcome Asha Rao'], ['i
   await page.route('**/api/auth/refresh-token', route => route.fulfill({ json: { success: true, data: { accessToken: 'e2e-access', refreshToken: 'customer-refresh', user, session: { expiresAt: new Date(Date.now() + 86400000).toISOString() } } } }));
   await page.route('**/api/auth/me', route => route.fulfill({ json: { success: true, data: { user } } }));
   await page.goto('/');
-  await expect(board(page).locator('.dot-billboard-message')).toHaveText(greeting);
+  await expect(message(page)).toHaveText(greeting);
   await expect(board(page)).toHaveAttribute('data-clarity-mask', 'true');
-  await expect.poll(() => litPixels(board(page).locator('canvas'))).toBeGreaterThan(20);
   await board(page).screenshot({ path: testInfo.outputPath('greeting.png') });
   state.saved = { ...defaults, enabled: true, text: 'Festive sale' }; await page.reload();
-  await expect(board(page).locator('.dot-billboard-message')).toHaveText('Festive sale');
+  await expect(message(page)).toHaveText('Festive sale');
   await expect(board(page)).not.toHaveAttribute('data-clarity-mask', 'true');
 });
 

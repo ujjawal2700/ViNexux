@@ -117,5 +117,5 @@ for (const width of [390, 1440]) test(`storefront header stays at the top at ${w
   await page.evaluate(() => window.scrollTo(0, 600));
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
   await expect.poll(async () => Math.round((await header.boundingBox()).y)).toBe(0);
-  await expect.poll(async () => (await page.locator('.storefront-billboard-row').boundingBox()).y + (await page.locator('.storefront-billboard-row').boundingBox()).height).toBeLessThanOrEqual(0);
+  await expect.poll(async () => (await page.locator('.storefront-top-line').boundingBox()).y + (await page.locator('.storefront-top-line').boundingBox()).height).toBeLessThanOrEqual(0);
 });

@@ -173,6 +173,7 @@ const AdminProductDetailPage = () => {
   const originalFieldsRef = useRef({});
   const uploadedGalleryIdsRef = useRef(new Set());
   const [imageDeleteTarget, setImageDeleteTarget] = useState(null);
+  const [imageDeleting, setImageDeleting] = useState(false);
   const [imagePreview, setImagePreview] = useState(null);
   const [imageUploading, setImageUploading] = useState(false);
   const [draggedIndex, setDraggedIndex] = useState(null);
@@ -680,14 +681,39 @@ const AdminProductDetailPage = () => {
     }
   };
 
-  // Gallery changes stay local until Save & Publish.
-  const handleImageDeleteConfirm = () => {
-    if (formSubmitting) return;
-    if (!imageDeleteTarget) return;
+  // Adding and reordering stay local until Save & Publish. Deleting a saved
+  // image is immediate and permanent; other unsaved edits are left alone.
+  const handleImageDeleteConfirm = async () => {
+    const target = imageDeleteTarget;
+    if (formSubmitting || imageDeleting || !target) return;
+    const productId = isCreateMode ? createdDraftIdRef.current : id;
+    const isTarget = (img) => img === target || (!target.file && !img.file && (target.publicId ? img.publicId === target.publicId : img.url === target.url));
+    let message = "";
+    if (!target.file && productId) {
+      setImageDeleting(true);
+      try {
+        await adminService.deleteProductImage(productId, target);
+        message = "Image deleted permanently.";
+      } catch (err) {
+        // The image may already be off the product, for example when only the
+        // storage step failed. Check before deciding what to show.
+        const current = await adminService.getProductById(productId).then(res => res.data?.images, () => null);
+        if (!current || current.some(isTarget)) {
+          setToast({ message: err.response?.data?.message || "Could not delete the image. Please try again.", type: "error" });
+          setImageDeleting(false);
+          return;
+        }
+        message = err.response?.status === 404 ? "This image was already deleted." : "Image removed from the product. Storage cleanup will be retried automatically.";
+      }
+      setImageDeleting(false);
+      uploadedGalleryIdsRef.current.delete(target.publicId);
+      setProduct((prev) => prev && { ...prev, images: (prev.images || []).filter(img => !isTarget(img)) });
+    }
     const setGallery = isCreateMode ? setStagedImages : setImagesList;
-    setGallery((prev) => prev.filter((img) => img !== imageDeleteTarget));
-    if (imageDeleteTarget.previewUrl) URL.revokeObjectURL(imageDeleteTarget.previewUrl);
+    setGallery((prev) => prev.filter(img => !isTarget(img)));
+    if (target.previewUrl) URL.revokeObjectURL(target.previewUrl);
     setImageDeleteTarget(null);
+    if (message) setToast({ message, type: "success" });
   };
 
   // --- SAVE & PUBLISH HANDLER ---
@@ -1761,7 +1787,7 @@ const AdminProductDetailPage = () => {
                         onDragLeave={handleDragLeave}
                         onDrop={(e) => handleDrop(e, idx)}
                         onDragEnd={handleDragEnd}
-                        className={`group relative rounded-xl overflow-hidden aspect-square flex items-center justify-center shadow-xs transition-all select-none cursor-grab active:cursor-grabbing ${
+                        className={`@container group relative rounded-xl overflow-hidden aspect-square flex items-center justify-center shadow-xs transition-all select-none cursor-grab active:cursor-grabbing ${
                           isDraggingThis
                             ? "opacity-40 scale-95 border-2 border-dashed border-[#800020] bg-[#fdf2f4]"
                             : isDragOverThis
@@ -1786,9 +1812,9 @@ const AdminProductDetailPage = () => {
 
                         {/* Primary Badge or Position Number */}
                         {isPrimary ? (
-                          <span className="absolute top-2 left-2 z-10 px-1.5 py-0.5 rounded-md bg-[#800020] text-white text-[9px] font-extrabold uppercase tracking-wider shadow-sm flex items-center gap-1">
+                          <span title="Primary image" className="absolute top-2 left-2 z-10 px-1.5 py-0.5 rounded-md bg-[#800020] text-white text-[9px] font-extrabold uppercase tracking-wider shadow-sm flex items-center gap-1">
                             <Star className="w-2.5 h-2.5 fill-amber-300 text-amber-300" />
-                            Primary
+                            <span className="sr-only @min-[8.5rem]:not-sr-only">Primary</span>
                           </span>
                         ) : (
                           <span className="absolute top-2 left-2 z-10 px-1.5 py-0.5 rounded-md bg-black/60 text-white text-[9px] font-bold backdrop-blur-xs">
@@ -1798,21 +1824,23 @@ const AdminProductDetailPage = () => {
 
                         {/* Drag Handle Indicator */}
                         <div
-                          className="absolute top-2 right-8 z-10 p-1 bg-black/50 hover:bg-black/75 text-white rounded-md opacity-0 group-hover:opacity-100 transition-opacity cursor-grab"
+                          className="absolute top-2.5 right-11 pointer-coarse:hidden z-10 p-1 bg-black/50 hover:bg-black/75 text-white rounded-md opacity-0 group-hover:opacity-100 transition-opacity cursor-grab"
                           title="Drag to rearrange order">
                           <GripVertical className="w-3 h-3" />
                         </div>
 
-                        {/* Remove Image Button */}
+                        {/* Delete Image Button: always visible, since touch screens have no hover */}
                         <button
                           type="button"
+                          disabled={formSubmitting}
                           onClick={(e) => {
                             e.stopPropagation();
-                            if (!formSubmitting) setImageDeleteTarget(img);
+                            setImageDeleteTarget(img);
                           }}
-                          className="absolute top-2 right-2 z-10 p-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-opacity shadow-sm cursor-pointer"
-                          title="Remove Image">
-                          <Trash2 className="w-3.5 h-3.5" />
+                          className="absolute top-1.5 right-1.5 z-10 flex h-8 w-8 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center bg-rose-600 hover:bg-rose-700 text-white rounded-lg transition-colors shadow-sm cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600"
+                          aria-label={`Delete product image ${idx + 1}`}
+                          title="Delete image">
+                          <Trash2 className="w-4 h-4" />
                         </button>
 
                         {/* Hover Actions: Quick Set Primary & Shift Arrows */}
@@ -2442,11 +2470,12 @@ const AdminProductDetailPage = () => {
         isOpen={!!imageDeleteTarget}
         onClose={() => setImageDeleteTarget(null)}
         onConfirm={handleImageDeleteConfirm}
-        title="Remove Image"
+        title={imageDeleteTarget?.file ? "Remove image" : "Delete image permanently"}
         message={imageDeleteTarget?.file
           ? "Remove this selected image? It has not been uploaded yet."
-          : "Remove this image from the gallery? Save & Publish will permanently delete it from storage."}
-        confirmText="Remove"
+          : "This deletes the image from Cloudinary and the database right now, without waiting for Save. It disappears from the store and can't be restored. You can then upload a new image."}
+        confirmText={imageDeleting ? "Deleting…" : imageDeleteTarget?.file ? "Remove" : "Delete image"}
+        isLoading={imageDeleting}
         variant="danger"
       />
     </div>

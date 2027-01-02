@@ -38,7 +38,7 @@ for (const key of Object.keys(THEME_PRESETS)) test(`${key} dresses the live stor
     await expect(page.locator('.storefront-theme > main')).toHaveCSS('background-color', rgb(palette.background));
     if (width === 1440) await expect(page.locator('nav.catalog-navigation')).toHaveCSS('background-color', rgb(palette.bar));
     await expect(page.locator('.store-footer')).toHaveCSS('background-color', rgb(palette.footer));
-    await expect(page.locator('.storefront-billboard-row .season-bottom, .storefront-header .season-bottom, .theme-announcement')).toHaveCount(0);
+    await expect(page.locator('.storefront-top-line .season-bottom, .storefront-header .season-bottom, .theme-announcement')).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath(`${key}-${scheme}-${width}-top.png`) });
     if (key === 'custom') { await expect(page.locator('.season-bottom')).toHaveCount(0); continue; }
     const line = page.locator('main > .season-bottom'); await line.scrollIntoViewIfNeeded(); await expect(line).toHaveCSS('background-image', new RegExp(`/season/${key}/bottom.svg`));

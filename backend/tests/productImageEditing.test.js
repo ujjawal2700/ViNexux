@@ -68,6 +68,22 @@ test('real API/database product image replacement, SVG conversion, cleanup and c
     assert.equal(stale.status, 409, 'A stale browser must not delete another session’s gallery');
     assert.equal((await Product.findById(product._id)).images.length, 1);
 
+    // Delete one image directly: by storage ID, and by URL for older rows.
+    const extra = (await call(`/admin/products/${product._id}/images`, 'POST', form())).body.data.uploadedImage;
+    const legacyUrl = 'https://images.example.test/old photo.webp?v=1&size=big';
+    await Product.updateOne({ _id: product._id }, { $push: { images: { url: legacyUrl } } });
+    const remove = identity => call(`/admin/products/${product._id}/images?${new URLSearchParams({ publicId: identity })}`, 'DELETE');
+    assert.equal((await call(`/admin/products/${product._id}/images`, 'DELETE')).status, 404, 'A delete without an image must not change the gallery');
+    assert.equal((await Product.findById(product._id)).images.length, 3);
+    assert.equal((await remove(extra.publicId)).status, 200);
+    assert.equal(getStorageProvider().getUploadedFile(extra.publicId), undefined, 'The stored file is deleted too');
+    assert.equal((await remove(legacyUrl)).status, 200);
+    assert.equal((await remove(extra.publicId)).status, 404);
+    const afterDelete = await Product.findById(product._id).lean();
+    assert.deepEqual(afterDelete.images.map(row => row.publicId), [image.publicId]);
+    assert.ok(getStorageProvider().getUploadedFile(image.publicId), 'Other images stay in storage');
+    assert.equal(afterDelete.isActive, true); assert.equal(afterDelete.stockQuantity, 18);
+
     const invalidSpec = await call(`/admin/products/${product._id}`, 'PUT', { specifications: [] });
     assert.equal(invalidSpec.status, 200, 'Legacy filter definitions no longer require product specifications');
     const invalidImage = await call(`/admin/products/${product._id}`, 'PUT', { images: [{ url: '' }] });

@@ -1,20 +1,20 @@
 import {test,expect} from '@playwright/test';
 import {mockApi,seedBrowserSession} from './mockApi.js';
 const id='507f1f77bcf86cd799439011';
-for(const width of [320,390,1024,1440,1920])for(const name of ['UJJAWAL','A very long customer name that must stay aligned'])test(`billboard replaces the welcome row without overflow at ${width}px for ${name}`,async({page})=>{
+for(const width of [320,390,1024,1440,1920])for(const name of ['UJJAWAL','A very long customer name that must stay aligned'])test(`a custom message replaces the welcome without overflow at ${width}px for ${name}`,async({page})=>{
  await page.setViewportSize({width,height:900});await mockApi(page);await seedBrowserSession(page,'account');
  const user={_id:id,fullName:name,email:'buyer@example.test',phone:'9876543210',role:'customer'};
  await page.route('**/api/auth/me',route=>route.fulfill({json:{success:true,data:{user}}}));
  await page.route('**/api/auth/refresh-token',route=>route.fulfill({json:{success:true,data:{user,accessToken:'e2e-access',refreshToken:'customer-refresh'}}}));
- await page.route('**/api/content/website-settings',route=>route.fulfill({json:{success:true,data:{settings:{topLine:{enabled:true,text:'New cameras available',animation:'static',effect:'none'}}}}}));
+ await page.route('**/api/content/website-settings',route=>route.fulfill({json:{success:true,data:{settings:{topLine:{enabled:true,text:'New cameras available',animation:'static'}}}}}));
  await page.goto('/products');
  await expect(page.locator('.storefront-welcome')).toHaveCount(0);
  const board=page.getByRole('region',{name:'Top line announcement',exact:true});
  await expect(board).toHaveText('New cameras available');
- await expect(board.locator('canvas')).toBeVisible();
+ await expect(board).toHaveAttribute('data-scrolling','false');
  const box=await board.boundingBox();expect(box.x).toBeLessThanOrEqual(1);expect(Math.abs(box.width-width)).toBeLessThanOrEqual(1);
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
- if(name==='UJJAWAL'&&[390,1440].includes(width))await board.screenshot({path:`/tmp/vinexus-billboard-aligned-${width}.png`});
+ if(name==='UJJAWAL'&&[390,1440].includes(width))await board.screenshot({path:`/tmp/vinexus-top-line-aligned-${width}.png`});
 });
 for(const width of [320,390,768,1024,1280,1440])test(`larger cart typography stays compact at ${width}px`,async({page})=>{
  await page.setViewportSize({width,height:1000});await mockApi(page);await seedBrowserSession(page,'account');

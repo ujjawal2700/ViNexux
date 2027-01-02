@@ -1,12 +1,9 @@
 /* Stable store palettes. Seasonal artwork is limited to the admin preview. */
 :root{--store-primary:#800020;--store-primary-hover:#660019;--store-background:#f7f8fa;--store-surface:#fff;--store-text:#232b3a;--store-muted:#5f6b7c;--store-border:#dfe4ec;--store-accent:#800020;--store-action:#800020;--store-footer:#191e29;--store-footer-text:#f1f3f8;--store-footer-icon:#f1f3f8;--store-font:var(--font-sans);}
 html.dark{--store-primary:#f2a1bb;--store-primary-hover:#fac1d3;--store-background:#121722;--store-surface:#1c2230;--store-text:#eef1f7;--store-muted:#b0bacb;--store-border:#364154;--store-accent:#f2a1bb;--store-action:#a72950;--store-footer:#0e131d;--store-footer-text:#dfe5f0;--store-footer-icon:#dfe5f0;}
-.storefront-header .storefront-utility-inner{min-height:56px;gap:20px;}
-.storefront-header .top-line-announcement{min-height:56px;}
-.storefront-header .top-line-announcement__status,.storefront-header .storefront-support{font-size:16px;}
+.storefront-header .storefront-support{font-size:16px;}
 .storefront-mobile-search-row{display:flex;align-items:center;gap:12px;}.storefront-mobile-search-row form{flex:1;min-width:0;}
 .auth-brand{position:relative;}.auth-appearance{position:absolute;right:0;top:5px;}
-@media(max-width:1023px){.storefront-header .storefront-utility-inner{min-height:48px;padding-inline:16px;}.storefront-header .top-line-announcement{min-height:48px;}.storefront-header .top-line-announcement__status{min-height:48px;font-size:15px;}}
 /* Shared utility surfaces used throughout admin screens, forms and portals. */
 .dark .bg-white{background-color:var(--card);}.dark :is(.bg-gray-50,.bg-gray-100,.bg-slate-50,.bg-slate-100){background-color:var(--muted);}
 .dark :is(.text-gray-900,.text-gray-800,.text-slate-900,.text-slate-800){color:var(--foreground);}.dark :is(.text-gray-700,.text-gray-600,.text-gray-500,.text-slate-600,.text-slate-500){color:var(--muted-foreground);}
@@ -59,5 +56,4 @@ html.dark{--admin-field-background:#151c29;--admin-field-border:#414e65;}
 .dark .storefront-theme .trending-caption{background:linear-gradient(110deg,#8c2545,#5c233a);color:#fff;}
 .dark .storefront-theme .trending-arrow:hover{background:var(--store-action);color:#fff;}
 .dark .storefront-theme{--primary-foreground:#27121b;--accent-foreground:#27121b;}
-.dark .storefront-header .top-line-announcement__text{color:var(--store-text)!important;}
 .dark .storefront-theme [data-product-offer-flag]{background:#3b2e21;color:#ffd795;border-color:#775c35;}

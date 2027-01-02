@@ -90,8 +90,8 @@ test('editor previews the clicked saved or staged image and preserves editing co
   await page.getByRole('button', { name: 'Preview product image 2', exact: true }).click();
   await expect(dialog.locator('img').first()).toHaveAttribute('src', /^blob:/);
   await page.keyboard.press('Escape');
-  await page.getByTitle('Remove Image', { exact: true }).last().click({ force: true });
-  await expect(page.getByRole('dialog', { name: 'Remove Image', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Delete product image 2', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Remove image', exact: true })).toBeVisible();
   await expect(dialog).toHaveCount(0);
   expect(writes).toEqual([]);
 });

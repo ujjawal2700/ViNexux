@@ -174,11 +174,11 @@ export const adminService = {
   },
 
   /**
-   * Delete image from product gallery by publicId.
+   * Permanently delete a gallery image from the product and from storage.
+   * Older images have no publicId, so those are identified by their URL.
    */
-  async deleteProductImage(id, publicId) {
-    const encodedPublicId = encodeURIComponent(publicId);
-    const response = await apiClient.delete(`/admin/products/${id}/images/${encodedPublicId}`);
+  async deleteProductImage(id, image) {
+    const response = await apiClient.delete(`/admin/products/${id}/images`, { params: { publicId: image.publicId || image.url } });
     return response.data;
   },
 

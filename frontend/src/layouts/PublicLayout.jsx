@@ -27,7 +27,7 @@ import categoryService from '../services/categoryService';
 import productService from '../services/productService';
 import { ROLES } from '../constants';
 import Logo, { isCustomLogo } from '../components/ui/Logo';
-import { topLineFor } from '../../../shared/topLine.js';
+import { hasTopLineMessage, topLineFor } from '../../../shared/topLine.js';
 import { brandName } from '../../../shared/brandName.js';
 import useWebsiteSettings from '../hooks/useWebsiteSettings';
 import { Drawer } from '../components/ui/Drawer';
@@ -770,6 +770,8 @@ const PublicLayout = () => {
     return null;
   };
 
+  // Wait for the message and the sign-in check, so one welcome never flashes into another.
+  const topLineReady = !websiteSettingsLoading && (!isLoading || hasTopLineMessage(websiteSettings.topLine));
   const seasonBottom = theme.config ? themeArtwork(theme.config).bottom : null;
 
   return (
@@ -777,14 +779,10 @@ const PublicLayout = () => {
       <SeasonEffect />
       <SeasonDecorations />
       <SeasonMoment />
-      {/* The billboard scrolls with the page; only navigation stays pinned. */}
-      <div className="storefront-billboard-row">
-        {/* Top Announcement Bar */}
-        <div className="storefront-utility"><div className="storefront-utility-inner storefront-container">
-          <TopLineAnnouncement config={websiteSettingsLoading ? websiteSettings.topLine : topLineFor(websiteSettings.topLine, isAuthenticated ? user : null)} />
-        </div></div>
+      {/* The top line scrolls with the page; only navigation stays pinned. */}
+      <div className="storefront-top-line">
+        <TopLineAnnouncement config={topLineReady ? topLineFor(websiteSettings.topLine, isAuthenticated ? user : null, websiteSettings.websiteName) : null} />
         <TopLineAnimation config={websiteSettings.topLine?.lottie} />
-
       </div>
       <header data-season-spot="header" className="storefront-header sticky top-0 z-50 w-full max-w-full bg-[var(--store-surface)]">
         <DealerKycNotice />

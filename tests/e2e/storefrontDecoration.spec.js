@@ -15,7 +15,7 @@ for (const width of [1440, 768, 390]) {
     expect(Math.abs(a.y - b.y)).toBeLessThan(1);
     expect(a.width).toBeGreaterThan(b.width * 2.8);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await expect(page.locator('.storefront-billboard-row .season-bottom,.theme-announcement,.theme-decoration')).toHaveCount(0);
+    await expect(page.locator('.storefront-top-line .season-bottom,.theme-announcement,.theme-decoration')).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath(`storefront-top-${width}.png`) });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(page.locator('.season-effect')).toBeHidden();

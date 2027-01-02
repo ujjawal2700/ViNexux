@@ -108,3 +108,46 @@ for (const width of [1440, 390]) test(`brand logo crop resizes the selection and
   expect(start).toBeGreaterThan(0);
   expect(uploaded.readUInt32BE(start + 16)).toBe(600); expect(uploaded.readUInt32BE(start + 20)).toBe(240);
 });
+
+
+for (const width of [1440, 390]) test(`logo size zooms past 100% and the store preview follows it at ${width}px`, async ({ page }, testInfo) => {
+  await page.setViewportSize({ width, height: 1000 });
+  await setup(page);
+  const logo = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="240"><rect x="240" y="96" width="120" height="48" fill="red"/></svg>');
+  let uploaded;
+  await page.route('**/api/admin/brands/logo', route => { uploaded = route.request().postDataBuffer(); return route.fulfill({ json: { success: true, data: { url: 'https://cdn.example.test/logo.png', publicId: 'vinexus/brands/zoomed' } } }); });
+  await page.getByLabel('Brand logo image').setInputFiles({ name: 'original.svg', mimeType: 'image/svg+xml', buffer: logo });
+  await page.getByRole('button', { name: 'Crop & resize', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Crop & resize brand logo', exact: true });
+  const store = dialog.getByRole('region', { name: 'Storefront preview', exact: true });
+  for (const place of ['home page', 'brands page', 'product card', 'brand menu', 'product page']) await expect(store.getByRole('img', { name: `Camera Brand logo on the ${place}`, exact: true })).toBeVisible();
+  const slider = dialog.getByRole('slider', { name: 'Logo size', exact: true });
+  const setSize = value => slider.evaluate((input, value) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value); input.dispatchEvent(new Event('input', { bubbles: true })); }, value);
+  // Red width measured in the image that the store preview actually shows.
+  const redWidth = () => store.getByRole('img', { name: /home page/ }).evaluate(async img => {
+    await img.decode();
+    const canvas = document.createElement('canvas'); canvas.width = 600; canvas.height = 240;
+    const context = canvas.getContext('2d'); context.drawImage(img, 0, 0);
+    const row = context.getImageData(0, 120, 600, 1).data;
+    return Array.from({ length: 600 }, (_, x) => row[x * 4 + 3] > 128).filter(Boolean).length;
+  });
+  await setSize('1');
+  await expect.poll(redWidth).toBeLessThan(120);
+  await expect(dialog.getByText(/outer edges are cut off/)).toHaveCount(0);
+  await setSize('3');
+  await expect(slider).toHaveValue('3');
+  await expect(dialog.getByText('Logo size (300%)')).toBeVisible();
+  await expect.poll(redWidth).toBeGreaterThan(300);
+  await expect(dialog.getByText(/outer edges are cut off/)).toBeVisible();
+  if (width === 1440) for (const part of [slider, store]) await expect(part).toBeInViewport({ ratio: 1 });
+  await store.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath('light.png') });
+  await store.getByRole('radio', { name: 'Dark', exact: true }).check();
+  await page.screenshot({ path: testInfo.outputPath('dark.png') });
+  expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+  await dialog.getByRole('button', { name: 'Apply crop', exact: true }).click();
+  await page.getByRole('button', { name: 'Create Brand', exact: true }).click();
+  await expect.poll(() => Boolean(uploaded)).toBe(true);
+  const start = uploaded.indexOf(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  expect(uploaded.readUInt32BE(start + 16)).toBe(600); expect(uploaded.readUInt32BE(start + 20)).toBe(240);
+});

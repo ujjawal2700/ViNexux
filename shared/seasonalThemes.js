@@ -176,7 +176,7 @@ export function contrastRatio(a, b) {
   return (Math.max(x, y) + .05) / (Math.min(x, y) + .05);
 }
 // Moves a colour towards black or white only as far as readability needs.
-const readable = (color, surfaces, target, ratio) => {
+export const readable = (color, surfaces, target, ratio) => {
   for (let step = 0; step <= 50; step++) { const next = mixColors(color, target, step / 50); if (surfaces.every(s => contrastRatio(next, s) >= ratio)) return next; }
   return target;
 };

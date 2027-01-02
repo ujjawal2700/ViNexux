@@ -665,7 +665,7 @@ export default function AdminBrandsPage() {
         isLoading={deleteLoading}
         variant="danger"
       />
-      {cropping && logoPreview && <BrandLogoCropDialog source={logoPreview} onClose={() => setCropping(false)} onApply={file => { setLogoFile(file); setLogoPreview(URL.createObjectURL(file)); setCropping(false); if (fileInputRef.current) fileInputRef.current.value = ''; }} />}
+      {cropping && logoPreview && <BrandLogoCropDialog brandName={form.name} source={logoPreview} onClose={() => setCropping(false)} onApply={file => { setLogoFile(file); setLogoPreview(URL.createObjectURL(file)); setCropping(false); if (fileInputRef.current) fileInputRef.current.value = ''; }} />}
     </div>
   );
 }

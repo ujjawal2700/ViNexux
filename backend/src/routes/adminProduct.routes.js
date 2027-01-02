@@ -64,7 +64,8 @@ router.delete('/:id', authenticate, authorize('admin'), validate(deleteProductSc
 
 // Product Image Storage Routes
 router.post('/:id/images', authenticate, authorize('admin'), uploadSingle('file', 'product'), uploadImage);
-router.delete('/:id/images/:publicId(*)', authenticate, authorize('admin'), deleteImage);
+// Older images without a storage ID are identified by URL in ?publicId=.
+router.delete(['/:id/images', '/:id/images/:publicId(*)'], authenticate, authorize('admin'), deleteImage);
 
 // Dev/Admin utility: bulk seed test stock quantities
 router.post('/dev/seed-stock', authenticate, authorize('admin'), seedTestStockQuantities);

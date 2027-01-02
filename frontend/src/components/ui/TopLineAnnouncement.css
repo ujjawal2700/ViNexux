@@ -1,32 +1,24 @@
-/* One continuous surface. The canvas draws every dot, including the resting ones. */
-.dot-billboard, .storefront-billboard-row .storefront-utility { background: #f6f8fb; }
-.dark .dot-billboard, .dark .storefront-billboard-row .storefront-utility { background: #090e13; }
-.top-line-announcement.dot-billboard {
-  position: relative; display: block; min-width: 0;
-  height: 40px; min-height: 40px; overflow: hidden;
-  border: 0; border-radius: 0; box-shadow: none;
-}
-.dot-billboard canvas { display: block; width: 100%; height: 100%; }
-.dot-billboard:focus-visible { outline: 2px solid var(--billboard-led-color); outline-offset: -2px; }
-.dot-billboard-message { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.storefront-billboard-row .storefront-utility-inner { padding-block: 0; min-height: 40px; }
-.storefront-billboard-row .top-line-announcement.dot-billboard { flex: 1; height: 40px; min-height: 40px; margin: 0; border: 0; background: transparent; }
-@media (max-width: 1023px) {
-  .storefront-billboard-row .storefront-utility-inner { min-height: 36px; }
-  .storefront-billboard-row .top-line-announcement.dot-billboard { height: 36px; min-height: 36px; }
-}
+/* A plain bar in the store's own colors, so it follows dark mode and seasonal themes. */
+.top-line-announcement { display: flex; align-items: center; width: 100%; min-width: 0; min-height: 40px; overflow-x: clip; background: var(--store-surface); color: var(--store-text); border-bottom: 1px solid var(--store-border); }
+.top-line-announcement:focus-visible { outline: 2px solid var(--store-primary); outline-offset: -2px; }
+.top-line-track { display: flex; flex: none; min-width: 100%; line-height: 1.4; white-space: nowrap; color: var(--top-line-light, inherit); }
+.dark .top-line-track { color: var(--top-line-dark, inherit); }
+.top-line-copy { flex: none; min-width: 100%; text-align: center; }
+/* The space belongs to the text, so words never meet as the loop restarts. Underlines do not pass into an inline block, so they are set here. */
+.top-line-text { display: inline-block; padding-inline: 16px; text-decoration-line: var(--top-line-decoration); text-underline-offset: 3px; }
+/* Two equal copies: moving by half the track loops without a jump. */
+[data-scrolling='true'] > .top-line-track { min-width: 200%; animation: top-line-scroll var(--top-line-duration) linear infinite; }
+[data-scrolling='true'] > .top-line-track > .top-line-copy { min-width: 50%; }
+.top-line-announcement:is(:hover, :focus) > .top-line-track { animation-play-state: paused; }
+@keyframes top-line-scroll { to { transform: translateX(-50%); } }
+@media (max-width: 1023px) { .top-line-announcement { min-height: 36px; } }
 @media (prefers-reduced-motion: reduce) {
-  .top-line-announcement.dot-billboard, .storefront-billboard-row .top-line-announcement.dot-billboard { height: auto; }
-  .dot-billboard canvas { position: absolute; inset: 0; display: none; }
-  .dot-billboard-message { position: relative; display: block; width: auto; height: auto; clip-path: none; white-space: normal; overflow-wrap: anywhere; padding: 7px 8px; color: var(--billboard-led-color); font-size: 16px; font-weight: 700; line-height: 1.6; text-align: center; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dot-billboard--artwork canvas, .dot-billboard--idle canvas { position: relative; display: block; height: 40px; }
-  .dot-billboard--idle .dot-billboard-message { display: none; }
+  [data-scrolling] > .top-line-track { min-width: 0; width: 100%; white-space: normal; overflow-wrap: anywhere; animation: none; }
+  [data-scrolling] > .top-line-track > .top-line-copy { flex: 1; min-width: 0; }
+  .top-line-copy[aria-hidden] { display: none; }
+  .top-line-text { padding-block: 6px; }
 }
 
 /* A slim festive line for uploaded Lottie animations; it never catches taps. */
-.top-line-animation { width: 100%; overflow: hidden; background: #f6f8fb; border-bottom: 1px solid var(--store-border, transparent); pointer-events: none; }
-.dark .top-line-animation { background: #090e13; }
+.top-line-animation { width: 100%; overflow: hidden; background: var(--store-surface); border-bottom: 1px solid var(--store-border); pointer-events: none; }
 .top-line-animation canvas { display: block; width: 100%; height: 100%; }

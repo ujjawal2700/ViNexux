@@ -820,9 +820,10 @@ isActive,
   },
 
   /**
-   * Delete an image from a product.
+   * Delete an image from a product and from storage. Older images are
+   * identified by URL because they have no stored public ID.
    */
-  async deleteProductImage(id, publicId) {
+  async deleteProductImage(id, imageId) {
     if (!mongoose.Types.ObjectId.isValid(id)) {
       throw new AppError('Invalid product ID format.', HTTP_STATUS.BAD_REQUEST, ERROR_CODES.VALIDATION_ERROR);
     }
@@ -832,16 +833,19 @@ isActive,
       throw new AppError('Product not found.', HTTP_STATUS.NOT_FOUND, ERROR_CODES.NOT_FOUND);
     }
 
-    const imgIndex = (product.images || []).findIndex((img) => img.publicId === publicId);
-    if (imgIndex === -1) {
-      throw new AppError('Product image with specified publicId not found.', HTTP_STATUS.NOT_FOUND, ERROR_CODES.NOT_FOUND);
+    const images = product.images || [];
+    const matches = (img) => getProductImagePublicId(img) === imageId || img.url === imageId;
+    if (!imageId || !images.some(matches)) {
+      throw new AppError('This image is no longer on the product. Refresh and try again.', HTTP_STATUS.NOT_FOUND, ERROR_CODES.NOT_FOUND);
     }
 
     return this.updateProduct(id, {
-      images: product.images.filter((img) => img.publicId !== publicId)
+      images: images.filter((img) => !matches(img))
         .map((img, sortOrder) => ({
           url: img.url, publicId: img.publicId, altText: img.altText, sortOrder,
         })),
+      // An image uploaded in the meantime must not be dropped with this one.
+      expectedImages: images.map((img) => img.publicId || img.url),
     });
   },
 };

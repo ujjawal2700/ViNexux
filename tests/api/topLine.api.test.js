@@ -27,7 +27,7 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 const path = '/api/admin/cms/top-line';
-const message = { ...DEFAULT_TOP_LINE, textColor: '#224466', textIntensity: 65, fontSize: 18, fontWeight: 'bold', fontStyle: 'italic', fontFamily: 'serif', underline: true, enabled: true, effect: 'rain', effectSpeed: 'fast', effectDensity: 'dense', textSpeed: 'slow', text: 'Welcome to VI Nexus — New offers ₹100', animation: 'scroll' };
+const message = { ...DEFAULT_TOP_LINE, textColor: '#224466', textIntensity: 65, fontSize: 18, fontWeight: 'bold', fontStyle: 'italic', fontFamily: 'serif', underline: true, enabled: true, uppercase: true, letterSpacing: 'wide', textSpeed: 'slow', text: 'Welcome to VI Nexus — New offers ₹100', animation: 'scroll' };
 test('admins save a dedicated top line without modifying other website settings', async () => {
   expect((await request.get(path).set('x-role', 'admin')).body.data.topLine).toEqual(DEFAULT_TOP_LINE);
   stored = { websiteName: 'Existing store', metaTitle: 'Existing SEO' };
@@ -59,20 +59,13 @@ test('public settings include current announcement text and bypass stale public 
   expect(response.body.data.settings.topLine).toEqual(message); expect(response.body.data.settings.updatedBy).toBeUndefined();
 });
 
-test('pixel artwork and motion presets persist publicly without storing an image upload', async () => {
- const graphic={width:2,height:2,palette:['#ff0000','#00ff00'],pixels:'0001ff00'};
- const artwork={...DEFAULT_TOP_LINE,enabled:true,text:'',graphic,graphicLabel:'Camera artwork',motionPreset:'assemble'};
- const response=await request.put(path).set('x-role','admin').send(artwork);
- expect(response.status).toBe(200);expect(response.body.data.topLine).toEqual(artwork);
- const settings=await request.get('/api/content/website-settings');expect(settings.body.data.settings.topLine).toEqual(artwork);
- expect(JSON.stringify(stored.topLine)).not.toContain('cloudinary');expect(stored.topLine.graphic).toEqual(graphic);
-});
-test('invalid pixel palette references and image URLs cannot be saved', async () => {
- const graphic={width:2,height:1,palette:['#ff0000'],pixels:'0001'};
- for(const value of [graphic,{...graphic,pixels:'00ff',url:'https://example.test/upload.png'}]){
- const result=await request.put(path).set('x-role','admin').send({...message,graphic:value});expect(result.status).toBe(400);
- }
- expect(WebsiteSettings.findOneAndUpdate).not.toHaveBeenCalled();
+test('settings saved by the dot-grid line are served in the plain shape', async () => {
+ const graphic={width:1,height:1,palette:['#ff0000'],pixels:'00'};
+ stored={topLine:{...message,fontSize:12,effect:'rain',motionPreset:'wave',graphic,graphicLabel:'Art'}};
+ const expected={...message,fontSize:DEFAULT_TOP_LINE.fontSize};
+ expect((await request.get(path).set('x-role','admin')).body.data.topLine).toEqual(expected);
+ expect((await request.get('/api/content/website-settings')).body.data.settings.topLine).toEqual(expected);
+ expect((await request.put(path).set('x-role','admin').send({...message,graphic})).status).toBe(400);
 });
 
 describe('Lottie animation line', () => {

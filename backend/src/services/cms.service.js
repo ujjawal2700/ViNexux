@@ -7,7 +7,7 @@ import { CmsPage } from '../models/CmsPage.js';
 import { TrustBadge } from '../models/TrustBadge.js';
 import { FooterContent } from '../models/FooterContent.js';
 import { assertTopLineAnimations } from './topLineAnimation.service.js';
-import { DEFAULT_TOP_LINE } from '../../../shared/topLine.js';
+import { topLineSettings } from '../../../shared/topLine.js';
 import { WebsiteSettings } from '../models/WebsiteSettings.js';
 import { storageService } from './storage/storage.service.js';
 import { AppError } from '../utils/AppError.js';
@@ -447,7 +447,7 @@ export const updateWebsiteSettings = async (payload, adminUserId) => {
 
 export const getTopLine = async () => {
   const settings = await WebsiteSettings.findOne({ singletonKey: 'primary' }).select('topLine').lean();
-  return { ...DEFAULT_TOP_LINE, ...settings?.topLine };
+  return topLineSettings(settings?.topLine);
 };
 
 export const updateTopLine = async (topLine, adminUserId) => {
@@ -456,7 +456,7 @@ export const updateTopLine = async (topLine, adminUserId) => {
     { singletonKey: 'primary' }, { $set: { topLine, updatedBy: adminUserId } },
     { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
   ).select('topLine');
-  return { ...DEFAULT_TOP_LINE, ...settings.topLine.toObject() };
+  return topLineSettings(settings.topLine.toObject());
 };
 
 export const getPublicWebsiteSettings = async () => {
@@ -476,7 +476,7 @@ export const getPublicWebsiteSettings = async () => {
     promoPopupEnabled: settings.promoPopupEnabled ?? true,
     maintenanceEnabled: settings.maintenanceEnabled ?? false,
     maintenanceMessage: brandName(settings.maintenanceMessage),
-    topLine: { ...DEFAULT_TOP_LINE, ...(settings.topLine?.toObject?.() || settings.topLine) },
+    topLine: topLineSettings(settings.topLine?.toObject?.() || settings.topLine),
   };
 };
 

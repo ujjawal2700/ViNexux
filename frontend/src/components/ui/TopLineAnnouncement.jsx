@@ -1,46 +1,42 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { DEFAULT_TOP_LINE, TOP_LINE_FONT_FAMILIES } from '../../../../shared/topLine.js';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { TOP_LINE_FONT_FAMILIES, TOP_LINE_LETTER_SPACINGS, hasTopLineMessage, topLineInks, topLineSettings } from '../../../../shared/topLine.js';
 import './topLineFonts.css';
 import './TopLineAnnouncement.css';
-import { billboardColor } from './billboardColor.js';
-import { createDotGrid } from './dotGrid.js';
-import useTheme from '../../hooks/useTheme';
 
+const PIXELS_PER_SECOND = { slow: 30, normal: 50, fast: 90 };
+
+/** A plain bar with one line of text. It scrolls when asked to, or when the text is wider than the screen. */
 export default function TopLineAnnouncement({ config }) {
-  const canvasRef = useRef(null), gridRef = useRef(null);
-  const { theme } = useTheme();
-  const settings = { ...DEFAULT_TOP_LINE, ...config };
-  const text = settings.enabled ? String(settings.text || '').trim().replace(/\s+/g, ' ') : '';
-  // Settings are polled; an unchanged artwork must not restart the animation.
-  const graphicKey = settings.enabled && settings.graphic ? JSON.stringify(settings.graphic) : '';
-  const graphic = useMemo(() => graphicKey ? JSON.parse(graphicKey) : null, [graphicKey]);
-  const hasContent = Boolean(text || graphic);
-  const ledColor = billboardColor(settings.textColor, theme);
-  const { animation, textSpeed, textIntensity, fontSize, fontWeight, fontStyle, fontFamily, underline, motionPreset } = settings;
+  const barRef = useRef(null), textRef = useRef(null), [size, setSize] = useState({ bar: 0, text: 0 });
+  const settings = topLineSettings(config);
+  const text = hasTopLineMessage(settings) ? settings.text.trim().replace(/\s+/g, ' ') : '';
 
-  // The grid outlives setting changes so edits morph the dots already on screen.
-  useEffect(() => {
-    const canvas = canvasRef.current, board = canvas.parentElement, grid = createDotGrid(canvas);
-    gridRef.current = grid;
-    const pause = () => grid.pause(true), resume = () => grid.pause(false);
-    const events = [['mouseenter', pause], ['mouseleave', resume], ['focusin', pause], ['focusout', resume]];
-    events.forEach(([name, handler]) => board.addEventListener(name, handler));
-    return () => { events.forEach(([name, handler]) => board.removeEventListener(name, handler)); grid.destroy(); gridRef.current = null; };
-  }, []);
-  useEffect(() => {
-    const face = TOP_LINE_FONT_FAMILIES.find(font => font.value === fontFamily), family = face?.css;
-    const resolved = !family || family === 'inherit' ? getComputedStyle(canvasRef.current).fontFamily || 'sans-serif' : family;
-    gridRef.current.update({
-      text, graphic, underline, textSpeed, ink: ledColor, dark: theme === 'dark', preset: motionPreset,
-      scroll: animation === 'scroll', strength: textIntensity / 100,
-      fontScale: .6 + (Math.min(32, Math.max(10, fontSize)) - 10) / 22 * .4,
-      font: size => `${fontStyle === 'italic' ? 'italic' : 'normal'} ${fontWeight === 'bold' ? face?.bold || 800 : face?.regular || 500} ${size}px ${resolved}, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"`,
+  useLayoutEffect(() => {
+    if (!text) return undefined;
+    const measure = () => setSize(previous => {
+      const next = { bar: barRef.current.clientWidth, text: textRef.current.offsetWidth };
+      return next.bar === previous.bar && next.text === previous.text ? previous : next;
     });
-  }, [text, graphic, theme, animation, textSpeed, ledColor, textIntensity, fontSize, fontWeight, fontStyle, fontFamily, underline, motionPreset]);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(barRef.current); observer.observe(textRef.current);
+    return () => observer.disconnect();
+  }, [text]);
 
-  const description = [graphic && (settings.graphicLabel || 'Pixel artwork'), text].filter(Boolean).join(' · ');
-  return <div role="region" data-clarity-mask={settings.personal ? 'true' : undefined} aria-label="Top line announcement" className={`top-line-announcement dot-billboard${graphic ? ' dot-billboard--artwork' : ''}${hasContent ? '' : ' dot-billboard--idle'}`} style={{ '--billboard-led-color': ledColor }} tabIndex={hasContent ? 0 : undefined} title={description || undefined}>
-    <canvas ref={canvasRef} aria-hidden="true" />
-    <span className="dot-billboard-message">{description}</span>
+  const font = TOP_LINE_FONT_FAMILIES.find(item => item.value === settings.fontFamily) || TOP_LINE_FONT_FAMILIES[0];
+  const inks = topLineInks(settings.textColor);
+  const scrolling = Boolean(text) && (settings.animation === 'scroll' || size.text > size.bar);
+  const style = {
+    ...(inks ? { '--top-line-light': inks.light, '--top-line-dark': inks.dark } : {}),
+    fontFamily: font.css, fontSize: settings.fontSize, fontWeight: font[settings.fontWeight], fontStyle: settings.fontStyle,
+    letterSpacing: TOP_LINE_LETTER_SPACINGS.find(item => item.value === settings.letterSpacing)?.css, textTransform: settings.uppercase ? 'uppercase' : undefined,
+    '--top-line-decoration': settings.underline ? 'underline' : 'none', opacity: settings.textIntensity / 100,
+    '--top-line-duration': `${Math.max(size.bar, size.text) / PIXELS_PER_SECOND[settings.textSpeed]}s`,
+  };
+  return <div ref={barRef} role="region" aria-label="Top line announcement" className="top-line-announcement" data-scrolling={scrolling} data-clarity-mask={config?.personal ? 'true' : undefined} tabIndex={scrolling ? 0 : undefined}>
+    {text && <div className="top-line-track" style={style}>
+      <span className="top-line-copy"><span ref={textRef} className="top-line-text">{text}</span></span>
+      {scrolling && <span className="top-line-copy" aria-hidden="true"><span className="top-line-text">{text}</span></span>}
+    </div>}
   </div>;
 }

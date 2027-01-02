@@ -1,10 +1,5 @@
 /* Keep the header's identity calm; all colours follow the active store theme. */
 .storefront-header { box-shadow:0 3px 16px #1c122008; }
-.storefront-utility { border-bottom:1px solid var(--store-border);background:var(--store-surface); }
-.storefront-utility-inner { display:flex;align-items:center;padding:0 32px;gap:28px; }
-.storefront-header .top-line-announcement { flex:1;min-height:44px;border-bottom:0;font-size:11px; }
-.storefront-header .top-line-announcement__status { justify-content:center;text-align:center;padding:8px 16px;font-size:14px;border-right:0; }
-.storefront-header .top-line-announcement:not(.top-line-announcement--status-only) .top-line-announcement__status { border-right:1px solid var(--store-border); }
 .storefront-support { display:flex;align-items:center;gap:22px;flex-shrink:0;font-size:13px;color:var(--store-muted); }
 .storefront-support a,.storefront-support a>span { display:flex;align-items:center;gap:7px; }
 .storefront-support a { padding:9px 0;transition:color .15s; }
@@ -43,30 +38,17 @@
 .storefront-mobile>div:first-child>div:first-child>a img { max-width:130px; }
 .storefront-mobile>div:first-child svg { stroke-width:1.6; }
 @media (min-width:1800px) { .storefront-main { gap:60px; }.storefront-shopping { gap:26px; }.storefront-search { max-width:840px;margin-inline:auto; } }
-@media (min-width:1024px) and (max-width:1279px) { .storefront-main { gap:22px;padding:18px 24px; }.storefront-identity-logo { width:180px;height:46px; }.storefront-shopping { gap:12px; }.storefront-search-submit { gap:9px;padding:0 12px; }.storefront-cart { padding-left:16px; }.storefront-cart-copy { display:none; }.storefront-support { gap:16px; }.storefront-support a:nth-child(2)>span { display:none; }.storefront-nav-inner,.storefront-utility-inner { padding-inline:24px; } }
-@media (max-width:1023px) { .storefront-support { display:none; }.storefront-utility-inner { padding:0 16px; }.storefront-header .top-line-announcement { min-height:40px; }.storefront-header .top-line-announcement__status { font-size:14px; }.storefront-header .top-line-announcement__text { font-size:11px; }.storefront-mobile { padding-inline:16px; } }
+@media (min-width:1024px) and (max-width:1279px) { .storefront-main { gap:22px;padding:18px 24px; }.storefront-identity-logo { width:180px;height:46px; }.storefront-shopping { gap:12px; }.storefront-search-submit { gap:9px;padding:0 12px; }.storefront-cart { padding-left:16px; }.storefront-cart-copy { display:none; }.storefront-support { gap:16px; }.storefront-support a:nth-child(2)>span { display:none; }.storefront-nav-inner { padding-inline:24px; } }
+@media (max-width:1023px) { .storefront-support { display:none; }.storefront-mobile { padding-inline:16px; } }
 @media (max-width:359px) { .storefront-mobile>div:first-child>div:first-child>a img { max-width:94px; }.storefront-mobile>div:first-child>div:last-child { gap:0; }.storefront-mobile>div:first-child>div:first-child { gap:2px; }.storefront-mobile { padding-inline:10px; } }
 @media (prefers-reduced-motion:reduce) { .storefront-header *, .storefront-header *::after { transition:none!important; } }
 
 .storefront-identity>img:not(.storefront-identity-logo) { width:46px;height:46px;flex-shrink:0; }
 
 .storefront-support>a>svg { width:17px;height:17px;flex-shrink:0; }
-.storefront-header .top-line-announcement__status button { margin-left:10px;padding-block:5px; }
-@media(max-width:639px){
- .storefront-header .top-line-announcement { grid-template-columns:minmax(0,1fr); }
- .storefront-header .top-line-announcement__status { justify-content:center;text-align:center;padding:8px 4px;font-size:14px;min-height:40px; }
- .storefront-header .top-line-announcement:not(.top-line-announcement--status-only) .top-line-announcement__status { border-right:0; }
- .storefront-header .top-line-announcement__custom { border-top:1px solid var(--store-border);min-height:30px; }
- .storefront-header .top-line-announcement__status strong { max-width:60vw; }
-}
-/* A flex row avoids mixed inline/inline-block baselines in the welcome strip. */
-.storefront-header .top-line-announcement__status>.storefront-welcome { display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-width:0;line-height:22px; }
-.storefront-header .storefront-welcome-greeting { flex-shrink:0;white-space:nowrap; }
-.storefront-header .top-line-announcement__status .storefront-welcome-name { flex:0 1 auto;min-width:0;max-width:45%;margin:0;line-height:22px;vertical-align:baseline; }
-.storefront-header .top-line-announcement__status .storefront-welcome>button { flex-shrink:0;align-self:center;line-height:22px;min-height:32px;margin:0;padding:0;font-size:inherit; }
 
 /* Readable navigation and shopping controls at normal browser zoom. */
-.storefront-header .top-line-announcement__status,.storefront-support { font-size:15px; }
+.storefront-support { font-size:15px; }
 .storefront-support>a>svg { width:20px;height:20px; }
 .storefront-search input,.storefront-mobile .store-search input { font-size:16px; }
 .storefront-search-submit { font-size:15px;min-height:44px; }
@@ -75,8 +57,7 @@
 .storefront-count { font-size:11px; }
 @media(min-width:1024px) and (max-width:1439px){.storefront-main{gap:24px;}.storefront-shopping{gap:14px;}.storefront-search-submit{padding-inline:14px;gap:10px;}}
 
-/* The billboard owns its row; help opens without changing header height. */
-.storefront-billboard-row .storefront-utility .storefront-utility-inner { width:100%;max-width:none;padding:0;gap:0; }
+/* Help opens without changing header height. */
 .storefront-help { position:relative; }
 .storefront-help summary { list-style:none;cursor:pointer; }
 .storefront-help summary::-webkit-details-marker { display:none; }

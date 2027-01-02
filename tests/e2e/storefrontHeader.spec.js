@@ -5,12 +5,12 @@ const categories = ['All Products', '4G/Wifi/Solar Camera', 'NVR/DVR', 'IP/HD Ca
 for (const width of [320, 390, 768, 1024, 1440, 1920]) test(`storefront header keeps search and navigation accessible at ${width}px`, async ({page}) => {
   await page.setViewportSize({width,height:900}); await mockApi(page);
   await page.route('**/api/categories**', route=>route.fulfill({json:{success:true,data:{categories,categoryTree:categories}}}));
-  await page.route('**/api/content/website-settings', route=>route.fulfill({json:{success:true,data:{settings:{websiteName:'VI Nexus',topLine:{...DEFAULT_TOP_LINE,enabled:true,text:'Trueview IP Cameras Coming Soon…',effect:'none'}}}}}));
+  await page.route('**/api/content/website-settings', route=>route.fulfill({json:{success:true,data:{settings:{websiteName:'VI Nexus',topLine:{...DEFAULT_TOP_LINE,enabled:true,text:'Trueview IP Cameras Coming Soon…'}}}}}));
   await page.goto('/products');
   const header=page.locator('header').first(); const search=header.getByRole('searchbox',{name:'Search products'}).filter({visible:true});
   await expect(search).toBeVisible();
-  const billboard=page.getByRole('region',{name:'Top line announcement',exact:true});
-  const boardBounds=await billboard.boundingBox();
+  const topLine=page.getByRole('region',{name:'Top line announcement',exact:true});
+  const boardBounds=await topLine.boundingBox();
   expect(boardBounds.x).toBeLessThanOrEqual(1);expect(Math.abs(boardBounds.width-width)).toBeLessThanOrEqual(1);
   await expect(header.locator('.storefront-utility .storefront-support')).toHaveCount(0);
   if(width>=1024){
@@ -70,20 +70,20 @@ test('Help closes on outside pointer clicks, including non-focusable content, wh
   const help=page.locator('.storefront-help'), popup=page.locator('.storefront-help-popover');
   await help.locator('summary').click(); await expect(popup).toBeVisible();
   await popup.getByText('How can we help?',{exact:true}).click(); await expect(popup).toBeVisible();
-  await page.locator('.dot-billboard canvas').click({position:{x:20,y:20}}); await expect(popup).toBeHidden();
+  await page.locator('.top-line-announcement').click({position:{x:20,y:20}}); await expect(popup).toBeHidden();
   await help.locator('summary').click(); await expect(popup).toBeVisible();
   await page.getByRole('switch',{name:'Dark mode'}).filter({visible:true}).click(); await expect(popup).toBeHidden();
   await help.locator('summary').click(); await page.keyboard.press('Escape'); await expect(popup).toBeHidden();
 });
 
-for(const width of [390,1440])test(`billboard scrolls away while the main header and categories remain pinned at ${width}px`,async({page})=>{
+for(const width of [390,1440])test(`top line scrolls away while the main header and categories remain pinned at ${width}px`,async({page})=>{
  await page.setViewportSize({width,height:800});await mockApi(page);
  await page.route('**/api/categories**',route=>route.fulfill({json:{success:true,data:{categories,categoryTree:categories}}}));
  await page.goto('/products');
  // Give the mocked empty catalogue enough document height to test real scrolling.
  // Size the outer page main; the loaded catalogue also contains an inner main.
  await page.locator('main').first().evaluate(el=>el.style.minHeight='2400px');
- const header=page.locator('.storefront-header'),board=page.locator('.storefront-billboard-row');
+ const header=page.locator('.storefront-header'),board=page.locator('.storefront-top-line');
  const before=await header.boundingBox();expect(before.y).toBeGreaterThanOrEqual(36);expect(before.y).toBeLessThan(45);
  const boardHeight=(await board.boundingBox()).height;
  await page.evaluate(()=>window.scrollTo(0,350));
